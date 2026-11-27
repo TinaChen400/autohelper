@@ -447,3 +447,5 @@ the reversal check and is NOT enabled for live automatic submission. Evidence:
 The pinned Qwen3 GGUF runtime archives passed SHA256 checks but Windows application
 control blocked library loading (WinError 4551). System policy was not changed.
 
+
+恢复今天的审计版本请按 [安全恢复步骤](docs/RESTORE_2026-11-27.md)，默认导出到新目录，保留原目录中的录音、日志和模型。
