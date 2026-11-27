@@ -65,3 +65,27 @@ class PlaybackTransitionTests(unittest.TestCase):
         tracker.observe({'A': Reading('active')}, 30)
         with self.assertRaisesRegex(RuntimeError, '15 秒'):
             tracker.observe({'A': Reading('active')}, 90)
+
+
+    def test_total_change_is_rechecked_on_same_frame_before_stopping(self):
+        import numpy as np
+        from types import SimpleNamespace
+        from unittest.mock import Mock,patch
+        from playback import read_players
+        from vision import Target
+        image=np.zeros((120,320,3),np.uint8)
+        target=Target('B',(10,5,20,10),(10,50,20,20),'active',1)
+        engine=Mock(side_effect=[([('0:01 / 0:06',.99)],None)]+
+                    [([('0:01 / 0:08',.99)],None)]*7)
+        detector=SimpleNamespace(ocr=engine,timer_history={'B':{
+            'timer':(0,8),'state':'active','geometry':(image.shape[:2],target.button)}})
+        with patch('playback.glyph_state',return_value='active'):
+            reading=read_players(detector,image,{'B':target})['B']
+        self.assertEqual((reading.current,reading.total),(1,8))
+        self.assertGreater(engine.call_count,1)
+
+    def test_real_duration_change_is_still_rejected(self):
+        from playback import Segment
+        segment=Segment();segment.observe(Reading('active',0,8),0)
+        with self.assertRaisesRegex(RuntimeError,'总时长变化'):
+            segment.observe(Reading('active',1,6),1)

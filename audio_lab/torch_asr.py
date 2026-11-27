@@ -28,7 +28,7 @@ def resample(audio,rate):
 
 
 class TorchTranscriber:
-    def __init__(self,model_path=MODEL,threads=4):
+    def __init__(self,model_path=MODEL,threads=4,device='auto'):
         import torch
         from transformers import WhisperProcessor,WhisperForConditionalGeneration
         path=Path(model_path)
@@ -37,8 +37,16 @@ class TorchTranscriber:
         self.torch=torch
         self.source=json.loads((path/'source.json').read_text(encoding='utf-8')) if (path/'source.json').exists() else {}
         torch.set_num_threads(threads)
-        self.device='cuda' if torch.cuda.is_available() else 'cpu'
-        self.dtype=torch.float16 if self.device=='cuda' else torch.float32
+        self.device='cpu'
+        if device!='cpu' and torch.cuda.is_available():
+            try:
+                if torch.cuda.mem_get_info()[0]>=4*1024**3:self.device='cuda'
+            except (RuntimeError,AttributeError):pass
+        if device=='cuda' and self.device!='cuda':raise RuntimeError('CUDA unavailable or insufficient free memory')
+        self.dtype=torch.float32
+        if self.device=='cuda':
+            torch.backends.cuda.matmul.allow_tf32=False
+            torch.backends.cudnn.allow_tf32=False
         self.processor=WhisperProcessor.from_pretrained(path,local_files_only=True)
         self.model=WhisperForConditionalGeneration.from_pretrained(path,local_files_only=True,
             use_safetensors=True).to(device=self.device,dtype=self.dtype).eval()
@@ -63,7 +71,7 @@ class TorchTranscriber:
                 'text':self.processor.decode(item['tokens'],skip_special_tokens=True,clean_up_tokenization_spaces=False).strip()})
         return {'text':text,'segments':segments,'source_seconds':duration,
                 'backend':'transformers-pytorch','model':'distil-whisper/distil-small.en',
-                'device':self.device,'language':'en','truncated_input':False}
+                'device':self.device,'precision':'float32','beams':beams,'language':'en','truncated_input':False}
 
 
 def transcribe_session(folder,report,save,order):

@@ -8,17 +8,48 @@ import time
 import cv2
 
 from human_mouse import HumanMouse, Cancelled
-from playback import Reading, RoundTracker, read_players, PlaybackEvidenceError
+from playback import Reading, RoundTracker, read_players, read_players_quick, PlaybackEvidenceError, has_zero_duration
 from rating_reader import read_rating_page
 from vision import stable_target, glyph_state, scene_difference, locate_players
+
+
+def player_press_box(button):
+    """Use the central hit area; do not rely on the control rim being clickable."""
+    x,y,w,h=button
+    return (x+w*.35,y+h*.35,w*.30,h*.30)
+
+
+def other_players_quiet(before, latest, selected):
+    """Locked prerequisite players cannot be playing; require agreement."""
+    return all(r.state == 'idle' or
+               (r.state == 'locked' and name in before and before[name].state == 'locked')
+               for name,r in latest.items() if name != selected)
+
+
+def playback_control_difference(before,after,button):
+    """Ignore browser/task clocks outside the verified player before Play."""
+    if before.shape!=after.shape:return float('inf')
+    x,y,w,h=button
+    left=max(0,round(x+w*1.85));right=min(before.shape[1],round(x+w*7))
+    top=max(0,y);bottom=min(before.shape[0],y+h)
+    if left>=right or top>=bottom:return float('inf')
+    return scene_difference(before[top:bottom,left:right],after[top:bottom,left:right])
 
 
 class ClickRecheck(RuntimeError):
     """A pre-press check failed; no mouse-down has occurred."""
 
 
+class PlaybackClickBlocked(RuntimeError):
+    """Repeated pre-press checks failed without sending a click."""
+
+
 class ControlChanged(RuntimeError):
     """A short-preview control changed before mouse-down."""
+
+
+class PauseUnconfirmed(RuntimeError):
+    """The bounded pause check did not establish that playback is idle."""
 
 
 class ReplayFinished(RuntimeError):
@@ -67,6 +98,11 @@ class Workflow:
     def __init__(self, hwnd, detector, event, send, grab, settings, root):
         settings.validate()
         self.hwnd, self.detector, self.event, self.send, self.grab = hwnd, detector, event, send, grab
+        # A shared OCR engine survives questions; playback history must not.
+        if hasattr(self.detector,'__dict__'):
+            self.detector.timer_history={}
+            self.detector.player_read_cache={}
+            self.detector.timer_failures={}
         self.settings = settings
         self.rng = random.Random()
         self.mouse = HumanMouse(hwnd, event, self.rng)
@@ -89,9 +125,13 @@ class Workflow:
                 **data}, ensure_ascii=False)+'\n')
 
     def status(self, text):
+        from worker_watch import pulse
+        pulse('workflow_status')
         self.send('status', text)
 
     def snapshot(self):
+        from worker_watch import pulse
+        pulse('page_snapshot')
         if getattr(self,'observing_playback',False):
             getattr(self.mouse,'check_observation',self.mouse.check)()
         else:self.mouse.check()
@@ -118,7 +158,7 @@ class Workflow:
         order=self.settings.player_order
         args=(self.detector, self.snapshot, self.mouse, self.status)
         if self.settings.auto_mode and not getattr(self,'mode_detected',False):
-            image,targets,issues,_=locate_players(*args,required=None)
+            image,targets,issues,_=locate_players(*args,required=None,recover_media=self.replace_failed_media)
             from vision import classify_task
             detected,evidence=classify_task(targets,getattr(self.detector,'last_task_lines',[]),image.shape)
             if detected is None:
@@ -128,7 +168,7 @@ class Workflow:
             self.log('task_mode_detected',player_order=list(order),evidence=evidence)
             self.status('自动识别题型：'+('仅 A/B（无参考音频）' if len(order)==2 else 'Input/A/B（有参考音频）'))
         else:
-            image, targets, issues, _ = locate_players(*args) if 'Input' in order else locate_players(*args,required=order)
+            image, targets, issues, _ = locate_players(*args,recover_media=self.replace_failed_media) if 'Input' in order else locate_players(*args,required=order,recover_media=self.replace_failed_media)
         targets={name:target for name,target in targets.items() if name in order}
         self.mouse.check()
         self.targets = targets
@@ -151,6 +191,10 @@ class Workflow:
         self.log('player_location_timing',seconds=round(time.monotonic()-began,3),
                  attempts=getattr(self.detector,'last_search_profile',[]))
         return image, readings
+
+    def replace_failed_media(self,image):
+        from media_recovery import replace_failed_media
+        return replace_failed_media(self,image)
 
     def check_page(self, image):
         if image.shape != self.reference.shape: raise RuntimeError('页面尺寸变化，停止本题。')
@@ -189,12 +233,38 @@ class Workflow:
         from dataclasses import replace
         image=self.page_snapshot()
         readings=read_players(self.detector,image,self.targets)
+        partial={n:self.targets[n] for n,r in readings.items() if
+            r.state=='idle' and r.current is not None and r.total is not None and 0<r.current<r.total}
+        if partial:
+            # Preserve the original ambiguous endpoint before any reset changes it.
+            for name in partial:
+                path=self.directory/f'terminal_timer_unconfirmed_{name}.png'
+                if not path.exists():cv2.imwrite(str(path),image)
+            checked=read_players(self.detector,image,partial,verify_terminal=True)
+            self.log('terminal_timer_recheck',before={n:asdict(readings[n]) for n in partial},
+                     after={n:asdict(r) for n,r in checked.items()})
+            readings.update(checked)
         self.targets={name:replace(target,state=readings[name].state) for name,target in self.targets.items()}
         self.known_readings.update({n:r for n,r in readings.items() if r.total is not None})
         return image,readings
 
+    def read_click_players(self, image, targets, name):
+        readings=read_players(self.detector,image,targets)
+        reading=readings.get(name)
+        if (reading is not None and reading.state=='idle'
+                and reading.current is not None and reading.total is not None
+                and 0<reading.current<reading.total):
+            # Recheck this exact frame, including the final pre-press frame.
+            # Never carry a corrected endpoint forward from an older image.
+            checked=read_players(self.detector,image,{name:targets[name]},verify_terminal=True)
+            if name in checked:
+                self.log('click_terminal_timer_recheck',target=name,
+                         before=asdict(reading),after=asdict(checked[name]))
+                readings[name]=checked[name]
+        return readings
+
     def click(self, name, fast=False):
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 return self._click_once(name, fast=fast)
             except ClickRecheck as exc:
@@ -202,9 +272,9 @@ class Workflow:
                 image = self.snapshot()
                 self.check_page(image)
                 self.parked(image, self.targets[name])
-                if attempt == 2:
-                    raise RuntimeError(f'{name} 点击前连续三次核对未通过，未按下鼠标。详情见 click_recheck 日志。') from exc
-                self.status(f'{name} 点击前状态暂不一致，已移开鼠标重新核对（{attempt+1}/3）。')
+                if attempt == 1:
+                    raise PlaybackClickBlocked(f'{name} 点击前两次核对未通过，未按下鼠标。详情见 click_recheck 日志。') from exc
+                self.status(f'{name} 点击前状态暂不一致，已移开鼠标重新核对（{attempt+1}/2）。')
                 self.mouse.wait(.35)
 
     def _click_once(self, name, fast=False):
@@ -226,7 +296,7 @@ class Workflow:
             from dataclasses import replace
             if name not in targets or not stable_target(replace(old, state=targets[name].state), targets[name]):
                 raise RuntimeError(f'{name} 的对应位置发生变化，没有点击。')
-        readings = read_players(self.detector, image, targets)
+        readings = self.read_click_players(image, targets, name)
         if any(reading.state == 'active' for reading in readings.values()):
             raise RuntimeError('仍有音频正在播放，没有点击。')
         if name not in readings or readings[name].state != 'idle': raise RuntimeError('目标不是停止状态，没有点击。')
@@ -235,32 +305,35 @@ class Workflow:
         bx, by, bw, bh = target.button
         fresh = self.snapshot()
         self.check_page(fresh)
-        if scene_difference(image, fresh) > 2 or glyph_state(fresh, target.button) != 'idle':
+        if playback_control_difference(image, fresh,target.button) > 2 or glyph_state(fresh, target.button) != 'idle':
             raise RuntimeError('移动鼠标期间页面变化，没有点击。')
         def before_press():
             if getattr(self, 'supplemental', False) and self.stop_replays():
                 raise ReplayFinished()
             latest = self.snapshot()
             self.check_page(latest)
-            if scene_difference(fresh, latest) > 2:
+            if playback_control_difference(fresh, latest,target.button) > 2:
                 raise RuntimeError('即将点击时页面变化，已取消点击。')
             # A remote cursor is rendered into the screenshot and may obscure
             # this icon after moving onto it. Use its unchanged timer plus the
             # preceding clear idle sample; other players must still be idle.
-            latest_readings = read_players(self.detector, latest, targets)
-            if any(r.state != 'idle' for n, r in latest_readings.items() if n != name):
+            latest_readings = self.read_click_players(latest, targets, name)
+            if not other_players_quiet(readings, latest_readings, name):
                 raise ClickRecheck('其他播放器状态暂不确定：'+str({n: asdict(r) for n, r in latest_readings.items()}))
             now_reading, before = latest_readings[name], readings[name]
             timer_changed = (now_reading.current is not None and before.current is not None
                              and (now_reading.current, now_reading.total) != (before.current, before.total))
             known = self.known_readings.get(name)
-            duration_known = before.total is not None or (known is not None and known.total is not None)
+            zero_start=(before.current==0 and now_reading.current==0 and now_reading.state=='idle')
+            duration_known = before.total is not None or (known is not None and known.total is not None) or zero_start
             if (not getattr(self,'supplemental',False)
-                    and (before.total is None or before.current not in (0,before.total))):
+                    and (before.current not in (0,before.total) or before.current is None
+                         or now_reading.current is None
+                         or now_reading.current not in (0,now_reading.total))):
                 raise ClickRecheck('首轮起点未确认，未按下播放按钮。')
             if now_reading.state == 'active' or timer_changed or not duration_known:
                 raise ClickRecheck(f'目标按下前核对：before={asdict(before)}; now={asdict(now_reading)}; duration_known={duration_known}')
-        self.mouse.click_box(target.button, fresh.shape, before_press=before_press)
+        self.mouse.click_box(player_press_box(target.button), fresh.shape, before_press=before_press)
         self.log('play_click', target=name,click=getattr(self.mouse,'last_click',None))
         self.parked(fresh, target)
 
@@ -271,47 +344,129 @@ class Workflow:
         finally:self.observing_playback=previous
 
     def _await_chain(self, expected, initial=None):
-        tracker = getattr(self, 'tracker_type', RoundTracker)(expected, self.known_readings)
+        prepared=getattr(self,'validation_prepared_tracker',None)
+        if prepared is not None and prepared[0]==tuple(expected):
+            tracker=prepared[1];self.validation_prepared_tracker=None
+        else:tracker = getattr(self, 'tracker_type', RoundTracker)(expected, self.known_readings)
+        carry=getattr(self,'first_round_successor',None)
+        if tuple(expected)==('B',) and carry is not None and carry.started:
+            tracker.segments['B']=carry
+            self.first_round_successor=None
+        follow_successor=(tuple(expected)==('A',) and
+            tuple(getattr(getattr(self,'settings',None),'player_order',()))==('A','B')
+            and not getattr(self,'supplemental',False))
+        if follow_successor:
+            from playback import Segment
+            self.first_round_successor=Segment()
+            if 'B' in self.known_readings:self.first_round_successor.seed(self.known_readings['B'])
         started = time.monotonic()
         readings = initial
         observed = {}
         guide_at = 0
         missing_since = {name: None for name in expected}
         unclear_since={name:None for name in expected}
+        zero_duration_seen=set()
+        lost_state_since={name:None for name in expected}
         while True:
             if getattr(self,'supplemental',False) and self.stop_replays():
                 self.status('模型结果已就绪，核对并暂停补听，准备填写评价。')
-                self.quiet_players()
+                self.finish_supplemental_playback()
                 self.log('replay_interrupted_by_model',expected=list(expected))
                 return
             image = self.page_snapshot()
             # A caller's initial readings belong to its older screenshot. Never
             # attach them to this newly captured frame or recording timestamp.
-            readings = read_players(self.detector, image, self.targets)
+            # Completed predecessors still need a fresh icon check, but their
+            # unreadable terminal digits must not delay sampling a short successor.
+            pending={n:t for n,t in self.targets.items()
+                     if n not in tracker.segments or not tracker.segments[n].done}
+            observed_names=tuple(expected)+(('B',) if follow_successor and 'B' not in expected else ())
+            short_chain=(all((getattr(self.known_readings.get(n),'total',None) or 0)>0 for n in observed_names)
+                         and any(0<(getattr(self.known_readings.get(n),'total',None) or 0)<=5 for n in observed_names))
+            readings=(read_players_quick(self.detector,image,pending,self.known_readings)
+                      if short_chain else read_players(self.detector,image,pending))
+            # Recheck a stopped partial clock on THIS frame before Segment
+            # can mistake compressed 19 -> 10 digits for an early pause.
+            terminal_partial={n:t for n,t in pending.items() if n in readings
+                and n in tracker.segments and tracker.segments[n].started
+                and readings[n].state=='idle' and readings[n].total is not None
+                and readings[n].current is not None
+                and 0<readings[n].current<readings[n].total}
+            if terminal_partial:
+                checked=read_players(self.detector,image,terminal_partial,verify_terminal=True)
+                self.log('playback_terminal_timer_recheck',
+                    before={n:asdict(readings[n]) for n in terminal_partial},
+                    after={n:asdict(r) for n,r in checked.items()})
+                for name,value in checked.items():
+                    if value.total==readings[name].total:
+                        readings[name]=value
+            for name,target in self.targets.items():
+                if name not in pending:
+                    readings[name]=Reading(glyph_state(image,target.button))
+            for name in expected:
+                value=readings.get(name)
+                segment=tracker.segments.get(name)
+                if (value and segment and segment.started and not segment.done and segment.total is not None
+                        and value.total is not None and value.total!=segment.total):
+                    # Keep the conflicting raw OCR in diagnostics, not in the
+                    # accepted clock journal. A changed page is separately
+                    # checked before every observation/action.
+                    self.log('playback_duration_conflict',target=name,observed=asdict(value),
+                             established_total=segment.total,action='resample_current_frame')
+                    readings[name]=Reading(value.state)
+            from evaluation_validation import partial_timer_probe,verify_partial_timer_probe
+            validation_probe=partial_timer_probe(self,readings,expected,tracker)
             now = time.monotonic()
+            if follow_successor and 'B' in readings:
+                self.first_round_successor.observe(readings['B'],now)
             self.last_readings = {name: asdict(reading) for name, reading in readings.items()}
             self.log('playback_sample', expected=list(expected), elapsed=round(now-started, 3), readings=self.last_readings)
             for name in expected:
                 reading = readings.get(name, Reading('unknown'))
                 if reading.total is not None:
+                    zero_duration_seen.discard(name)
                     missing_since[name] = None
                     self.known_readings[name] = reading
                 else:
-                    if missing_since[name] is None: missing_since[name] = now
-                    if tracker.segments[name].started and tracker.segments[name].total is None and now-missing_since[name] > 12:
+                    if has_zero_duration(self.detector,name):
+                        zero_duration_seen.add(name)
+                    segment=tracker.segments[name]
+                    waiting_for_duration=(not segment.done and (segment.started or reading.state=='active'))
+                    if not waiting_for_duration:missing_since[name]=None
+                    elif missing_since[name] is None:
+                        missing_since[name]=now
+                        self.log('playback_duration_wait_started',target=name,elapsed=round(now-started,3),
+                                 basis='observed_playback_not_locked_wait')
+                    if (waiting_for_duration and segment.total is None and
+                            now-missing_since[name] >= 12):
+                        if name in zero_duration_seen:
+                            from playback import MediaDurationUnavailable
+                            raise MediaDurationUnavailable(f'{name} 播放期间网页显示 0:00 / 0:00，12 秒内仍无有效总时长；'
+                                '媒体时长未就绪，未消耗完整重录次数，原始录音已保留。请检查网页媒体加载状态。')
                         raise PlaybackEvidenceError(f'{name} 连续 12 秒未读清总时长，无法建立计时。')
                 segment=tracker.segments.get(name)
-                unclear=bool(segment and segment.started and not segment.done and (reading.state=='unknown' or reading.current is None or reading.total is None))
+                # A readable active/idle icon still tells us which player is
+                # running. Once its duration is known, missing integer OCR is
+                # auxiliary uncertainty, not loss of the whole first round.
+                # Segment's completion/stall checks remain in force.
+                critical=bool(segment and segment.started and not segment.done and
+                    (reading.state=='unknown' or segment.total is None and reading.total is None))
+                if critical:
+                    if lost_state_since[name] is None:lost_state_since[name]=now
+                    if now-lost_state_since[name]>=12:
+                        raise PlaybackEvidenceError(f'{name} 连续 12 秒未看清播放图标或总时长，重新核对完整首轮。')
+                else:lost_state_since[name]=None
+                unclear=bool(segment and segment.started and not segment.done and
+                    (reading.state=='unknown' or reading.current is None or reading.total is None))
                 if unclear:
                     if unclear_since[name] is None:
                         unclear_since[name]=now
                         self.log('playback_reading_unclear',target=name)
-                    if now-unclear_since[name]>=12:
-                        raise PlaybackEvidenceError(f'{name} 连续 12 秒未看清播放图标或计时，重新核对完整首轮。')
                 elif unclear_since[name] is not None:
                     self.log('playback_reading_recovered',target=name,seconds=round(now-unclear_since[name],3))
                     unclear_since[name]=None
             finished = tracker.observe(readings, now)
+            verify_partial_timer_probe(self,validation_probe,tracker)
             guidance=getattr(self,'playback_guidance',None)
             if guidance:guidance(image,readings,now)
             if (getattr(self,'pending_play_start',None)==expected[0]
@@ -362,7 +517,7 @@ class Workflow:
         deadline = time.monotonic()+3
         while time.monotonic() < deadline:
             if getattr(self,'supplemental',False) and self.stop_replays():
-                self.quiet_players()
+                self.finish_supplemental_playback()
                 return
             image = self.snapshot(); self.check_page(image)
             readings = read_players(self.detector, image, self.targets)
@@ -405,15 +560,24 @@ class Workflow:
         target = self.targets[name]
         if glyph_state(image, target.button) != expected:
             raise ControlChanged('播放器状态已变化，重新观察而不点击。')
+        fast_pause=False
         if expected=='active':
             # Read the timer while the pointer is clear. OCR underneath the
             # pointer in before_press used slow fallback retries and could let
             # a short clip finish before the pause was actually pressed.
-            reading=read_players(self.detector,image,{name:target})[name]
-            margin=1 if getattr(self,'supplemental',False) and self.stop_replays() else 0
-            if reading.current is not None and reading.total is not None and reading.total-reading.current<=margin:
-                raise ControlChanged('已接近自然结束，观察下一段，不切换停止按钮。')
+            observed=getattr(self,'preview_active_since',None)
+            known=getattr(self,'known_readings',{}).get(name)
+            fast_pause=bool(getattr(self,'supplemental',False) and observed and observed[0]==name
+                            and known and known.total is not None
+                            and 0<=time.monotonic()-observed[1]<known.total-1)
+            if not fast_pause:
+                reading=read_players(self.detector,image,{name:target})[name]
+                margin=1 if getattr(self,'supplemental',False) and self.stop_replays() else 0
+                if reading.current is not None and reading.total is not None and reading.total-reading.current<=margin:
+                    raise ControlChanged('已接近自然结束，观察下一段，不切换停止按钮。')
         def before():
+            if fast_pause and time.monotonic()-observed[1]>=known.total-1:
+                raise ControlChanged('暂停移动期间接近自然结束，重新观察，不切换停止按钮。')
             if expected=='idle' and getattr(self,'supplemental',False) and self.stop_replays(): raise ReplayFinished()
             latest = self.snapshot(); self.check_page(latest)
             state = glyph_state(latest, target.button)
@@ -427,8 +591,18 @@ class Workflow:
                 # the clear frame; the rest of the unchanged page is checked.
                 if reset_control(image, target) != box:
                     raise ControlChanged('重置图标对应变化。')
-        self.mouse.click_box(box, image.shape, before_press=before, quick=True)
+        click_box=box
+        if expected=='active' and not reset:
+            # Keep the pointer to the right of the central pause bars. Its
+            # white outline otherwise looks like a play triangle and causes
+            # needless pre-press retries. The original control is still
+            # checked immediately before pressing.
+            x,y,w,h=box
+            click_box=(x+w*.72,y+h*.4,w*.12,h*.2)
+        self.mouse.click_box(click_box, image.shape, before_press=before, quick=True)
         clicked = time.monotonic()
+        self.log('short_preview_control',target=name,action='reset' if reset else 'pause' if expected=='active' else 'play',
+                 observed_start_pause=fast_pause)
         self.mouse.move((target.button[0]+target.button[2]*3,
                          target.button[1]-target.button[3]), image.shape, quick=True)
         return clicked
@@ -436,8 +610,15 @@ class Workflow:
     def quiet_players(self):
         """Pause observed autoplay successors too; never blindly toggle idle."""
         deadline, idle_samples = time.monotonic()+8, 0
+        revision=getattr(self.mouse,'interference_count',0)
         states = {}
-        while time.monotonic() < deadline:
+        dispatched=set()
+        while True:
+            current_revision=getattr(self.mouse,'interference_count',0)
+            if current_revision!=revision:
+                revision=current_revision;deadline=time.monotonic()+8;idle_samples=0
+                self.log('short_pause_manual_wait_resumed')
+            if time.monotonic()>=deadline:break
             image = self.snapshot(); self.check_page(image)
             states = {n:glyph_state(image,t.button) for n,t in self.targets.items()}
             self.log('short_pause_check', states=states)
@@ -455,7 +636,12 @@ class Workflow:
             else:
                 idle_samples = 0
                 for name in active:
-                    try: self.preview_control(name, self.targets[name].button, 'active')
+                    # A successful dispatch with an unchanged active icon is
+                    # not permission to toggle again: the remote view may lag.
+                    if name in dispatched:continue
+                    try:
+                        self.preview_control(name, self.targets[name].button, 'active')
+                        dispatched.add(name)
                     except ControlChanged as exc:
                         self.log('short_pause_recheck', target=name, reason=str(exc))
                         # An aborted pre-press check leaves the remote pointer
@@ -463,7 +649,36 @@ class Workflow:
                         self.mouse.move((image.shape[1]*.72,image.shape[0]*.3),image.shape,quick=True)
             self.mouse.wait(.12)
         self.log('short_pause_unconfirmed', states=states)
-        raise RuntimeError('移开鼠标复查后仍未确认全部暂停，未切换下一段；详情见 short_pause_check 日志。')
+        raise PauseUnconfirmed('移开鼠标复查后仍未确认全部暂停，未切换下一段；详情见 short_pause_check 日志。')
+
+    def finish_supplemental_playback(self):
+        try:
+            self.quiet_players()
+            return
+        except PauseUnconfirmed:
+            # A completed recording/model is still valid. If the optional
+            # pause could not be verified, watch natural completion without
+            # further toggles, recording, or moving back through the task.
+            self.status('评价已生成；补听暂停未确认，正在观察音频自然结束，保留本题结果。')
+            self.log('replay_waiting_for_idle')
+        self.wait_for_supplemental_idle()
+
+    def wait_for_supplemental_idle(self):
+        """An optional preview failure must not replay or invalidate a capture."""
+        self.status('补听暂停尚未确认，保留评价并观察音频结束；不会再开启补听。')
+        readings=getattr(self,'known_readings',{})
+        budget=sum((getattr(readings.get(n),'total',None) or 30) for n in self.targets)+5
+        deadline=time.monotonic()+budget
+        idle_samples=0
+        while time.monotonic()<deadline:
+            image=self.page_snapshot()
+            states={n:glyph_state(image,t.button) for n,t in self.targets.items()}
+            idle_samples=idle_samples+1 if all(s in ('idle','locked') for s in states.values()) else 0
+            if idle_samples>=3:
+                self.log('replay_idle_confirmed',states=states)
+                return
+            getattr(self.mouse,'wait_observation',self.mouse.wait)(.2)
+        raise PauseUnconfirmed('补听结束仍未确认，保留本题录音和评价，等待重新核对播放器。')
 
     def opening_previews(self):
         previous=getattr(self,'supplemental',False)
@@ -472,6 +687,15 @@ class Workflow:
             if not self.stop_replays(): self._opening_previews()
         finally:
             self.supplemental=previous
+
+    def preview_wait(self,seconds):
+        """Optional listening yields promptly to a completed model."""
+        deadline=time.monotonic()+seconds
+        while True:
+            if self.stop_replays():raise ReplayFinished()
+            remaining=deadline-time.monotonic()
+            if remaining<=0:return
+            self.mouse.wait(min(.05,remaining))
 
     def _opening_previews(self):
         from short_listen import choose_duration, reset_control
@@ -505,7 +729,7 @@ class Workflow:
                         break
                     if reading.state == 'idle' and reading.current == 0:
                         zero = True; break
-                    self.mouse.wait(.08)
+                    self.preview_wait(.08)
                 if not zero:
                     self.log('short_listen_skipped', target=name, reason='重置后未确认停止且归零')
                     continue
@@ -515,12 +739,14 @@ class Workflow:
                 while time.monotonic() < deadline:
                     image = self.snapshot(); self.check_page(image)
                     if glyph_state(image, self.targets[name].button) == 'active':
-                        began = time.monotonic(); break
-                    self.mouse.wait(.04)
+                        began = time.monotonic()
+                        self.preview_active_since=(name,began)
+                        break
+                    self.preview_wait(.04)
                 if began is not None:
                     # Count the listening budget from observed start, so a
                     # delayed remote start does not consume the whole preview.
-                    self.mouse.wait(max(0, began+duration-time.monotonic()-.15))
+                    self.preview_wait(max(0, began+duration-time.monotonic()-.15))
                 self.quiet_players()
                 ended = time.monotonic()
                 self.log('short_listen_completed', target=name, requested_seconds=duration,
@@ -528,12 +754,14 @@ class Workflow:
                          click_to_all_idle_seconds=ended-clicked,
                          note='画面确认延迟，非真实音频延迟或精确音节长度')
             except ReplayFinished:
-                self.quiet_players()
+                self.log('short_listen_interrupted_by_model',target=name)
                 break
             except ControlChanged as exc:
                 self.log('short_listen_recheck', target=name, reason=str(exc))
                 self.quiet_players()
-            self.mouse.wait(self.rng.uniform(.2, .65))
+            if self.stop_replays():break
+            try:self.preview_wait(self.rng.uniform(.2, .65))
+            except ReplayFinished:break
         self.quiet_players()
         self.log('short_listen_end')
 
@@ -573,6 +801,10 @@ class Workflow:
     def on_first_round_complete(self):
         pass
 
+    def confirm_unlocked_players(self):
+        self.identify()
+        if self.locked_start:raise RuntimeError('首轮完成后仍显示锁定，未重播。')
+
     def on_players_ready(self):
         """Prepare integrations only after the page and timers are verified."""
         pass
@@ -592,7 +824,8 @@ class Workflow:
 
     def confirm_initial_timers(self,image,readings):
         active=any(r.state=='active' for r in readings.values())
-        unreadable=[n for n,r in readings.items() if r.total is None and self.targets[n].state!='locked']
+        unreadable=[n for n,r in readings.items() if r.total is None and self.targets[n].state!='locked'
+                    and not (r.state=='idle' and r.current==0)]
         for attempt in range(3):
             if not unreadable or active:break
             self.status('首次计时未读全，正在重新采样：'+'/'.join(unreadable))
@@ -601,7 +834,8 @@ class Workflow:
             readings=read_players(self.detector,image,self.targets)
             self.known_readings.update({n:r for n,r in readings.items() if r.total is not None})
             active=any(r.state=='active' for r in readings.values())
-            unreadable=[n for n in readings if self.known_readings.get(n,Reading('unknown')).total is None and self.targets[n].state!='locked']
+            unreadable=[n for n,r in readings.items() if self.known_readings.get(n,Reading('unknown')).total is None
+                        and self.targets[n].state!='locked' and not (r.state=='idle' and r.current==0)]
         if unreadable and not active:
             raise LocationUnconfirmed('无法可靠读取 '+'/'.join(unreadable)+' 的计时，未点击；已尝试重新读取和定位。请放大向日葵中的计时文字。')
         return image,readings
@@ -641,11 +875,34 @@ class Workflow:
     def on_first_round_retry(self,attempt,reason):
         pass
 
+    def wait_stalled_playback(self):
+        from playback import Reading, CaptureRepairFailed
+        baseline={n:Reading(**r) for n,r in self.last_readings.items() if r['state']=='active'}
+        deadline=time.monotonic()+12
+        self.status('播放进度无更新，先只读等待画面恢复；暂不发送暂停或重播点击。')
+        self.log('playback_stall_wait',readings={n:asdict(r) for n,r in baseline.items()})
+        while time.monotonic()<deadline:
+            image=self.page_snapshot()
+            current=read_players(self.detector,image,self.targets)
+            for name,before in baseline.items():
+                after=current.get(name)
+                if (after and after.total is not None and after.current is not None
+                        and (before.total is None or after.total==before.total)
+                        and (before.current is None or after.current>before.current)
+                        and after.state in ('idle','active')):
+                    self.log('playback_stall_recovered',target=name,reading=asdict(after))
+                    return
+            self.mouse.wait_observation(.35)
+        cv2.imwrite(str(self.directory/'playback_stall_unresponsive.png'),self.last_image)
+        detail='；'.join(f'{n} {r.current}/{r.total}秒' for n,r in baseline.items())
+        raise CaptureRepairFailed('无法确认播放进度：计时未读清或画面未更新（'+detail+'），只读恢复等待已耗尽；'
+                                  '未发送暂停或重播点击，原始录音已保留。请检查远程连接和播放页面。')
+
     def validate_first_round(self):
         pass
 
     def confirmed_first_round(self,readings):
-        retries=1 if getattr(self,'automatic_recovery',False) else 0
+        retries=max(0,1-getattr(self,'capture_replays_used',0)) if getattr(self,'automatic_recovery',False) else 0
         for attempt in range(retries+1):
             try:
                 self.prepare_first_round(readings)
@@ -653,6 +910,20 @@ class Workflow:
                 self.validate_first_round()
                 return
             except PlaybackEvidenceError as exc:
+                from playback import PlaybackStalled
+                if (getattr(self,'automatic_recovery',False) and str(exc).startswith('B:')
+                        and callable(getattr(self,'repair_b_capture',None))):
+                    self.stop_audio()
+                    if self.repair_b_capture(str(exc)):
+                        self.capture_validation_failure=None
+                        self.log('capture_validation_passed',repaired_player='B',during_playback=True)
+                        return
+                if isinstance(exc,PlaybackDidNotStart):
+                    from playback import CaptureRepairFailed
+                    self.log('play_start_exhausted',reason=str(exc),full_replay_started=False,recording_preserved=True)
+                    raise CaptureRepairFailed('播放启动核对已耗尽：'+str(exc)+' 未开始完整重录，原始资料已保留。') from exc
+                if isinstance(exc,PlaybackStalled):
+                    self.wait_stalled_playback()
                 self.log('first_round_retry',attempt=attempt+1,reason=str(exc),will_retry=attempt<retries)
                 if attempt==retries:
                     self.status('首轮自动恢复次数已用完：'+str(exc))
@@ -661,13 +932,20 @@ class Workflow:
                 self.verify_recovery_identity()
                 self.quiet_players()
                 self.verify_recovery_identity()
-                self.on_first_round_retry(attempt+1,str(exc))
                 _,readings=self.observe_players()
                 self.prepare_first_round(readings,force=True)
+                # Check that replay is actually possible before archiving the
+                # current PCM or spending the one full-recording retry.
+                self.capture_replays_used=getattr(self,'capture_replays_used',0)+1
+                self.on_first_round_retry(attempt+1,str(exc))
+                _,readings=self.observe_players()
 
     def start_and_wait(self,name,expected):
         retries=2 if getattr(self,'automatic_recovery',False) else 0
         for attempt in range(retries+1):
+            if attempt==0:
+                from evaluation_validation import prepare_live_tracker_probe
+                prepare_live_tracker_probe(self,expected)
             self.click(name,fast=True)
             self.pending_play_start=name
             try:
@@ -696,25 +974,35 @@ class Workflow:
             # An unreadable idle timer is not proof of zero. Resolve it before
             # playing, rather than spending a full round on unusable evidence.
             for attempt in range(2):
-                if reading.state!='idle' or reading.current is not None:break
+                if reading.state!='idle' or (reading.current is not None and
+                        not has_zero_duration(self.detector,name)):break
                 self.parked(self.snapshot(),self.targets[name])
                 _,fresh=self.observe_players()
                 readings.update(fresh)
                 reading=readings[name]
-            if reading.state=='idle' and (reading.current is None or reading.total is None):
+            if reading.state=='idle' and has_zero_duration(self.detector,name):
+                from playback import MediaDurationUnavailable
+                raise MediaDurationUnavailable(f'{name} 网页连续显示 0:00 / 0:00，媒体时长未就绪；'
+                    '未开始完整重录，原始录音已保留。请检查网页媒体加载状态。')
+            if reading.state=='idle' and (reading.current is None or reading.total is None and reading.current!=0):
                 raise RuntimeError(f'{name} 开始前未读清起点和总时长，未开始首轮；请保持播放器可见。')
-            if reading.state!='idle' or reading.total is None or not (0<(reading.current or 0)<reading.total or force and reading.current!=0):continue
+            # A completed player restarts naturally on Play. Its reset icon
+            # need not clear the displayed completed timer; only a paused
+            # position inside the clip requires an explicit reset.
+            if reading.state!='idle' or reading.total is None or not 0<(reading.current or 0)<reading.total:continue
             image=self.snapshot();self.check_page(image)
             box=reset_control(image,self.targets[name])
             if box is None:raise RuntimeError(f'{name} 停在中途但未看清重置图标，未开始首轮。')
             self.preview_control(name,box,'idle',reset=True)
             self.parked(image,self.targets[name])
-            deadline=time.monotonic()+3
+            # Two OCR observations can exceed three seconds on a compressed
+            # remote page. Keep two confirmations and a hard bounded window.
+            deadline=time.monotonic()+10
             confirmed=0
             while time.monotonic()<deadline:
                 _,fresh=self.observe_players()
                 value=fresh[name]
-                confirmed=confirmed+1 if value.state=='idle' and value.current==0 else 0
+                confirmed=confirmed+1 if value.state=='idle' and value.current==0 and value.total==reading.total else 0
                 if confirmed>=2:
                     readings.update(fresh)
                     self.log('first_round_reset',target=name,previous_current=reading.current)
@@ -743,6 +1031,11 @@ class Workflow:
             # Do not assume this page autoplays B. Await A alone, then inspect
             # whether B has started or needs a verified click after unlocking.
             self.start_and_wait('A',('A',))
+            if getattr(self,'first_round_successor',None) is not None and self.first_round_successor.started:
+                # B was genuinely observed on the final A frames. Continue
+                # that same clock, without a slow full scan or a new tracker.
+                self.await_chain(('B',))
+                return
             _, fresh=self.observe_players()
             if fresh['B'].state=='active':
                 self.await_chain(('B',),fresh)
@@ -773,8 +1066,7 @@ class Workflow:
             self.on_first_round_complete()
             if self.locked_start:
                 self.status('首轮播放完成，重新确认播放器已经解锁。')
-                self.identify()
-                if self.locked_start: raise RuntimeError('首轮完成后仍显示锁定，未重播。')
+                self.confirm_unlocked_players()
             self.replay_rounds()
             if self.settings.short_enabled:
                 self.opening_previews()

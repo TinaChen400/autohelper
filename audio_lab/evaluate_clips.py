@@ -20,6 +20,7 @@ def main():
     parser.add_argument('folder',type=Path)
     parser.add_argument('--stage',choices=('all','asr','quality','speaker'),default='all')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--cpu-fallback',action='store_true')
     args=parser.parse_args()
     folder=args.folder.resolve()
     manifest=json.loads((folder/'clip_manifest.json').read_text(encoding='utf-8'))

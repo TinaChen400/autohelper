@@ -10,6 +10,24 @@ from pathlib import Path
 
 
 class BackgroundProgressTests(unittest.TestCase):
+    def test_recovery_allows_different_heading_anchor_for_same_question_and_buttons(self):
+        flow=object.__new__(RecordedWorkflow)
+        flow.snapshot=Mock(return_value=np.zeros((80,120,3),np.uint8));flow.check_page=Mock();flow.log=Mock()
+        old=Target('Input',(5,5,15,5),(10,30,20,20),'idle',.99)
+        relocated=Target('Input',(5,15,40,8),(10,30,20,20),'idle',.99)
+        flow.targets={'Input':old};flow.recovery_identity={'marker':(('prompt','1'),('run','2'))}
+        flow.detector=Mock();flow.detector.detect.return_value=({'Input':relocated},[],.1)
+        with patch('rating_reader.question_marker',return_value=(('prompt','1'),('run','2'))):
+            flow.verify_recovery_identity()
+        self.assertIs(flow.targets['Input'],relocated)
+        moved=Target('Input',relocated.label,(30,30,20,20),'idle',.99)
+        flow.detector.detect.return_value=({'Input':moved},[],.1)
+        with patch('rating_reader.question_marker',return_value=(('prompt','1'),('run','2'))):
+            with self.assertRaises(LocationUnconfirmed):flow.verify_recovery_identity()
+        flow.detector.detect.return_value=({'Input':relocated},[],.1)
+        with patch('rating_reader.question_marker',return_value=(('prompt','3'),('run','2'))):
+            with self.assertRaises(LocationUnconfirmed):flow.verify_recovery_identity()
+
     def test_remote_cursor_outline_does_not_hide_the_play_triangle(self):
         from vision import glyph_state,player_buttons
         image=cv2.imread(str(Path(__file__).parent/'fixtures'/'hovered_input_cursor.png'))

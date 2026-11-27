@@ -12,6 +12,16 @@ from audio_lab.comparison_record import model_judgments
 
 
 class DecisionTests(unittest.TestCase):
+    def test_explicit_audio_only_page_skips_target_fidelity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);self.fixture(folder,reference=False)
+            (folder/'task_context.json').write_text(json.dumps({'target_text':'',
+                'supported_english_text':False,'context_variant':'audio_only'}))
+            result=build_decisions(folder)
+            self.assertEqual(result['judgments']['pronunciation']['judgment'],'不适用')
+            self.assertEqual(result['judgments']['naturalness']['judgment'],'B')
+            self.assertEqual(result['judgments']['overall']['dominant_factor'],'naturalness')
+
     def test_played_waveform_color_change_does_not_block_same_question(self):
         fixtures=Path(__file__).parent/'fixtures'
         geometry=json.loads((fixtures/'waveform_pale_geometry.json').read_text())
@@ -161,6 +171,23 @@ class DecisionTests(unittest.TestCase):
             (folder/'task_context.json').write_text(json.dumps({'supported_english_text':False}))
             with self.assertRaises(ValueError):build_decisions(folder)
             self.assertFalse((folder/'evaluation_decisions.json').exists())
+
+    def test_failed_optional_review_uses_valid_primary_candidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder=Path(directory);report=self.fixture(folder)
+            target='No atenolol is not metabolized by CYP2D6.'
+            (folder/'task_context.json').write_text(json.dumps({'target_text':target,'supported_english_text':True}))
+            report['transcripts']={name:'No a tenelol is not metabolized by SIP.' for name in ('A','B')}
+            (folder/'model_comparison.json').write_text(json.dumps(report))
+            (folder/'pronunciation_review.json').write_text(json.dumps({'state':'failed','reason':'timeout'}))
+            candidate=build_decisions(folder)['judgments']['pronunciation']
+            self.assertTrue(candidate['evidence']['automatic_fallback'])
+            self.assertEqual(candidate['evidence']['review']['reason'],'timeout')
+            self.assertIn(candidate['judgment'],('A','B','Both Good','Both Bad'))
+
+    def test_missing_asr_is_not_an_uncertain_valid_candidate(self):
+        with self.assertRaises(ValueError):
+            pronunciation_candidate('Please read this sentence.',{'A':'','B':'Please read this sentence.'})
 
 
 if __name__=='__main__':unittest.main()

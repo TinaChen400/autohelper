@@ -18,6 +18,14 @@ class AutoModeTests(unittest.TestCase):
     def test_missing_input_alone_does_not_select_ab(self):
         self.assertIsNone(classify_task(self.targets,[],self.image.shape)[0])
 
+    def test_no_transcript_page_survives_inputs_heading_ocr_prefix(self):
+        lines=[(np.zeros((4,2)),text,.99) for text in (
+            'Omni Tts Elo','oInputs',
+            'No transcript is shown tor this comparison. Listen to both responses anc judge only whet you hear.')]
+        self.assertEqual(classify_task(self.targets,lines,self.image.shape)[0],('A','B'))
+        lines.append((np.zeros((4,2)),'Play Input first',.99))
+        self.assertIsNone(classify_task(self.targets,lines,self.image.shape)[0])
+
     def test_reference_hint_overrides_ab_page_clues(self):
         for text in ('Input audio','Generate speech using this voice','Play Input first'):
             with self.subTest(text=text):

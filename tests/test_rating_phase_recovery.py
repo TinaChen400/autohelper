@@ -72,6 +72,21 @@ class RatingPhaseRecoveryTests(unittest.TestCase):
         flow.response_identity.return_value='unknown'
         self.assertFalse(flow.question_has_changed(self.marker,(('prompt','12449094'),('run','824020'))))
 
+    def test_missing_prompt_does_not_report_that_located_audio_players_are_missing(self):
+        flow=object.__new__(RecordedWorkflow)
+        for name in ('stop_recovery_observers','refresh_observation_context','snapshot','log',
+                     'verify_recovery_identity','inspect_ratings','identify'):
+            setattr(flow,name,Mock())
+        flow.snapshot.return_value=np.zeros((50,100,3),np.uint8)
+        flow.question_marker=self.marker
+        flow.comparison_record=SimpleNamespace(data={'question_marker':self.marker})
+        flow.detector=Mock(last_task_lines=[(None,'Run 24020',1)])
+        flow.mouse=Mock()
+        with self.assertRaisesRegex(RuntimeError,'播放器已定位，但题号尚未完整识别'):
+            flow.recover_current_question()
+        self.assertEqual(flow.identify.call_count,8)
+        flow.inspect_ratings.assert_not_called()
+
     def test_old_choices_cannot_satisfy_this_runs_unobserved_required_rows(self):
         from remote_ratings import rating_completion,hidden_earlier_row
         judgments={key:{'judgment':'A'} for key in ('quality','speaker','pronunciation','naturalness','overall')}

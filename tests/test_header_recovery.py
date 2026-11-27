@@ -41,6 +41,15 @@ class HeaderRecoveryTests(unittest.TestCase):
         locate_players(detector, lambda:self.image, mouse, Mock())
         mouse.scroll.assert_called_once()
 
+    def test_long_transcript_keeps_scrolling_down_when_input_moves_out_of_view(self):
+        detector,mouse=Mock(),Mock()
+        detector.detect.side_effect=[({'Input':self.targets['Input']},[],0),({},[],0),(self.targets,[],0)]
+        frames=iter([self.image,self.image+20,self.image+40])
+        result=locate_players(detector,lambda:next(frames),mouse,Mock())
+        self.assertEqual(set(result[1]),set(self.targets))
+        self.assertEqual(mouse.scroll.call_count,2)
+        self.assertTrue(all(call.kwargs['down'] for call in mouse.scroll.call_args_list))
+
     def test_unchanged_page_bounds_search_and_explains_failure(self):
         detector, mouse = Mock(), Mock()
         detector.detect.return_value = ({}, ['A: 未确认'], 0)

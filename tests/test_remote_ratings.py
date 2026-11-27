@@ -22,6 +22,121 @@ def rating_row(key='naturalness',selected=None,state=None):
 
 
 class RemoteRatingTests(unittest.TestCase):
+    def test_partial_fresh_ocr_keeps_other_verified_rows_and_rejects_shifted_labels(self):
+        from remote_ratings import merge_current_row_geometry
+        old=[rating_row('quality'),rating_row('naturalness','Response B')]
+        fresh=[{**old[0],'selected':'Both Good','selection_state':'selected'}]
+        merged=merge_current_row_geometry(old,fresh)
+        self.assertEqual([row['key'] for row in merged],['quality','naturalness'])
+        self.assertEqual(merged[1]['selected'],'Response B')
+        with self.assertRaises(RuntimeError):
+            merge_current_row_geometry(old,[{**fresh[0],'label_box':(100,200,60,15)}])
+
+    def test_strict_order_does_not_skip_ambiguous_persona_for_later_ratings(self):
+        with self.folder() as folder:
+            record=self.record(folder)
+            record.data['model']['judgments']={key:{'judgment':'A'}
+                for key in ('quality','speaker','pronunciation','naturalness','overall')}
+            record.data['model']['judgments']['overall']['dominant_factor']='naturalness'
+            rows=[]
+            for index,key in enumerate(('quality','speaker','pronunciation','naturalness','overall','factor')):
+                row=rating_row(key,'Response A' if key=='quality' else None,
+                               'ambiguous' if key=='speaker' else None)
+                row['label_box']=(10,40+index*65,80,20)
+                rows.append(row)
+            rows[-1]['options']={'Naturalness':(150,365,80,20)}
+            image=np.full((600,500,3),255,np.uint8)
+            done=threading.Event();done.set()
+            flow=SimpleNamespace(comparison_record=record,audio_folder=Path(folder),directory=Path(folder),
+                analysis_done=done,event=threading.Event(),settings=SimpleNamespace(max_scrolls=1),
+                status=Mock(),mouse=Mock(interference_count=0),snapshot=Mock(return_value=image),
+                detector=object(),send=Mock(),log=Mock(),strict_rating_order=True,
+                require_current_rating_scan=True)
+            screen={'rows':rows,'submit_boxes':[],'submit_enabled':False,'question_marker':()}
+            with patch('remote_ratings.read_rating_screen',return_value=screen), \
+                 patch('remote_ratings.refresh_selections',side_effect=lambda im,rs:rs), \
+                 patch.object(RatingController,'recover_rows',side_effect=lambda im,s,j:(im,s)) as repair, \
+                 patch('remote_ratings.RemoteRatingObserver'):
+                with self.assertRaisesRegex(RuntimeError,'speaker 尚未确认选中'):
+                    RatingController(flow).run()
+            self.assertEqual([r['key'] for r in repair.call_args.args[1]['rows']],['speaker'])
+            flow.mouse.click_box.assert_not_called()
+
+    def test_strict_order_rechecks_missing_visible_persona_before_filling_other_rows(self):
+        with self.folder() as folder:
+            record=self.record(folder)
+            record.data['model']['judgments']={key:{'judgment':'A'}
+                for key in ('quality','speaker','pronunciation','naturalness','overall')}
+            record.data['model']['judgments']['overall']['dominant_factor']='naturalness'
+            rows=[]
+            for index,key in enumerate(('quality','pronunciation','naturalness','overall','factor')):
+                row=rating_row(key)
+                row['label_box']=(10,40+index*65,80,20)
+                rows.append(row)
+            rows[-1]['options']={'Naturalness':(150,300,80,20)}
+            image=np.full((600,500,3),255,np.uint8)
+            done=threading.Event();done.set()
+            flow=SimpleNamespace(comparison_record=record,audio_folder=Path(folder),directory=Path(folder),
+                analysis_done=done,event=threading.Event(),settings=SimpleNamespace(max_scrolls=1),
+                status=Mock(),mouse=Mock(interference_count=0),snapshot=Mock(return_value=image),
+                detector=object(),send=Mock(),log=Mock(),strict_rating_order=True,
+                require_current_rating_scan=True)
+            screen={'rows':rows,'submit_boxes':[],'submit_enabled':False,'question_marker':()}
+            with patch('remote_ratings.read_rating_screen',return_value=screen) as read, \
+                 patch('remote_ratings.RemoteRatingObserver'):
+                with self.assertRaisesRegex(RuntimeError,'尚未完整识别：speaker'):
+                    RatingController(flow).run()
+            self.assertEqual(read.call_count,3)
+            flow.mouse.click_box.assert_not_called()
+
+    def test_two_saved_choices_continue_through_remaining_required_rows_without_audio_restart(self):
+        from integrated_app import RecordedWorkflow
+        with self.folder() as folder:
+            record=self.record(folder)
+            record.data['model']['judgments']={key:{'judgment':value,'reason':'saved evaluation'}
+                for key,value in (('quality','Both Good'),('speaker','A'),('pronunciation','A'),
+                                  ('naturalness','B'),('overall','B'))}
+            record.data['model']['judgments']['overall']['dominant_factor']='naturalness'
+            image=np.full((600,500,3),255,np.uint8)
+            rows=[]
+            for index,key in enumerate(('quality','speaker','pronunciation','naturalness','overall','factor')):
+                row=rating_row(key)
+                y=40+index*65;row['label_box']=(10,y,80,20)
+                names=('Naturalness',) if key=='factor' else ('Response A','Response B','Both Good','Both Bad')
+                row['options']={name:(130+n*80,y,70,20) for n,name in enumerate(names)}
+                rows.append(row)
+            selected={'quality':'Both Good','speaker':'Response A'};clicked=[]
+            done=threading.Event();done.set()
+            flow=SimpleNamespace(comparison_record=record,audio_folder=Path(folder),directory=Path(folder),
+                analysis_done=done,event=threading.Event(),settings=SimpleNamespace(max_scrolls=1),
+                status=Mock(),mouse=Mock(interference_count=0),snapshot=Mock(return_value=image),
+                detector=object(),send=Mock(),log=Mock(),strict_rating_order=True,
+                mid_rating_review_enabled=RecordedWorkflow.mid_rating_review_enabled,
+                mid_rating_review=Mock(side_effect=AssertionError('unexpected return to audio')),
+                known_readings={'A':Reading('idle',21,21),'B':Reading('idle',18,18)},
+                rng=Mock(random=Mock(return_value=0),uniform=Mock(return_value=.3)))
+            def refresh(im,current):
+                return [{**row,'selected':selected.get(row['key']),
+                         'selection_state':'selected' if row['key'] in selected else 'none'} for row in current]
+            def press(box,shape,before_press=None,quick=False):
+                if before_press:before_press()
+                row=next(row for row in rows if row['label_box'][1]==box[1])
+                selected[row['key']]=next(name for name,value in row['options'].items() if value==box)
+                clicked.append(row['key'])
+            flow.mouse.click_box.side_effect=press
+            screen={'rows':rows,'submit_boxes':[(200,500,80,20)],'submit_enabled':True,'question_marker':()}
+            with patch('remote_ratings.read_rating_screen',return_value=screen), \
+                 patch('remote_ratings.refresh_selections',side_effect=refresh), \
+                 patch('remote_ratings.submit_enabled',side_effect=lambda *args:len(selected)==6), \
+                 patch('remote_ratings.RemoteRatingObserver'):
+                RatingController(flow).run()
+            self.assertEqual(clicked,['pronunciation','naturalness','overall','factor'])
+            self.assertEqual(selected['quality'],'Both Good')
+            self.assertEqual(selected['speaker'],'Response A')
+            flow.mid_rating_review.assert_not_called()
+            self.assertTrue(record.data['rating_completion']['all_required_observed'])
+            self.assertTrue(record.data['rating_completion']['submit_enabled_observed'])
+
     def test_long_audio_allows_two_replays_but_result_still_cancels_them(self):
         from integrated_app import RecordedWorkflow
         flow=object.__new__(RecordedWorkflow)
@@ -66,7 +181,8 @@ class RemoteRatingTests(unittest.TestCase):
                 RatingController(flow).run()
             self.assertLess(order.index('quality'),order.index('pronunciation'))
             self.assertIn('wait',order[order.index('quality')+1:order.index('pronunciation')])
-            self.assertTrue(all(not c.kwargs['quick'] for c in flow.mouse.click_box.call_args_list))
+            self.assertTrue(all(c.kwargs['quick'] for c in flow.mouse.click_box.call_args_list))
+            self.assertTrue(all(callable(c.kwargs['before_press']) for c in flow.mouse.click_box.call_args_list))
             self.assertEqual(flow.mouse.click_box.call_count,2)
             self.assertEqual(record.data['remote_ratings']['quality']['source'],'model_auto')
             self.assertEqual(record.data['remote_ratings']['pronunciation']['source'],'model_auto')
@@ -242,7 +358,7 @@ class RemoteRatingTests(unittest.TestCase):
         image=np.full((200,400,3),255,np.uint8)
         flow=SimpleNamespace(snapshot=Mock(return_value=image),check_page=Mock(),
             targets={'A':SimpleNamespace(button=(20,50,30,30))},detector=object(),
-            mouse=Mock(),supplemental=True,stop_replays=Mock(return_value=True))
+            mouse=Mock(),log=Mock(),supplemental=True,stop_replays=Mock(return_value=True))
         order=[]
         def reading(*args):
             order.append('read_clear_timer');return {'A':Reading('active',1,8)}

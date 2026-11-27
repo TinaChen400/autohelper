@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 from pathlib import Path
+from fault_policy import warning_after, REPEATED_FAULT_LIMIT
 import wave
 
 
@@ -94,7 +95,7 @@ class HealthMonitor:
                 return {'level':'error','title':'已停止，问题尚未解决','detail':self.reason or status,'action':record_note}
             return None
         if capture_pending or review_pending:
-            return {'level':'error','title':'需要关注 · 录音核验未通过' if capture_pending else '需要关注 · 评价未完成',
+            return {'level':'warning','title':'正在恢复 · 录音核验未通过' if capture_pending else '正在恢复 · 评价未完成',
                     'detail':self.reason or status,'action':record_note+' 请查看当前进度中的具体原因；不会把缺项当作完成。'}
         waiting='focus' if '焦点' in status else 'covered' if any(w in status for w in ('遮挡','最小化','远程画面恢复')) else None
         if waiting!=self.wait_key:self.wait_key=waiting;self.wait_at=now
@@ -105,17 +106,17 @@ class HealthMonitor:
                     'action':'返回并露出远程窗口后会继续核对。'+record_note}
         count=self.failures.get(self.reason,0)
         if count>=2:
-            return {'level':'error' if count>=3 else 'warning','title':f'同一故障重复 {count} 次',
+            return {'level':'error' if count>=REPEATED_FAULT_LIMIT else 'warning','title':f'同一故障重复 {count} 次',
                     'detail':self.reason,'action':'正在按当前步骤恢复；若画面不动，请检查远程连接。'+record_note}
         idle=now-self.progress_at
         if self.awaiting_submit_outcome:analysis_started=None
         if analysis_started is not None:
             idle=now-analysis_started
-        threshold=180 if analysis_started is not None or self.phase=='生成评价' else 30
+        threshold=warning_after(analysis_started is not None or self.phase=='生成评价')
         if idle>=threshold:
-            return {'level':'error' if idle>=max(120,threshold) else 'warning',
+            return {'level':'warning',
                     'title':f'{"生成评价" if analysis_started is not None else self.phase} · {int(idle)} 秒未见进展',
                     'detail':('录音和模型评价已经保存。' if self.model_ready else '')+
                         (self.reason if self.phase=='核对题号' else '当前步骤未取得新进展，正在等待核对或恢复。'),
-                    'action':'请查看远程画面是否更新；不要反复点开始。'+record_note}
+                    'action':'答题仍在运行，继续核对和恢复；明确失败或恢复次数耗尽才停止。'+record_note}
         return None

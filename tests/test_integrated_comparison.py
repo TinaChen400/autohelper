@@ -32,17 +32,17 @@ class IntegratedComparisonTests(unittest.TestCase):
         flow.replay_rounds()
         flow.click.assert_not_called()
 
-    def test_ready_during_replay_finishes_current_but_cancels_next(self):
+    def test_legacy_full_replay_finishes_current_but_cancels_next(self):
         flow = self.flow()
         flow.settle_and_follow.side_effect = lambda name: flow.analysis_done.set()
-        flow.replay_rounds()
+        Workflow.replay_rounds(flow)
         self.assertEqual(flow.click.call_count, 1)
         self.assertEqual(flow.settle_and_follow.call_count, 1)
         self.assertFalse(flow.supplemental)
 
-    def test_slow_model_never_exceeds_two_supplements(self):
+    def test_legacy_full_replay_never_exceeds_two_supplements(self):
         flow = self.flow()
-        flow.replay_rounds()
+        Workflow.replay_rounds(flow)
         self.assertEqual(flow.click.call_count, 2)
 
     def test_ready_during_wait_skips_press(self):

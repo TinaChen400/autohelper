@@ -1,12 +1,13 @@
 """Screenshot rating fill, review window, guarded submit and observation."""
 from dataclasses import dataclass
+from pathlib import Path
 import queue
 import threading
 import time
 import random
 import cv2
 
-from rating_reader import read_rating_screen,refresh_selections,judgment_name,submit_enabled,enclosed_form_boxes,marker_changed
+from rating_reader import read_rating_screen,refine_rating_options,refresh_selections,judgment_name,submit_enabled,enclosed_form_boxes,marker_changed
 from vision import scene_difference
 
 
@@ -20,8 +21,25 @@ class SubmissionIncomplete(RuntimeError):
         super().__init__('原题仍有未选必填项，补选后重新提交：'+'/'.join(missing))
 
 
+def merge_current_row_geometry(previous,fresh):
+    """Refresh rows actually reread without dropping other verified controls."""
+    by_key={row['key']:row for row in fresh}
+    merged=[]
+    for old in previous:
+        new=by_key.get(old['key'])
+        if new is None:merged.append(old);continue
+        if any(abs(a-b)>8 for a,b in zip(old['label_box'][:2],new['label_box'][:2])):
+            raise RuntimeError('重新识别的评价行位置已变化，未沿用旧位置。')
+        merged.append(new)
+    return merged
+
+
 class ReviewPending(RuntimeError):
     """No new evidence to generate; observe this form without replaying it."""
+
+
+class JustificationBlocked(ReviewPending):
+    """Repeated pre-input checks failed; preserve the modal and stop retries."""
 
 
 def preference_conflict(choices):
@@ -48,11 +66,11 @@ def consistent_preference(judgments,choices,sources):
     return corrections
 
 
-def same_layout(before,after,rows,guard_boxes=()):
+def same_layout(before,after,rows,guard_boxes=(),*,label_limit=4):
     if before.shape!=after.shape: return False
     for row in rows:
         x,y,w,h=row['label_box']
-        if scene_difference(before[y:y+h,x:x+w],after[y:y+h,x:x+w])>4: return False
+        if scene_difference(before[y:y+h,x:x+w],after[y:y+h,x:x+w])>label_limit: return False
     for x,y,w,h in guard_boxes:
         if scene_difference(before[y:y+h,x:x+w],after[y:y+h,x:x+w])>.15: return False
     return bool(rows)
@@ -90,6 +108,13 @@ def hidden_earlier_row(rows,record,judgments,observed_keys=None):
     return None
 
 
+def needs_form_footer(screen,record):
+    """Find the bottom of an unverified compact form before seeking old rows."""
+    keys={row['key'] for row in screen['rows']}
+    return (bool(keys) and keys<={'naturalness','overall'} and not screen.get('submit_boxes')
+            and not record.data.get('form_schema'))
+
+
 def choose_action(row,judgments,attempted):
     key=row.get('key')
     if key in attempted or row.get('selection_state')!='none': return None
@@ -99,6 +124,22 @@ def choose_action(row,judgments,attempted):
     option=option_for_judgment(row,judgment)
     if not option: return None
     return key,judgment,option
+
+
+def missing_visible_controls(rows,judgments,complete_scan=True):
+    """Retry OCR holes inside the visible form before navigating elsewhere."""
+    order=['quality','speaker','pronunciation','naturalness','overall','factor']
+    keys={row['key'] for row in rows}
+    indices=[order.index(key) for key in keys if key in order]
+    holes={key for key in set(judgments)|{'factor'} if key not in keys and key in order
+           and indices and complete_scan and min(indices)<order.index(key)<max(indices)
+           and judgments.get(key,{}).get('judgment')!='不适用'}
+    for row in rows:
+        wanted=(judgments.get('overall',{}).get('dominant_factor') if row['key']=='factor'
+                else judgments.get(row['key'],{}).get('judgment'))
+        if wanted in ('A','B','Both Good','Both Bad','不适用','quality','speaker','pronunciation','naturalness') and option_for_judgment(row,wanted) is None:
+            holes.add(row['key'])
+    return sorted(holes)
 
 
 def rating_pause(row,judgments,rng,long_audio=False):
@@ -132,7 +173,7 @@ def retry_candidates(first,second,judgments,counts,manual_keys):
 
 
 def rating_completion(record,screen):
-    judgments=(record.data.get('model') or {}).get('judgments',{})
+    judgments=record.data.get('form_judgments') or (record.data.get('model') or {}).get('judgments',{})
     if not judgments:return None
     chosen={key:value['judgment'] for key,value in record.data.get('remote_ratings',{}).items() if value['judgment']!='需复核'}
     if 'observed_keys' in screen:
@@ -140,11 +181,55 @@ def rating_completion(record,screen):
     for row in screen['rows']:
         if row.get('selection_state')!='selected':chosen.pop(row['key'],None)
         elif row.get('selected'):chosen[row['key']]=judgment_name(row['selected'])
-    required=set(judgments)|{'factor'}
+    required=set(record.data.get('form_schema',{}).get('required_keys',set(judgments)|{'factor'}))
     if judgments.get('speaker',{}).get('judgment')=='不适用' and 'speaker' not in {row['key'] for row in screen['rows']}:
         required.discard('speaker')
     return {'all_required_observed':not (required-chosen.keys()),'submit_enabled_observed':screen.get('submit_enabled',False),
             'missing':sorted(required-chosen.keys()),'submitted_by_assistant':False}
+
+
+def judgments_for_form(judgments,schema,*,flow=None):
+    """Preserve original model results; restrict votes to verified form fields."""
+    required=set(schema['required_keys'])
+    revised={key:dict(value) for key,value in judgments.items() if key in required}
+    if schema.get('basis')=='overall_preference_with_rationale':
+        delivery=judgments.get('naturalness',{})
+        if not delivery and judgments.get('overall',{}).get('form_scope')=='overall_preference_with_rationale':
+            delivery=judgments['overall']
+        if delivery.get('method')=='user_authorized_weak_variety_v1':
+            raise ReviewPending('旧结果包含历史换边选择；请从本题原始自然度结果恢复，未沿用旧选项。')
+        if delivery.get('judgment') not in ('A','B'):
+            raise ReviewPending('这题只比较说话方式，现有自然度结果无法二选一；已保留录音。')
+        revised['overall']=dict(delivery)
+        if flow is not None:revised['overall']['form_scope']='overall_preference_with_rationale'
+        return revised
+    if schema.get('basis')=='complete_bordered_persona_form':
+        if revised.get('speaker',{}).get('judgment') not in ('A','B'):
+            raise ReviewPending('Persona Likeness 尚无有效 A/B 模型判断；保留录音等待复核。')
+        return revised
+    overall=dict(revised.get('overall',{}))
+    if 'factor' not in required:
+        # Overall remains holistic: retain quality/pronunciation evidence used
+        # by the model even though those dimensions have no separate controls.
+        if schema.get('basis')=='complete_bordered_instruction_form':
+            missing=[key for key in required if revised.get(key,{}).get('judgment') not in schema['option_values'][key]]
+            if missing:raise ReviewPending('当前表单缺少可用评价依据：'+','.join(sorted(missing))+'；保留录音，不代用自然度或旧主导因素。')
+        elif any(revised.get(key,{}).get('judgment') not in ('A','B') for key in required):
+            raise RuntimeError('双音频二选一表单缺少有效模型判断，保留结果等待恢复。')
+        overall.pop('dominant_factor',None)
+        revised['overall']=overall
+        return revised
+    allowed=set(schema['factor_keys'])
+    if overall.get('dominant_factor') not in allowed:
+        contrasts=[item for item in overall.get('evidence',{}).get('contrasts',[])
+                   if item[0] in allowed and item[1] in ('A','B')]
+        if not contrasts:raise RuntimeError('本题实际主导因素缺少有效模型依据，保留结果等待恢复。')
+        factor,winner,strength=max(contrasts,key=lambda item:item[2])
+        overall.update(judgment=winner,dominant_factor=factor,
+                       reason='按当前完整表单中可选维度的最强模型差异重新比较',
+                       evidence={**overall.get('evidence',{}),'form_contrasts':contrasts,'dominant_strength':strength})
+    revised['overall']=overall
+    return revised
 
 
 @dataclass
@@ -206,6 +291,11 @@ class RatingController:
         observations={key:value for key,value in observations.items()
                       if not (value['judgment']=='需复核' and latest.get(key) in ('planned','unverified')
                               and self.record.data.get('remote_ratings',{}).get(key,{}).get('judgment') in (None,'需复核'))}
+        # Observe every fresh frame above, including the two-sample counter.
+        # Persist only changed judgments/attribution or an unfinished journal.
+        observations={key:value for key,value in observations.items() if
+            any(self.record.data.get('remote_ratings',{}).get(key,{}).get(field)!=value.get(field)
+                for field in ('judgment','source')) or latest.get(key) in ('planned','unverified')}
         if observations:
             evidence=self.evidence(image,'remote_choice')
             self.record.save_remote(observations,evidence)
@@ -266,16 +356,19 @@ class RatingController:
         isolated=all(name==option or bx>=x+w or bx+bw<=x or by>=y+h or by+bh<=y
                      for name,(bx,by,bw,bh) in row['options'].items())
         box=candidate if isolated and x<=tx and y<=ty and x+w>=tx+tw and y+h>=ty+th else text_box
-        self.flow.mouse.click_box(box,image.shape,before_press=before_press,
-                                  quick=short_ready_task(self.flow,judgments))
+        # Fast motion changes travel/settle time only. The same before_press
+        # identity, focus, interference and blank-selection checks still run.
+        self.flow.mouse.click_box(box,image.shape,before_press=before_press,quick=True)
         self.attempt_counts[key]=self.attempt_counts.get(key,0)+1
+        if getattr(self.flow,'submit_without_rating_recheck',False) is True:
+            self.record.save_auto_action(key,judgment,'sent_unverified',evidence)
         self.flow.log('model_rating_click',dimension=key,judgment=judgment,
                       click=getattr(self.flow.mouse,'last_click',None))
         if replacement:self.flow.log('model_rating_correction',dimension=key,before=judgment_name(replacement),after=judgment)
         if retry:self.flow.log('model_rating_retry',dimension=key,attempt=self.attempt_counts[key],reason='两次核对均为空选')
         self.expected[key]=judgment
         longest=max((getattr(r,'total',0) or 0 for r in getattr(self.flow,'known_readings',{}).values()),default=0)
-        pause=rating_pause(row,judgments,self.rng,long_audio=longest>=15)
+        pause=0 if getattr(self.flow,'direct_result_fill',False) is True else rating_pause(row,judgments,self.rng,long_audio=longest>=15)
         self.flow.log('rating_reading_pause',dimension=key,seconds=round(pause,3))
         self.flow.mouse.wait(pause)
         if defer_verification:
@@ -330,20 +423,18 @@ class RatingController:
             first=refresh_selections(latest,rows)
             # Re-detect unclear text/borders once per recovery pass. A fresh
             # OCR result supplies actual geometry, never a guessed offset.
-            if any(row['key'] in missing and row['selection_state']=='ambiguous' for row in first):
+            if (any(row['key'] in missing and row['selection_state']=='ambiguous' for row in first)
+                    or getattr(self.flow,'require_current_rating_scan',False) is True):
                 refreshed=read_rating_screen(self.flow.detector,latest)
-                before={r['key'] for r in rows}
-                after={r['key'] for r in refreshed['rows']}
-                if not before<=after:
-                    self.flow.log('rating_retry_skipped',reason='重新识别的评价行不完整')
-                    break
-                refreshed={**refreshed,'rows':[row for row in refreshed['rows'] if row['key'] in before]}
                 expected=dict(getattr(self.flow,'question_marker',()))
                 if marker_changed(expected,refreshed.get('question_marker',())):
                     raise RuntimeError('补点前题目编号变化，停止本题。')
-                rows=refreshed['rows']
+                rows=merge_current_row_geometry(rows,refreshed['rows'])
                 first=refresh_selections(latest,rows)
-                screen=refreshed
+                # same_layout above still proves the retained rows. A dark
+                # selected label omitted by fresh OCR does not erase its row.
+                screen={**screen,'rows':rows}
+                if refreshed.get('submit_boxes'):screen['submit_boxes']=refreshed['submit_boxes']
             self.store(latest,first)
             self.flow.mouse.wait(self.rng.uniform(.25,.45))
             second_image=self.flow.snapshot()
@@ -386,19 +477,29 @@ class RatingController:
             self.flow.log('rating_recovery_check',pass_number=recovery+1,remaining=self.completion({**screen,'rows':rows})['missing'])
         return image,{**screen,'rows':rows,'submit_enabled':submit_enabled(image,screen['submit_boxes'])}
 
-    def reconcile_preferences(self,image,screen,judgments):
-        rows=refresh_selections(image,screen['rows'])
-        self.store(image,rows)
-        self.flow.mouse.wait_observation(.12)
-        latest=self.flow.snapshot()
-        if not same_layout(image,latest,rows,screen.get('guard_boxes',())):
-            raise RuntimeError('评价一致性核对时页面变化，重新识别当前题。')
-        image=latest;rows=refresh_selections(image,rows);self.store(image,rows)
+    def reconcile_preferences(self,image,screen,judgments,verified_frame=False):
+        schema=self.record.data.get('form_schema')
+        if schema and 'factor' not in schema['required_keys']:
+            judgments=judgments_for_form(judgments,schema,flow=self.flow)
+        if verified_frame:
+            # The shared verification just supplied two current observations.
+            # Reuse its rows for pure consistency logic, not another screenshot.
+            rows=screen['rows']
+        else:
+            rows=refresh_selections(image,screen['rows'])
+            self.store(image,rows)
+            self.flow.mouse.wait_observation(.12)
+            latest=self.flow.snapshot()
+            if not same_layout(image,latest,rows,screen.get('guard_boxes',())):
+                raise RuntimeError('评价一致性核对时页面变化，重新识别当前题。')
+            image=latest;rows=refresh_selections(image,rows);self.store(image,rows)
         remote=self.record.data.get('remote_ratings',{})
         choices={key:item['judgment'] for key,item in remote.items()}
         sources={key:item['source'] for key,item in remote.items()}
         for row in rows:
             if row.get('selection_state')=='selected':choices[row['key']]=judgment_name(row['selected'])
+        if schema and 'factor' not in schema['required_keys']:
+            choices={key:value for key,value in choices.items() if key in schema['required_keys']}
         corrections=consistent_preference(judgments,choices,sources)
         revised={key:dict(value) for key,value in judgments.items()}
         for key,value in corrections.items():
@@ -418,15 +519,18 @@ class RatingController:
     def run(self):
         flow=self.flow
         while not flow.analysis_done.is_set():
-            flow.status('补听预算已用完，等待后台分析；不会继续循环点击。')
+            flow.status('等待后台分析；模型结果就绪后立即核对并填写评价。')
+            activity=getattr(flow,'recovery_wait_step',None)
+            if callable(activity):activity(allow_preview=False)
             flow.mouse.wait(.25)
+        flow.status('模型结果已出，正在填写整体偏好与理由。')
+        verify=getattr(flow,'verify_analysis_ready',None)
+        if callable(verify):verify()
         early=getattr(flow,'rating_observer',None)
         began=time.monotonic()
         if early:
             early.stopped.set()
-            early.thread.join(timeout=5)
-            if early.thread.is_alive():
-                flow.remote_status='网页记录进程尚未停止，本轮不代选，已保留模型结果。';return
+            flow.rating_observer=None
         flow.log('rating_phase_timing',phase='observer_stop',seconds=round(time.monotonic()-began,3))
         if getattr(flow,'remote_submitted',False) or getattr(flow,'remote_question_changed',False):
             flow.status('本题已经提交或页面已换题，保留记录，不再代选。');return
@@ -446,17 +550,18 @@ class RatingController:
         # before OCR. This is navigation only: every option is located anew.
         # Scanning at each tiny wheel movement dominated the old fill time.
         targets=getattr(flow,'targets',{})
-        if targets:
+        if targets and not (getattr(flow,'direct_result_fill',False) is True and enclosed_form_boxes(flow.snapshot())):
             began=time.monotonic()
             image=flow.snapshot()
             bottom=max(t.button[1]+t.button[3] for t in targets.values())
             height=max(t.button[3] for t in targets.values())
             notches=max(0,min(12,round((bottom-image.shape[0]*.20)/max(1,height*2))))
-            if notches:flow.mouse.scroll(image.shape,down=True,notches=notches)
+            navigation=getattr(flow,'navigation_scroll',flow.mouse.scroll)
+            if notches:navigation(image.shape,down=True,notches=notches)
             if getattr(flow,'fast_navigation',False) is True and not enclosed_form_boxes(flow.snapshot()):
                 # A clipped form needs more navigation, not a full OCR pass.
                 # This bounded visual check never supplies option coordinates.
-                flow.mouse.scroll(image.shape,down=True,notches=6)
+                navigation(image.shape,down=True,notches=6)
             flow.log('rating_phase_timing',phase='navigation',seconds=round(time.monotonic()-began,3))
         stationary=0
         layout_retries=0
@@ -475,7 +580,9 @@ class RatingController:
                 flow.mouse.wait(.1)
             image=flow.snapshot()
             began=time.monotonic()
-            screen=read_rating_screen(flow.detector,image)
+            cached=getattr(flow,'cached_rating_screen',None)
+            screen=cached(image) if callable(cached) else None
+            if screen is None:screen=read_rating_screen(flow.detector,image)
             self.publish(screen,image)
             flow.log('rating_phase_timing',phase='recognition',seconds=round(time.monotonic()-began,3),step=step)
             expected=getattr(flow,'question_marker',())
@@ -483,16 +590,65 @@ class RatingController:
                 flow.remote_question_changed=True
                 flow.remote_status='题目编号变化，已停止代选，保留上一题记录。';return
             rows=ordered_rows(screen['rows'])
-            absent=[row['key'] for row in rows if row.get('selection_state')=='none'
-                    and (wanted:=judgments.get(row['key'],{}).get('judgment')) in ('A','B','Both Good','Both Bad','不适用')
-                    and option_for_judgment(row,wanted) is None]
-            if absent:
-                flow.log('rating_option_ocr_recheck',dimensions=absent)
+            if screen.get('unrecognized_rows'):
+                labels='、'.join(row['name'] for row in screen['unrecognized_rows'])
+                self.record.update(unsupported_rating_items=screen['unrecognized_rows'])
+                raise ReviewPending('本题包含尚无可靠评价依据的新项目：'+labels+'。已保留录音；暂停自动填写，不能按旧表等待主导因素。')
+            if needs_form_footer(screen,self.record):
+                flow.log('rating_footer_navigation',visible_keys=sorted(row['key'] for row in rows))
+                flow.mouse.scroll(image.shape,down=True,notches=2)
+                continue
+            schema=screen.get('form_schema')
+            if any(row['key']=='instruction_following' for row in rows) and schema is None:
+                raise ReviewPending('已识别声音与风格评价行，但尚未读全表单边框、选项和提交按钮；保留录音等待完整核对，不沿用旧主导因素。')
+            if schema and schema!=self.record.data.get('form_schema'):
+                # Absence is accepted only after two complete current frames.
+                confirmation_image=image;confirmation=screen
+                if 'speaker' not in schema.get('required_keys',[]) or schema.get('basis')=='complete_bordered_persona_form':
+                    flow.mouse.wait(.15)
+                    confirmation_image=flow.snapshot()
+                    if (getattr(flow,'direct_result_fill',False) is True
+                            and scene_difference(image,confirmation_image)<.15
+                            and same_layout(image,confirmation_image,rows)):
+                        confirmation={**screen,'rows':refresh_selections(confirmation_image,rows)}
+                    else:
+                        confirmation=read_rating_screen(flow.detector,confirmation_image)
+                if confirmation.get('form_schema')==schema and same_layout(image,confirmation_image,rows):
+                    judgments=judgments_for_form(judgments,schema,flow=flow)
+                    self.record.update(form_schema=schema,form_judgments=judgments)
+                    from form_schema_memory import remember_verified_form
+                    try:signature=remember_verified_form(Path(__file__).resolve().parent,schema,getattr(flow,'order',()))
+                    except OSError:signature=None
+                    if signature:self.record.update(semantic_form_signature=signature)
+                    flow.log('rating_form_verified',**schema)
+                    image,screen=confirmation_image,confirmation
+                    rows=ordered_rows(screen['rows'])
+            elif self.record.data.get('form_judgments'):
+                judgments=self.record.data['form_judgments']
+            if (getattr(flow,'direct_result_fill',False) is True
+                    and (screen.get('form_schema') or self.record.data.get('form_schema',{})).get('rationale_required')):
+                from legacy_rationale import cached_field,prepare_field
+                if cached_field(flow,image) is None:prepare_field(flow,image,screen)
+            for recognition_retry in range(2):
+                absent=missing_visible_controls(rows,judgments,getattr(flow,'require_current_rating_scan',False) is True)
+                if not absent:break
+                flow.log('rating_option_ocr_recheck',dimensions=absent,attempt=recognition_retry+1)
                 flow.mouse.wait(.25)
                 image=flow.snapshot()
                 screen=read_rating_screen(flow.detector,image)
                 self.publish(screen,image)
                 rows=ordered_rows(screen['rows'])
+            absent=missing_visible_controls(rows,judgments,getattr(flow,'require_current_rating_scan',False) is True)
+            if absent:
+                rows=refine_rating_options(flow.detector,image,rows,absent)
+                absent=missing_visible_controls(rows,judgments,getattr(flow,'require_current_rating_scan',False) is True)
+                flow.log('rating_targeted_recheck',remaining=absent)
+            if absent and getattr(flow,'strict_rating_order',False) is True:
+                evidence=self.evidence(image,'rating_options_missing')
+                flow.log('rating_options_missing_evidence',missing=absent,evidence=str(evidence),
+                         rows=rows,requested={key:judgments.get(key,{}) for key in absent})
+                flow.log('rating_order_recheck',missing=absent,reason='当前可见必填项尚未完整识别')
+                raise RuntimeError('评价项尚未完整识别：'+'/'.join(absent)+'；保留本题录音，先重新识别这些项。')
             if not rows:
                 if step==flow.settings.max_scrolls or stationary>=2: break
                 flow.mouse.scroll(image.shape,down=True,notches=flow.rng.randint(1,3))
@@ -521,8 +677,10 @@ class RatingController:
             return_to_form=False
             for row in rows:
                 try:
-                    image=self.apply_row(image,row,judgments,defer_verification=False)
-                    if row['key'] in self.attempted:
+                    image=self.apply_row(image,row,judgments,defer_verification=True)
+                    # Unclear rows still block strict-order filling; ordinary
+                    # clicks are verified together after leaving the final button.
+                    if row.get('selection_state')=='ambiguous' and getattr(flow,'strict_rating_order',False) is True:
                         checked=refresh_selections(image,[row])[0]
                         if checked['selection_state']!='selected':
                             image,recovered=self.recover_rows(image,{**screen,'rows':[row]},judgments)
@@ -547,6 +705,30 @@ class RatingController:
                     break
             if return_to_form:continue
             flow.log('rating_phase_timing',phase='click_dispatch',seconds=round(time.monotonic()-began,3),step=step)
+            if (getattr(flow,'direct_result_fill',False) is True and len(rows)==1
+                    and self.record.data.get('form_schema',{}).get('rationale_required')):
+                # Go straight from the real selected paint to the already
+                # prepared field. No parking move, second whole-form OCR or
+                # separate recovery round between the choice and typing.
+                deadline=time.monotonic()+1.5
+                while True:
+                    latest=flow.snapshot()
+                    current=refresh_selections(latest,rows)
+                    if current[0].get('selection_state')=='selected':
+                        self.store(latest,current)
+                        from legacy_rationale import complete
+                        image,screen=complete(self,latest,{**screen,'rows':current},judgments)
+                        rows=screen['rows'];self.store(image,rows)
+                        self.publish(screen,image);flow.send('dimensions',rows)
+                        flow.log('rating_direct_rationale_completed',step=step)
+                        break
+                    if time.monotonic()>=deadline:break
+                    flow.mouse.wait(.04)
+                if current[0].get('selection_state')=='selected':break
+            if (getattr(flow,'submit_without_rating_recheck',False) is True
+                    and getattr(flow,'auto_submit',False) is True
+                    and self.submit_dispatched_ratings(image,{**screen,'rows':rows})):
+                return
             verification_began=time.monotonic()
             if getattr(flow,'fast_navigation',False) is True:
                 flow.mouse.move((image.shape[1]*flow.rng.uniform(.055,.075),
@@ -575,7 +757,13 @@ class RatingController:
             image,screen=self.recover_rows(image,{**screen,'rows':rows},judgments)
             rows=screen['rows']
             flow.log('rating_phase_timing',phase='recovery',seconds=round(time.monotonic()-recovery_began,3),step=step)
-            screen.update(rows=refresh_selections(image,rows),submit_enabled=submit_enabled(image,screen['submit_boxes']))
+            if (self.record.data.get('form_schema',{}).get('rationale_required')
+                    and len(rows)==1 and rows[0].get('selection_state')=='selected'):
+                from legacy_rationale import complete
+                image,screen=complete(self,image,screen,judgments)
+                rows=screen['rows']
+            # recover_rows already read these exact pixels and Submit state.
+            # A second read of the same screenshot adds no new evidence.
             self.publish(screen,image)
             flow.send('dimensions',screen['rows'])
             flow.log('rating_page',step=step,dimensions=screen['rows'],submit_visible=bool(screen['submit_boxes']))
@@ -603,14 +791,16 @@ class RatingController:
         ready=completion['all_required_observed'] and completion['submit_enabled_observed']
         conflict=False
         if ready:
-            image,screen,conflict=self.reconcile_preferences(image,screen,judgments)
+            image,screen,conflict=self.reconcile_preferences(image,screen,judgments,verified_frame=True)
             ready=ready and not conflict
+        # After the review window, Submit still reconciles on fresh frames.
         self.record.update(rating_completion=completion)
         from audio_lab.performance import write_performance
         if (flow.audio_folder/'pipeline_status.json').exists() and (flow.directory/'events.jsonl').exists():
             timing=write_performance(flow.audio_folder,flow.directory)
             if timing:self.record.update(performance=timing)
-        flow.remote_status=(f'本题必填项已选齐并核对（本轮代选 {verified} 项）；3–5 秒后自动 Submit，无需确认。' if ready else
+        flow.remote_status=((f'本题必填项已选齐并核对（本轮代选 {verified} 项）；立即 Submit，无需确认。'
+            if getattr(flow,'auto_submit',False) else '本题必填项已选齐并核对；当前验证模式不会自动提交。') if ready else
             f'本轮确认代选 {verified} 项；尚未核对齐：'+('/'.join(sorted(missing)) or 'Submit 未启用')+'。已保存依据，不会提交。')
         observer=RemoteRatingObserver(flow,screen,image,self.expected)
         flow.rating_observer=observer
@@ -632,52 +822,60 @@ class RatingController:
         if ready and getattr(flow,'auto_submit',False):
             self.submit_after_review(observer)
 
+    def submit_dispatched_ratings(self,image,screen):
+        """User policy: once required clicks are sent, submit without rereading votes."""
+        if self.flow.remote_submitted:return True
+        schema=self.record.data.get('form_schema',{})
+        if schema.get('rationale_required'):return False
+        required=set(schema.get('required_keys',()))
+        if not required or len(screen.get('submit_boxes',[]))!=1:return False
+        choices={k:v.get('judgment') for k,v in self.record.data.get('remote_ratings',{}).items()}
+        for row in screen['rows']:
+            if row.get('selection_state')=='selected':choices[row['key']]=judgment_name(row.get('selected') or '')
+        last={a['dimension']:a for a in self.record.data.get('auto_actions',[])}
+        sent={k:v for k,v in self.expected.items() if self.attempt_counts.get(k,0)>0 or
+              last.get(k,{}).get('state') in ('sent_unverified','verified')}
+        # A persisted pre-click plan is not evidence that its click was sent.
+        choices.update(sent)
+        if not all(choices.get(k) not in (None,'需复核','') for k in required):return False
+        rows=[]
+        for row in screen['rows']:
+            if row['key'] in sent:
+                rows.append({**row,'selected':option_for_judgment(row,sent[row['key']]),
+                             'selection_state':'dispatched','selection_evidence':{'source':'click_dispatch_unverified'}})
+            else:rows.append(row)
+        self.record.update(direct_submission_choices={k:choices[k] for k in required},
+            rating_completion={'all_required_dispatched':True,'selection_readback':False,'missing':[]})
+        self.flow.status('选项已点完，直接 Submit。')
+        self.flow.log('direct_submit_after_dispatch',choices={k:choices[k] for k in required},selection_readback=False)
+        self.press_submit(image,{**screen,'rows':rows},verify_answers=False)
+        return True
+
     def submit_after_review(self,observer):
         flow=self.flow
-        delay=flow.rng.uniform(3,5)
-        flow.remote_status=f'答案已选齐，{delay:.1f} 秒后自动 Submit；现在可以直接修改网页答案。'
+        flow.remote_status='答案已选齐，立即 Submit。'
         flow.status(flow.remote_status)
-        flow.log('submit_review_wait',seconds=delay)
-        deadline=time.monotonic()+delay
-        while time.monotonic()<deadline:
-            flow.mouse.wait_observation(min(.1,max(0,deadline-time.monotonic())))
-            if flow.remote_submitted or flow.remote_question_changed:break
+        flow.log('submit_review_wait',seconds=0)
         observer.stopped.set()
         observer.thread.join(timeout=5)
         observer.input_thread.join(timeout=5)
         if observer.thread.is_alive() or observer.input_thread.is_alive():
             raise RuntimeError('答案观察尚未停止，未自动提交。')
         if flow.remote_submitted:return
+        return self.press_submit(observer.image,{**observer.screen})
+
+    def press_submit(self,previous,screen,verify_answers=True):
+        flow=self.flow
+        if flow.remote_submitted:return
         if flow.remote_question_changed:
             raise RuntimeError('提交前页面已变化，未自动提交。')
         flow.mouse.check()
         image=flow.snapshot()
-        screen={**observer.screen}
-        if not same_layout(observer.image,image,observer.screen['rows'],observer.screen.get('guard_boxes',())):
+        if not same_layout(previous,image,screen['rows'],screen.get('guard_boxes',())):
             raise RuntimeError('提交前评价布局变化，未自动提交。')
-        # Selected buttons use white text on a dark fill. A new OCR pass can
-        # omit that label; retain verified option geometry on this unchanged
-        # layout and read its actual pixels rather than treating it as empty.
-        # Save the current human choices without applying any model votes again.
-        for _ in range(2):
-            image=flow.snapshot()
-            rows=refresh_selections(image,screen['rows'])
-            self.store(image,rows)
-            flow.mouse.wait_observation(.12)
-        if not self.completion({**screen,'rows':rows,'submit_enabled':submit_enabled(image,screen['submit_boxes'])})['all_required_observed']:
-            image,repaired=self.recover_rows(image,{**screen,'rows':rows},
-                (self.record.data.get('model') or {}).get('judgments',{}))
-            rows=repaired['rows']
-            if not self.completion(repaired)['all_required_observed']:
-                raise RuntimeError('正在补选未确认的必填项，选齐后自动提交。')
-        image,reconciled,conflict=self.reconcile_preferences(image,{**screen,'rows':rows},
-            (self.record.data.get('model') or {}).get('judgments',{}))
-        rows=reconciled['rows']
-        if conflict:
-            following=RemoteRatingObserver(flow,reconciled,image,self.expected)
-            flow.rating_observer=following;following.start()
-            flow.pending_review=True
-            raise ReviewPending('网页最终偏好与主导因素不一致，等待核对，不提交矛盾答案。')
+        # The form was completed immediately before this call. Reuse that
+        # evidence; do not restart selection recovery or preference review.
+        rows=screen['rows']
         boxes=screen['submit_boxes']
         if len(boxes)!=1:raise RuntimeError('Submit 按钮未唯一确认，未自动提交。')
         def before_press():
@@ -685,11 +883,12 @@ class RatingController:
             latest=flow.snapshot()
             if not same_layout(image,latest,rows,screen.get('guard_boxes',())) or not submit_enabled(latest,boxes):
                 raise RuntimeError('Submit 点击前页面变化或按钮未启用，未提交。')
-            if any(a.get('selected')!=b.get('selected') or b.get('selection_state')!='selected'
+            if verify_answers and any(a.get('selected')!=b.get('selected') or b.get('selection_state')!='selected'
                    for a,b in zip(rows,refresh_selections(latest,rows))):
                 raise RuntimeError('答案仍在变化，未自动提交。')
             note=getattr(flow,'note_submission',None)
-            if note:note('assistant',{**screen,'rows':rows},latest,'verified_auto_submit_press')
+            if note:note('assistant',{**screen,'rows':rows},latest,
+                         'verified_auto_submit_press' if verify_answers else 'direct_submit_after_click_dispatch')
         flow.mouse.click_box(boxes[0],image.shape,before_press=before_press)
         flow.submitted_image=image.copy()
         flow.submitted_screen={**screen,'rows':rows}
@@ -775,6 +974,7 @@ class RemoteRatingObserver:
                     # Read-only observation resumes when the selected window is
                     # visible again; it never reactivates or clicks the window.
                     self.stopped.wait(.25);continue
+                if self.stopped.is_set() or flow.event.is_set():break
                 if same_layout(self.image,image,self.screen['rows'],self.screen.get('guard_boxes',())):
                     screen={**self.screen,'rows':refresh_selections(image,self.screen['rows']),
                             'submit_enabled':submit_enabled(image,self.screen['submit_boxes'])}
@@ -783,6 +983,7 @@ class RemoteRatingObserver:
                         from vision import Detector
                         self.detector=Detector()
                     screen=read_rating_screen(self.detector,image)
+                    if self.stopped.is_set() or flow.event.is_set():break
                     marker=screen.get('question_marker')
                     expected=getattr(flow,'question_marker',None)
                     if marker_changed(expected,marker):
@@ -796,6 +997,7 @@ class RemoteRatingObserver:
                 if len(visible)>=2 and all(row['selection_state']=='none' for row in visible):
                     flow.remote_question_changed=True
                     flow.remote_status='多项评价同时清空，可能已换题；本题观察结束，未继承旧答案。';break
+                if self.stopped.is_set() or flow.event.is_set():break
                 observations=self.tracker.observe(screen['rows'],self.manual_clicks)
                 if observations:
                     last_evidence=flow.audio_folder/f'remote_human_{time.time_ns()}.png'
@@ -805,12 +1007,14 @@ class RemoteRatingObserver:
                     for key,value in observations.items():
                         if value['source']=='model_auto' and latest.get(key) in ('planned','unverified'):
                             flow.comparison_record.save_auto_action(key,value['judgment'],'verified',last_evidence)
-                    flow.remote_status='已自动记录网页答案及分歧；你可直接修改，助手会自动 Submit，无需确认。'
+                    flow.remote_status=('已自动记录网页答案及分歧；你可直接修改，助手会自动 Submit，无需确认。'
+                        if getattr(flow,'auto_submit',False) else '已记录网页答案；当前验证模式不会自动提交。')
                 completion=rating_completion(flow.comparison_record,screen)
                 if completion and completion!=flow.comparison_record.data.get('rating_completion'):
                     flow.comparison_record.update(rating_completion=completion)
                 if completion and completion['all_required_observed'] and completion['submit_enabled_observed']:
-                    flow.remote_status='本题必填项已核对；3–5 秒后助手自动 Submit，你也可以提前提交。'
+                    flow.remote_status=('本题必填项已核对；3–5 秒后助手自动 Submit，你也可以提前提交。'
+                        if getattr(flow,'auto_submit',False) else '本题必填项已核对；当前验证模式不会自动提交。')
                 with self.guard: self.screen,self.image,self.geometry=screen,image,geometry
                 publisher=getattr(flow,'publish_rating_screen',None)
                 if publisher:publisher(screen,image)

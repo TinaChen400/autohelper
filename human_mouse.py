@@ -14,16 +14,36 @@ class Cancelled(RuntimeError):
     pass
 
 
-def smooth_path(start, end, steps, bend, easing='smooth'):
+def english_typing_plan(text,rng,*,quick=False):
+    """Readable word-paced typing, without altering the requested text."""
+    if quick:
+        # Fixed key delivery spacing, not simulated human word/punctuation pace.
+        return 0,[(.005,.010) for _ in text]
+    pace=rng.uniform(.28,.36)
+    plan=[]
+    for char in text:
+        hold=rng.uniform(.045,.09)
+        after=pace*rng.uniform(.8,1.25)
+        if char==' ':
+            after+=rng.uniform(.12,.20)
+            if rng.random()<.15:after+=rng.uniform(.18,.36)
+            pace=rng.uniform(.28,.36)
+        elif char in ',;:':after+=rng.uniform(.22,.40)
+        elif char in '.!?':after+=rng.uniform(.60,.85)
+        plan.append((hold,after))
+    return rng.uniform(.4,.8),plan
+
+
+def smooth_path(start, end, steps, bend, easing='smooth', sway=0):
     dx, dy = end[0]-start[0], end[1]-start[1]
     length = max(1, math.hypot(dx, dy))
-    normal = (-dy/length*bend, dx/length*bend)
+    normal = (-dy/length, dx/length)
     result = []
     for i in range(1, steps+1):
         t = i/steps
         s = (t*t*t*(10-15*t+6*t*t) if easing=='gentle' else
              (1-math.cos(math.pi*t))/2 if easing=='cosine' else t*t*(3-2*t))
-        curve = math.sin(math.pi*s)
+        curve = bend*math.sin(math.pi*s)+sway*math.sin(2*math.pi*s)
         result.append((round(start[0]+dx*s+normal[0]*curve), round(start[1]+dy*s+normal[1]*curve)))
     return result
 
@@ -52,12 +72,24 @@ class HumanMouse:
         return point.x, point.y
 
     def check_context(self, require_focus=True):
-        if self.event.is_set() or u.GetAsyncKeyState(0x1B) & 0x8000:
+        from worker_watch import pulse
+        pulse('mouse_context_check')
+        if self.event.is_set() or self.escape_requested():
+            self.event.set()
             raise Cancelled('已停止（停止按钮或 Esc）。')
         if require_focus and u.GetAncestor(u.GetForegroundWindow(), 2) != u.GetAncestor(self.hwnd, 2):
             raise Cancelled('所选向日葵窗口失去键盘鼠标焦点；音频可能继续播放，但助手已停止自动操作。请返回向日葵后重新开始。')
         if client(self.hwnd) != self.geometry:
             raise Cancelled('窗口移动或缩放，自动流程已暂停，请重新开始。')
+
+    def escape_requested(self):
+        held=bool(u.GetAsyncKeyState(0x1B)&0x8000)
+        # Timer cleanup starts after Esc stopped the answer worker. Ignore only
+        # that held key until its release; a subsequent Esc still cancels input.
+        if not getattr(self,'escape_ready',True):
+            if not held:self.escape_ready=True
+            return False
+        return held
 
     def check_observation(self):
         """Read-only playback polling must never wait for manual pointer use."""
@@ -84,32 +116,70 @@ class HumanMouse:
             self.event.wait(min(.04,remaining))
 
     def check(self):
+        limit=getattr(self,'context_wait_seconds',None)
+        wait_started=time.monotonic() if limit is not None else None
+        next_reacquire=0
+        idle_delay=getattr(self,'reacquire_idle_seconds',0)
+        idle_position=self.position() if idle_delay else None
+        idle_since=time.monotonic() if idle_delay else 0
+        def bounded_context_wait():
+            nonlocal next_reacquire,idle_position,idle_since
+            if limit is not None and time.monotonic()-wait_started>=limit:
+                raise Cancelled('远程停止操作无法及时获得焦点或鼠标权限；未继续点击。')
+            callback=getattr(self,'reacquire_focus',None)
+            if idle_delay:
+                current=self.position()
+                held=any(u.GetAsyncKeyState(key)&0x8000 for key in range(1,256))
+                if current!=idle_position or held:idle_since=time.monotonic()
+                idle_position=current
+                if time.monotonic()-idle_since<idle_delay:return
+            if (callable(callback) and time.monotonic()>=next_reacquire and
+                    u.GetAncestor(u.GetForegroundWindow(),2)!=u.GetAncestor(self.hwnd,2)):
+                next_reacquire=time.monotonic()+2
+                callback()
         self.check_context(require_focus=False)
         focused=u.GetAncestor(u.GetForegroundWindow(),2)==u.GetAncestor(self.hwnd,2)
         resumed=False
         if not focused:
-            if self.on_pause:self.on_pause('远程窗口失去焦点：仅等待鼠标操作，已保存录音和后台分析继续。返回远程后自动核对继续。')
+            if self.on_pause:self.on_pause('远程窗口失去焦点：等待输入空闲后自动切回，录音和后台分析继续。'
+                if callable(getattr(self,'reacquire_focus',None)) else
+                '远程窗口失去焦点：仅等待鼠标操作，已保存录音和后台分析继续。返回远程后自动核对继续。')
             while not focused:
+                from worker_watch import pulse
+                pulse('focus_wait')
+                bounded_context_wait()
                 if self.event.wait(.1):raise Cancelled('已停止（停止按钮）。')
                 self.check_context(require_focus=False)
                 focused=u.GetAncestor(u.GetForegroundWindow(),2)==u.GetAncestor(self.hwnd,2)
             self.expected=self.position()
             self.interference_count=getattr(self,'interference_count',0)+1
             resumed=True
-        actual = self.position()
-        if math.dist(actual, self.expected) > 7 or (u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000:
+        lock=getattr(self,'gaze_lock',None)
+        if lock:
+            with lock:actual=self.position();expected=self.expected
+        else:actual=self.position();expected=self.expected
+        if math.dist(actual, expected) > 7 or (u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000:
             self.interference_count = getattr(self,'interference_count',0)+1
             callback=getattr(self,'on_interference',None)
-            if callback:callback(expected=self.expected,actual=actual,
+            if callback:callback(expected=expected,actual=actual,
                 held=bool((u.GetAsyncKeyState(0x01)|u.GetAsyncKeyState(0x02))&0x8000))
             if self.on_pause: self.on_pause('你正在使用鼠标，暂停操作；松开并停稳 1.2 秒后继续。')
             stable_since = time.monotonic()
+            previous_focus=True
             while True:
-                if self.event.wait(.05) or u.GetAsyncKeyState(0x1B) & 0x8000:
+                from worker_watch import pulse
+                bounded_context_wait()
+                if self.event.wait(.05) or self.escape_requested():
+                    self.event.set()
                     raise Cancelled('已停止（停止按钮或 Esc）。')
                 current = self.position()
                 held = (u.GetAsyncKeyState(0x01) | u.GetAsyncKeyState(0x02)) & 0x8000
                 focused = u.GetAncestor(u.GetForegroundWindow(), 2) == u.GetAncestor(self.hwnd, 2)
+                pulse('manual_input_wait' if focused else 'focus_wait')
+                if focused != previous_focus and self.on_pause:
+                    self.on_pause('等待向日葵焦点：点击远程窗口标题栏后松开鼠标。' if not focused
+                                  else '已返回向日葵：松开鼠标并停稳 1.2 秒后继续。')
+                previous_focus=focused
                 if not focused:
                     stable_since=time.monotonic()
                     actual=current
@@ -140,13 +210,25 @@ class HumanMouse:
 
     def observation_glide(self,point,shape,now=None):
         """Schedule a smooth cursor path without waiting or changing focus."""
+        lock=getattr(self,'gaze_lock',None)
+        if lock is not None and not lock.acquire(blocking=False):return False
+        try:
+            if getattr(self,'action_motion_active',False):return False
+            return self._observation_glide_owned(point,shape,now)
+        finally:
+            if lock is not None:lock.release()
+
+    def _observation_glide_owned(self,point,shape,now=None):
         now=time.monotonic() if now is None else now
         focused=u.GetAncestor(u.GetForegroundWindow(),2)==u.GetAncestor(self.hwnd,2)
         if not focused or self.check_observation():
             self.observation_path=None;return False
         if point is not None:
             end=self.screen_point(point,shape)
-            self.observation_path=(now,self.rng.uniform(.8,1.3),self.expected,end,self.rng.uniform(-10,10))
+            distance=math.dist(self.expected,end)
+            side=self.rng.choice((-1,1))
+            bend=side*min(36,max(8,distance*.08))
+            self.observation_path=(now,self.rng.uniform(1.3,1.9),self.expected,end,bend)
         path=getattr(self,'observation_path',None)
         if not path:return False
         if hasattr(self,'gaze_lock'):
@@ -173,26 +255,40 @@ class HumanMouse:
         fraction=min(1,max(0,(now-began)/duration))
         # Reuse the same curve formula, but each playback poll advances it.
         steps=100;index=max(0,min(99,round(fraction*99)))
-        target=smooth_path(start,end,steps,bend)[index]
+        target=smooth_path(start,end,steps,bend,easing='gentle',sway=bend*.7)[index]
+        x,y,w,h=self.geometry
+        target=(min(x+w-3,max(x+2,target[0])),min(y+h-3,max(y+2,target[1])))
         if not u.SetCursorPos(*target):return False
         self.expected=target
         if fraction>=1:self.observation_path=None
         return True
 
     def move(self, point, shape, slow=False, quick=False):
+        from contextlib import nullcontext
         lock=getattr(self,'gaze_lock',None)
-        if lock:
-            with lock:self.observation_path=None
-        else:self.observation_path=None
+        with lock if lock is not None else nullcontext():
+            self.observation_path=None
+            self.action_motion_active=True
+            try:return self._move_owned(point,shape,slow=slow,quick=quick)
+            finally:
+                self.observation_path=None
+                self.action_motion_active=False
+
+    def _move_owned(self,point,shape,slow=False,quick=False):
         self.check()
+        self.last_move_at=time.monotonic()
         end = self.screen_point(point, shape)
-        duration = self.rng.uniform(.32, .65)+min(.35, math.dist(self.expected, end)/2400)
-        if slow: duration = self.rng.uniform(.8, 1.3)
-        if quick: duration = self.rng.uniform(.20, .38)+min(.18,math.dist(self.expected,end)/3800)
+        distance=math.dist(self.expected,end)
+        duration = self.rng.uniform(.85,1.25)+min(.8,distance/1800)
+        if slow: duration = self.rng.uniform(1.2,1.7)+min(.8,distance/1800)
+        if quick: duration = self.rng.uniform(.6,.85)+min(.55,distance/2400)
         steps = max(12, round(duration*60))
-        bend_limit=min(18,math.dist(self.expected,end)*.16)
-        path = smooth_path(self.expected, end, steps, self.rng.uniform(-bend_limit,bend_limit),
-                           easing=self.rng.choice(('smooth','gentle','cosine')))
+        bend_limit=min(48,distance*.16)
+        bend=self.rng.choice((-1,1))*self.rng.uniform(.65,1)*bend_limit
+        path = smooth_path(self.expected, end, steps, bend,
+                           easing=self.rng.choice(('smooth','gentle','cosine')),sway=bend*.7)
+        x,y,w,h=self.geometry
+        path=[(min(x+w-3,max(x+2,px)),min(y+h-3,max(y+2,py))) for px,py in path]
         for target in path:
             if self.check():
                 return self.move(point, shape, slow=slow, quick=quick)
@@ -202,6 +298,13 @@ class HumanMouse:
         self.check()
 
     def click_box(self, box, shape, before_press=None, quick=False):
+        from contextlib import nullcontext
+        lock=getattr(self,'gaze_lock',None)
+        with lock if lock is not None else nullcontext():
+            self.observation_path=None
+            return self._click_box_owned(box,shape,before_press,quick)
+
+    def _click_box_owned(self, box, shape, before_press=None, quick=False):
         x, y, w, h = box
         point = safe_click_point(box,self.rng)
         self.move(point, shape, quick=quick)
@@ -212,26 +315,104 @@ class HumanMouse:
             raise Cancelled('点击位置被遮挡，已停止。')
         if before_press: before_press()
         if self.check(): return self.click_box(box, shape, before_press, quick=quick)
-        self.last_click={'point':list(point),'box':list(box)}
+        self.last_click={'point':list(point),'box':list(box),'screen_point':list(self.expected),'geometry':list(self.geometry)}
         u.mouse_event(0x0002, 0, 0, 0, 0)
+        self.last_click['mouse_down_sent']=True
+        self.last_click_at=time.monotonic()
         try:
             # Do not treat our own held button as manual takeover.
             if self.event.wait(self.rng.uniform(.06, .13)):
                 raise Cancelled('点击过程已取消。')
         finally:
             u.mouse_event(0x0004, 0, 0, 0, 0)
+            self.last_click['mouse_up_sent']=True
             # Allow the queued mouse-up to reach GetAsyncKeyState before the
             # next guard; our own held bit must not trigger a 1.2 s takeover.
             self.event.wait(.02)
 
-    def scroll(self, shape, down=True, notches=2):
-        self.move((shape[1]*self.rng.uniform(.73, .91), shape[0]*self.rng.uniform(.38, .73)), shape)
+    def type_ascii(self, text, *, replace_owned_text=False, append_owned_tail=False):
+        """Send bounded English text as physical key events to the remote app.
+
+        Caller must click and verify an empty field first, then read it back.
+        Never change clipboard contents or select/delete existing user text.
+        replace_owned_text requires the caller's fresh exact readback of this
+        assistant's same-question, hash-bound previous comment.
+        """
+        from justification_content import MAX_REASON_CHARS
+        minimum,maximum=(1,3) if append_owned_tail else (20,MAX_REASON_CHARS)
+        if replace_owned_text and append_owned_tail:raise ValueError('补尾与替换不能同时进行。')
+        if not isinstance(text,str) or not minimum<=len(text)<=maximum or any(not 32<=ord(c)<=126 for c in text):
+            raise ValueError('只允许有界的单行英文理由。')
+        with self.gaze_lock:
+            self.observation_path=None
+            self.check_context()
+            epoch=getattr(self,'interference_count',0)
+            def input_guard():
+                self.check_context()
+                if self.check_observation() or getattr(self,'interference_count',0)!=epoch:
+                    raise Cancelled('输入时检测到人工操作，保留已填内容，不继续输入。')
+            def paced_wait(seconds):
+                while seconds>0:
+                    input_guard()
+                    chunk=min(.04,seconds)
+                    if self.event.wait(chunk):raise Cancelled('英文输入已取消，保留已填内容。')
+                    seconds-=chunk
+            lead,plan=english_typing_plan(text,self.rng,quick=getattr(self,'fast_reason_typing',False) is True)
+            paced_wait(lead)
+            if append_owned_tail:
+                input_guard()
+                if any(u.GetAsyncKeyState(key)&0x8000 for key in (0x10,0x11,0x12)):
+                    raise Cancelled('修饰键仍按下，未补齐已有评论。')
+                try:
+                    u.keybd_event(0x11,0,0,0);u.keybd_event(0x23,0,0,0)
+                finally:
+                    u.keybd_event(0x23,0,2,0);u.keybd_event(0x11,0,2,0)
+                paced_wait(.12)
+            if replace_owned_text:
+                input_guard()
+                if any(u.GetAsyncKeyState(key)&0x8000 for key in (0x10,0x11,0x12)):
+                    raise Cancelled('修饰键仍按下，未替换已有评论。')
+                try:
+                    u.keybd_event(0x11,0,0,0);u.keybd_event(0x41,0,0,0)
+                finally:
+                    u.keybd_event(0x41,0,2,0);u.keybd_event(0x11,0,2,0)
+                paced_wait(.12)
+            for char,(hold,after) in zip(text,plan):
+                input_guard()
+                if any(u.GetAsyncKeyState(key)&0x8000 for key in (0x10,0x11,0x12)):
+                    raise Cancelled('修饰键仍按下，停止英文输入。')
+                code=u.VkKeyScanW(ord(char))
+                if code==-1 or code&0x600:raise Cancelled('当前键盘布局无法安全输入英文理由。')
+                key=code&255;shift=bool(code&0x100)
+                if char.isalpha() and u.GetKeyState(0x14)&1:shift=not shift
+                try:
+                    if shift:u.keybd_event(0x10,0,0,0)
+                    u.keybd_event(key,0,0,0)
+                    paced_wait(hold)
+                finally:
+                    u.keybd_event(key,0,2,0)
+                    if shift:u.keybd_event(0x10,0,2,0)
+                paced_wait(after)
+            self.check_context()
+
+    def scroll(self, shape, down=True, notches=2, quick=False, point=None):
+        from contextlib import nullcontext
+        lock=getattr(self,'gaze_lock',None)
+        with lock if lock is not None else nullcontext():
+            self.observation_path=None
+            return self._scroll_owned(shape,down,notches,quick,point=point) if point is not None else self._scroll_owned(shape,down,notches,quick)
+
+    def _scroll_owned(self, shape, down=True, notches=2, quick=False, point=None):
+        target=point if point is not None else (shape[1]*self.rng.uniform(.73,.91),shape[0]*self.rng.uniform(.38,.73))
+        if not (0<=target[0]<shape[1] and 0<=target[1]<shape[0]):
+            raise ValueError("滚动目标超出当前画面。")
+        self.move(target,shape,quick=quick)
         burst=self.rng.randint(2,4)
         for index in range(notches):
             self.check()
             # AweSun can coalesce grouped wheel deltas into one remote notch.
             # Send short, separated notches rather than rescanning a half form.
             u.mouse_event(0x0800, 0, 0, C.c_uint32(-120 if down else 120).value, 0)
-            self.wait(self.rng.uniform(.08, .19))
-            if (index+1)%burst==0 and index+1<notches:self.wait(self.rng.uniform(.22,.55))
+            self.wait(self.rng.uniform(.06,.10) if quick else self.rng.uniform(.08, .19))
+            if not quick and (index+1)%burst==0 and index+1<notches:self.wait(self.rng.uniform(.22,.55))
         self.wait(self.rng.uniform(.3, .65))

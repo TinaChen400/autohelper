@@ -137,7 +137,9 @@ class StabilityRepairsTests(unittest.TestCase):
         self.assertEqual(reviewed['judgment'],'A')
         self.assertEqual(reviewed['evidence']['review_method'],'two_decode_relative_alignment')
         tied={name:'No a tenelol is not metabolized by SIP.' for name in ('A','B')}
-        self.assertEqual(reviewed_pronunciation(target,tied,tied)[0]['judgment'],'需复核')
+        fallback,_=reviewed_pronunciation(target,tied,tied)
+        self.assertEqual(fallback['judgment'],fallback['evidence']['asr_only_candidate'])
+        self.assertTrue(fallback['evidence']['automatic_fallback'])
 
     def test_preference_can_differ_from_naturalness_with_a_supported_factor(self):
         choices={'naturalness':'A','speaker':'B','overall':'B','factor':'speaker'}

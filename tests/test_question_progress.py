@@ -10,7 +10,7 @@ import numpy as np
 from audio_lab.comparison_record import ComparisonRecord
 from question_progress import QuestionProgress,resumable_session
 from submit_monitor import ManualSubmitMonitor
-from integrated_app import RecordedWorkflow
+from integrated_app import RecordedWorkflow,IntegratedApp
 from continuous_runner import ContinuousRunner
 from playback import PlaybackEvidenceError
 
@@ -18,6 +18,21 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class QuestionProgressTests(unittest.TestCase):
     def folder(self):return tempfile.TemporaryDirectory(dir=ROOT/'artifacts')
+
+    def test_new_start_does_not_restore_old_checkpoint(self):
+        app=SimpleNamespace(audio_workflow=None,status=Mock(),resume_remote=Mock(),
+                            guard_ready=Mock(return_value=True),local_work_pending=Mock(return_value=False))
+        app._run_integrated_now=lambda:IntegratedApp._run_integrated_now(app)
+        for name in ('pause_min','pause_max','scroll_max','after_b_pause',
+                     'short_enabled','short_count','short_min','short_max','scroll_after'):
+            setattr(app,name,Mock(get=Mock(return_value=1)))
+        with patch('question_progress.resumable_session',return_value=Path('old_question_15')) as checkpoint, \
+             patch('integrated_app.Settings') as settings:
+            settings.return_value.validate.side_effect=ValueError('test stops before window activation')
+            IntegratedApp.run_integrated(app)
+        checkpoint.assert_not_called()
+        app.resume_remote.assert_not_called()
+        settings.return_value.validate.assert_called_once()
 
     def test_submit_boundary_survives_restart_and_late_model_completion(self):
         with self.folder() as folder:

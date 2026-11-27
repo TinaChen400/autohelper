@@ -44,7 +44,7 @@ def park_pointer(hwnd, label=None, shape=None):
     if visible_at(hwnd, point): u.SetCursorPos(point.x, point.y)
 
 
-def grab(hwnd):
+def grab(hwnd,*,max_width=1920,max_height=1200):
     if not u.IsWindow(hwnd) or u.IsIconic(hwnd):
         raise RuntimeError('远程窗口不可见或已最小化，等待画面恢复。')
     geometry = client(hwnd)
@@ -53,7 +53,7 @@ def grab(hwnd):
     for fx, fy in ((.1, .1), (.5, .1), (.9, .1), (.1, .5), (.5, .5), (.9, .5), (.1, .9), (.5, .9), (.9, .9)):
         if not visible_at(hwnd, W.POINT(round(x+w*fx), round(y+h*fy))):
             raise RuntimeError('向日葵画面存在遮挡，已暂停。请移开遮挡窗口。')
-    image = frame_bgr(capture(hwnd, max_width=1920, max_height=1200))
+    image = frame_bgr(capture(hwnd, max_width=max_width, max_height=max_height))
     if client(hwnd) != geometry:
         raise RuntimeError('截图时窗口发生移动或缩放，请重试。')
     return image, geometry
@@ -145,32 +145,64 @@ class DynamicApp:
         i = self.combo.current()
         if i < 0: raise RuntimeError('请先选择向日葵远程控制窗口。')
         hwnd, title = self.items[i]
+        if not u.IsWindow(hwnd):
+            # Remote clients recreate their native window on reconnect. Never
+            # pass the cached, dead handle into capture or the worker.
+            self.refresh()
+            matches = [(index, handle) for index, (handle, name) in enumerate(self.items)
+                       if name == title and u.IsWindow(handle)]
+            if len(matches) != 1:
+                self.combo.set('')
+                raise RuntimeError('远程窗口已重新创建，列表已刷新。请重新选择当前远程窗口后开始。')
+            index, hwnd = matches[0]
+            self.combo.current(index)
         if u.GetAncestor(hwnd, 2) == u.GetAncestor(self.root.winfo_id(), 2):
             raise RuntimeError('不能选择助手自身。请选择实际向日葵远程控制窗口。')
         self.hwnd = hwnd
         return hwnd
 
     def start_task(self, action):
+        self.task_failure=None
         self.cancel.set()
         self.cancel = threading.Event()
         self.generation += 1
+        self.conversation_sequence=None
         token, event = self.generation, self.cancel
         def send(kind, payload):
             self.messages.put((token, kind, payload))
         def work():
+            from contextlib import nullcontext
+            watch=getattr(self,'worker_watch',None)
             try:
-                if event.is_set(): return
-                if self.detector is None and not getattr(self,'defer_detector_loading',False):
-                    send('status', '加载本地 OCR 模型…')
-                    self.detector = Detector()
-                if not event.is_set(): action(event, send)
+                with watch.bind() if watch is not None else nullcontext():
+                    if event.is_set(): return
+                    if self.detector is None and not getattr(self,'defer_detector_loading',False):
+                        send('status', '加载本地 OCR 模型…')
+                        self.detector = Detector()
+                    if not event.is_set(): action(event, send)
             except Exception as exc:
+                failure={'type':type(exc).__name__,'message':str(exc),
+                         'task_kind':getattr(action,'task_kind','legacy'),
+                         'stage':'startup' if getattr(action,'startup_complete',True) is False else 'run'}
+                # Worker exceptions are caught here, so sys.excepthook never
+                # sees them. Keep the real cause independently of UI polling.
+                try:
+                    import traceback
+                    (ROOT/'artifacts').mkdir(exist_ok=True)
+                    with (ROOT/'artifacts/task_failures.jsonl').open('a',encoding='utf-8') as stream:
+                        stream.write(json.dumps({**failure,'at':time.time(),'generation':token,
+                            'traceback':traceback.format_exc()},ensure_ascii=False)+'\n')
+                except OSError:pass
+                send('task_error',failure)
                 send('status', f'已停止：{exc}')
+            finally:
+                completed=getattr(self,'worker_exited',None)
+                if callable(completed) and watch is not None:completed(watch,event)
         self.task_future=self.pool.submit(work)
 
     def activate(self, hwnd):
-        u.ShowWindow(hwnd, 9)
-        u.SetForegroundWindow(hwnd)
+        from focus_handoff import activate_remote_window
+        return activate_remote_window(hwnd)
 
     def run_workflow(self):
         try:
@@ -331,6 +363,30 @@ class DynamicApp:
             except queue.Empty: break
         for kind, payload in pending:
             if kind == 'status': self.status.set(payload)
+            elif kind == 'task_error':
+                from compact_ui import show_task_error
+                show_task_error(self,payload)
+            elif kind == 'conversation_startup':
+                from compact_ui import show_conversation_startup
+                show_conversation_startup(self,payload)
+            elif kind == 'conversation_phase':
+                from compact_ui import show_conversation_phase
+                show_conversation_phase(self,payload)
+            elif kind == 'conversation_model':
+                if hasattr(self,'model_duration'):
+                    self.model_duration.set(f'运行中 · PID {payload}' if type(payload) is int else '运行中')
+            elif kind == 'conversation_progress':
+                name={'Reference1':'参考音 1','Reference2':'参考音 2'}.get(payload['player'],payload['player'])
+                self.status.set(f"{payload['phase']} {name} · {payload['current']}/{payload['total']} 秒")
+            elif kind == 'conversation_result':
+                from compact_ui import show_conversation_result
+                show_conversation_result(self,payload)
+            elif kind == 'conversation_reset':
+                from compact_ui import reset_conversation_result,show_conversation_phase
+                reset_conversation_result(self)
+                self.conversation_sequence=payload
+                self.conversation_started=time.monotonic()
+                show_conversation_phase(self,'identify')
             elif kind == 'health_event':
                 handler=getattr(self,'handle_health_event',None)
                 if handler:handler(payload)

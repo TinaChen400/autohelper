@@ -24,6 +24,17 @@ class RemoteRegressionTests(unittest.TestCase):
         self.assertEqual(targets['A'].state, 'active')
         self.assertEqual(targets['B'].state, 'idle')
 
+    def test_reported_zero_duration_locked_b_is_not_an_idle_timer_failure(self):
+        from playback import read_players
+        image=self.fixture('locked_zero_timer.png')
+        targets,issues,_=self.detector.detect(image)
+        self.assertEqual(set(targets),{'Input','A','B'},issues)
+        self.assertEqual(targets['A'].state,'locked')
+        self.assertEqual(targets['B'].state,'locked')
+        readings=read_players(self.detector,image,targets)
+        self.assertEqual(readings['B'].state,'locked')
+        self.assertIsNone(readings['B'].total)
+
     def test_visible_b_heading_survives_ocr_downscale_loss(self):
         image = self.fixture('native_heading_retry.png')
         targets, issues, _ = self.detector.detect(image)

@@ -6,6 +6,40 @@ from continuous_runner import ContinuousRunner,retry_delay
 
 
 class ContinuousRunnerTests(unittest.TestCase):
+    def test_question_limit_counts_only_confirmed_next_pages_and_stops_before_next_factory(self):
+        flow=self.flow();flow.remote_submitted=True
+        runner=ContinuousRunner(threading.Event(),Mock(),Mock(return_value=flow),Mock(return_value=True),lambda:False,max_questions=2)
+        runner.run()
+        self.assertEqual(runner.completed_questions,2)
+        self.assertEqual(flow.wait_for_next_question.call_count,2)
+        self.assertEqual(runner.factory.call_count,2)
+        self.assertTrue(runner.event.is_set())
+
+    def test_two_failed_recoveries_stop_instead_of_looping_forever(self):
+        flow=self.flow();flow.max_recovery_attempts=2
+        flow.run.side_effect=RuntimeError('unchanged form failure')
+        flow.recover_current_question.side_effect=RuntimeError('unchanged form failure')
+        runner=self.runner(flow);runner.run()
+        self.assertTrue(runner.event.is_set())
+        self.assertEqual(flow.recover_current_question.call_count,2)
+        self.assertEqual(runner.wait.call_count,2)
+        flow.stop_audio.assert_called_once()
+        self.assertIn('2',flow.remote_status)
+
+    def test_unconfirmed_startup_pause_does_not_recreate_the_capture_forever(self):
+        from workflow import PauseUnconfirmed
+        from playback import CaptureRepairFailed
+        flow=self.flow();flow.round_captured=False
+        flow.run.side_effect=PauseUnconfirmed('remote B frozen at zero')
+        flow.recover_failed_capture=Mock(side_effect=CaptureRepairFailed('no complete B retained'))
+        runner=self.runner(flow)
+        runner.run()
+        runner.factory.assert_called_once()
+        flow.run.assert_called_once();flow.recover_failed_capture.assert_called_once()
+        self.assertTrue(runner.event.is_set())
+        self.assertTrue(flow.capture_repair_pending)
+        flow.recover_current_question.assert_not_called()
+
     def test_optional_replay_failure_does_not_invalidate_completed_capture(self):
         from playback import PlaybackEvidenceError
         flow=self.flow();flow.round_captured=True
@@ -42,6 +76,22 @@ class ContinuousRunnerTests(unittest.TestCase):
         runner.run(initial_flow=flow)
         runner.factory.assert_not_called();flow.run.assert_not_called()
         flow.recover_current_question.assert_called_once()
+    def test_manual_next_question_preserves_round_sequence(self):
+        flow=self.flow();runner=self.runner(flow)
+        flow.run.side_effect=lambda:runner.event.set()
+        runner.run(initial_sequence=7)
+        self.assertEqual(flow.task_tracking['task_sequence'],7)
+
+    def test_failed_prepress_checks_do_not_repeat_whole_question(self):
+        from workflow import PlaybackClickBlocked
+        flow=self.flow();runner=self.runner(flow)
+        flow.run.side_effect=PlaybackClickBlocked('blocked before mouse down')
+        runner.run()
+        self.assertTrue(runner.event.is_set())
+        runner.factory.assert_called_once()
+        flow.recover_current_question.assert_not_called()
+        runner.wait.assert_not_called()
+
     def runner(self,flow,event=None):
         event=event or threading.Event()
         runner=ContinuousRunner(event,Mock(),Mock(return_value=flow),Mock(return_value=True),lambda:False)

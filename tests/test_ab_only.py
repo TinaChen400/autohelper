@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -50,6 +51,7 @@ class ABOnlyTests(unittest.TestCase):
                 with self.subTest(order=order,paused=paused):
                     flow=object.__new__(Workflow)
                     flow.settings=Settings(player_order=order)
+                    flow.detector=SimpleNamespace()
                     flow.targets={name:object() for name in order};flow.snapshot=Mock(return_value=np.zeros((100,100,3),np.uint8))
                     flow.check_page=Mock();flow.preview_control=Mock();flow.parked=Mock();flow.mouse=Mock();flow.log=Mock()
                     fresh={name:Reading('idle',0 if name==paused else 12,12) for name in order}

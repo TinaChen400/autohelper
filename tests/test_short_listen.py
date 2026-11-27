@@ -14,6 +14,24 @@ from workflow import Settings, Workflow
 
 
 class ShortListenTests(unittest.TestCase):
+    def test_compressed_elo_reset_and_absent_icon(self):
+        image=cv2.imread(str(Path(__file__).parent/'fixtures'/'nov21_reset_elo_compressed.png'))
+        target=Target('A',(),(367,607,24,26),'idle',1)
+        box=reset_control(image,target)
+        self.assertIsNotNone(box)
+        self.assertTrue(398<=box[0]<=403)
+        # Other control pixels must not stand in for the reset glyph.
+        missing=image.copy();missing[603:640,394:415]=255
+        self.assertIsNone(reset_control(missing,target))
+
+    def test_thin_gray_elo_reset_on_real_failed_frame(self):
+        image=cv2.imread(str(Path(__file__).parent/'fixtures'/'nov21_reset_elo.png'))
+        target=Target('A',(),(366,545,24,25),'idle',1)
+        box=reset_control(image,target)
+        self.assertIsNotNone(box)
+        self.assertTrue(398<=box[0]<=403)
+        self.assertIsNone(reset_control(np.full_like(image,255),target))
+
     def test_short_duration_floor_randomness_and_clip_headroom(self):
         rng = random.Random(23)
         for total in (1, 2, 5, 30):
@@ -61,7 +79,9 @@ class ShortListenTests(unittest.TestCase):
                         row.update(active=False,current=0)
                         actions.append(('reset',name))
                         break
-                    if box == target.button:
+                    x,y,w,h=target.button
+                    bx,by,bw,bh=box
+                    if x<=bx and y<=by and bx+bw<=x+w and by+bh<=y+h:
                         if row['active']:
                             row.update(active=False,current=reading(name).current)
                             actions.append(('pause',name))

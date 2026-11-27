@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "image_shape": [
+    1395,
+    2396,
+    3
+  ],
+  "crop": [
+    666,
+    382,
+    2396,
+    566
+  ],
+  "template_sha256": "6e4f36f824a5f057cd53f7a2daa792aa065510977e8683e059018ce8ff73214e",
+  "source_sha256": "65e48b58f33248fea03a11a1537533e44a633e64830bd7059f1e2914d564249e",
+  "text": "This task is about who is speaking. Judge whether each speaker sounds like the same, authentic person.",
+  "match": "exact_pixels_only"
+}

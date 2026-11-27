@@ -35,3 +35,18 @@ class ShortPauseRecoveryTests(unittest.TestCase):
 
     def test_aborted_pause_press_parks_cursor_before_rechecking(self):
         self.exercise(True)
+
+    def test_manual_focus_wait_does_not_consume_pause_confirmation_timeout(self):
+        flow=object.__new__(Workflow);clock=[0.]
+        flow.targets={'A':Target('A',(),(10,40,20,20),'idle',1)}
+        flow.snapshot=Mock(return_value=np.zeros((100,200,3),np.uint8))
+        flow.check_page=Mock();flow.log=Mock();flow.status=Mock()
+        flow.mouse=Mock(interference_count=0)
+        def wait(seconds):
+            if clock[0]==0:clock[0]=20;flow.mouse.interference_count=1
+            else:clock[0]+=seconds
+        flow.mouse.wait.side_effect=wait
+        with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.glyph_state',return_value='idle'):
+            flow.quiet_players()
+        flow.log.assert_any_call('short_pause_manual_wait_resumed')
+        flow.mouse.click_box.assert_not_called()

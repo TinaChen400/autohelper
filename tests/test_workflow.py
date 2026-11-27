@@ -1,4 +1,5 @@
 import threading
+import math
 import unittest
 from unittest.mock import patch, Mock
 from types import SimpleNamespace
@@ -13,10 +14,18 @@ from vision import Detector, Target
 
 
 class TimerTests(unittest.TestCase):
+    def test_completed_player_does_not_require_reset_icon_before_full_replay(self):
+        readings={'Input':Reading('idle',8,8),'A':Reading('idle',4,4),'B':Reading('idle',3,3)}
+        flow=SimpleNamespace(settings=SimpleNamespace(player_order=('Input','A','B')),
+            detector=SimpleNamespace(),targets={},snapshot=Mock(),preview_control=Mock())
+        Workflow.prepare_first_round(flow,readings,force=True)
+        flow.preview_control.assert_not_called()
+        flow.snapshot.assert_not_called()
+
     def test_first_round_requires_readable_idle_origin_before_playing(self):
         readings={'A':Reading('idle')}
         flow=SimpleNamespace(settings=SimpleNamespace(player_order=('A',)),
-            targets={'A':object()},snapshot=Mock(),parked=Mock(),
+            detector=SimpleNamespace(),targets={'A':object()},snapshot=Mock(),parked=Mock(),
             observe_players=Mock(return_value=(None,dict(readings))))
         with self.assertRaisesRegex(RuntimeError,'开始前未读清'):
             Workflow.prepare_first_round(flow,readings)
@@ -133,6 +142,14 @@ class InputTests(unittest.TestCase):
         points = smooth_path((0,0), (100,0), 20, 5)
         self.assertEqual(points[-1], (100,0))
         self.assertLess(points[0][0], points[10][0]-points[9][0])
+
+    def test_curved_sway_is_continuous_and_settles_on_target(self):
+        points=smooth_path((0,100),(600,100),120,36,easing='gentle',sway=25.2)
+        self.assertEqual(points[-1],(600,100))
+        self.assertGreater(max(y for x,y in points),120)
+        self.assertLess(min(y for x,y in points),100)
+        self.assertTrue(all(a[0]<=b[0] for a,b in zip(points,points[1:])))
+        self.assertLess(max(math.dist(a,b) for a,b in zip(points,points[1:])),12)
 
     def test_motion_profiles_vary_without_overshooting_or_reversing(self):
         paths=[smooth_path((0,0),(200,0),30,8,easing=e) for e in ('smooth','gentle','cosine')]

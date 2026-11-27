@@ -15,6 +15,32 @@ class IntegratedStartTests(unittest.TestCase):
         checkpoint=patch('question_progress.resumable_session',return_value=None)
         checkpoint.start();self.addCleanup(checkpoint.stop)
 
+    def test_original_mode_routes_reference_conversation_using_same_worker(self):
+        app=Mock(task_mode=None,audio_workflow=None,task_future=None,
+                 required_previous_marker=None,human_fields={})
+        app.local_work_pending.return_value=False
+        app.select_window.return_value=123
+        app.rating_table.get_children.return_value=[]
+        for name in ('pause_min','pause_max','scroll_max','after_b_pause',
+                     'short_count','short_min','short_max'):
+            getattr(app,name).get.return_value=1
+        app.detector.ui_lines.return_value=[
+            (None,'Tts Multiturn Conversation Elo',.95),
+            (None,'Who is speaking: reference voices',.95),
+        ]
+        event,send=threading.Event(),Mock()
+        app.start_task.side_effect=lambda work:work(event,send)
+        with patch('integrated_app.Settings'), \
+             patch.object(IntegratedApp,'timer_restart_allowed',return_value=True), \
+             patch('integrated_app.foreground',return_value=True), \
+             patch('integrated_app.grab',return_value=(object(),None)), \
+             patch('conversation_auto.conversation_work') as conversation, \
+             patch('continuous_runner.ContinuousRunner') as legacy:
+            IntegratedApp._run_integrated_now(app)
+        conversation.assert_called_once_with(app,123)
+        conversation.return_value.assert_called_once_with(event,send)
+        legacy.assert_not_called()
+
     def startup_flow(self,events):
         flow=object.__new__(RecordedWorkflow)
         flow.settings=SimpleNamespace(player_order=('Input','A','B'),short_enabled=False,scroll_after=False)
@@ -91,6 +117,7 @@ class IntegratedStartTests(unittest.TestCase):
     def app(self):
         app=object.__new__(IntegratedApp)
         app.audio_workflow=None
+        app.question_stage=Mock();app.model_duration=Mock();app.question_duration=Mock()
         for name,value in [('pause_min','1'),('pause_max','3'),('scroll_max','12'),('after_b_pause','1')]:
             setattr(app,name,Mock(get=Mock(return_value=value)))
         app.scroll_after=Mock(get=Mock(return_value=True))

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 PHASES={'identifying':'识别当前题','recording':'首轮录音','analyzing':'生成评价',
-        'rating':'核对评价选项','reviewing':'提交前复核','submit_pending':'等待提交结果',
+        'rating':'填写评价与理由','reviewing':'提交前复核','submit_pending':'等待提交结果',
         'page_changed':'已确认下一题'}
 ORDER={key:index for index,key in enumerate(PHASES)}
 EVENT_PHASE={'recording_ready':'recording','capture_validation_passed':'analyzing',

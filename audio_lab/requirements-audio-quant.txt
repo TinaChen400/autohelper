@@ -1,0 +1,4 @@
+# Install with --no-deps --target audio_lab/inference_runtime.
+# Keep the existing CUDA PyTorch and Transformers environments unchanged.
+bitsandbytes==0.50.2
+accelerate==1.15.0

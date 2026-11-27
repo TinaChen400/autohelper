@@ -51,7 +51,8 @@ class AutoSubmitTests(unittest.TestCase):
         flow.submitted_screen={'rows':[{'key':k,'selection_state':'selected'} for k in ('quality','speaker')]}
         image=np.zeros((20,20,3),dtype=np.uint8)
         flow.grab=Mock(return_value=(image,None));flow.detector=Mock()
-        markers=['','','2','2','2','2']
+        # The two bottom-form frames are checked by pixels before header OCR.
+        markers=['2','2','2','2']
         def detect(image):
             value=markers.pop(0)
             flow.detector.last_task_lines=[(None,'Prompt '+value,1)] if value else []
@@ -71,7 +72,7 @@ class AutoSubmitTests(unittest.TestCase):
         observer.thread.is_alive.return_value=False
         observer.input_thread.is_alive.return_value=False
         RatingController(flow).submit_after_review(observer)
-        flow.rng.uniform.assert_called_once_with(3,5)
+        flow.rng.uniform.assert_not_called()
         flow.mouse.click_box.assert_not_called()
 
     def test_refresh_requires_changed_marker_and_stable_players(self):

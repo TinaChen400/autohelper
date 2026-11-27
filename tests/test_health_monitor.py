@@ -11,7 +11,7 @@ class HealthMonitorTests(unittest.TestCase):
         alert=m.snapshot(41,True)
         self.assertIn('40 秒',alert['title'])
         self.assertEqual(alert['level'],'warning')
-        self.assertEqual(m.snapshot(122,True)['level'],'error')
+        self.assertEqual(m.snapshot(122,True)['level'],'warning')
         data['readings']['B']['current']=4;m.observe('playback_sample',data,123)
         self.assertIsNone(m.snapshot(124,True))
     def test_retries_survive_new_attempt_and_duplicate_propagation_is_not_counted(self):
@@ -32,7 +32,8 @@ class HealthMonitorTests(unittest.TestCase):
         self.assertIsNone(m.snapshot(22,True))
     def test_model_budget_and_focus_wait_are_distinct(self):
         m=self.monitor();m.observe('analysis_started',{'task_id':'same-question'},1)
-        self.assertIsNone(m.snapshot(121,True))
+        self.assertIsNone(m.snapshot(120,True))
+        self.assertEqual(m.snapshot(121,True)['level'],'warning')
         self.assertIn('生成评价',m.snapshot(181,True)['title'])
         self.assertIsNone(m.snapshot(5,True,'远程窗口失去焦点'))
         self.assertIn('等待远程窗口',m.snapshot(21,True,'远程窗口失去焦点')['title'])

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Autohelper A/B 交付物评审",
+  "version": "1.0.0",
+  "minimum_chrome_version": "138",
+  "permissions": ["sidePanel", "debugger"],
+  "host_permissions": ["https://multimango.com/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "打开 A/B 评审助手"},
+  "side_panel": {"default_path": "panel.html"},
+  "content_scripts": [{
+    "matches": ["https://multimango.com/tasks/*multimodal-agent-arena-review*"],
+    "js": ["page.js"]
+  }]
+}

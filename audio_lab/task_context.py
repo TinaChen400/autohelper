@@ -7,6 +7,17 @@ from audio_lab.durable_io import write_json
 WAVEFORM_METHOD='adaptive_luminance_v2'
 
 
+def normalize_voice_design(context):
+    """Keep explicit voice requirements out of the words to be pronounced."""
+    text=context.get('target_text','')
+    match=re.fullmatch(r'\s*Voice\s+design\s+prompt\s*:\s*(.+?)\s+Speech\s+content\s*:\s*(.+)\s*',text,re.I|re.S)
+    if not match:return dict(context)
+    target=match[2].strip()
+    return {**context,'target_text':target,'voice_style_instructions':match[1].strip(),
+            'original_target_text':text,'context_variant':'voice_design',
+            'supported_english_text':supported_english_target(target)}
+
+
 def waveform_profiles(frame,players,order):
     import cv2
     width=abs(players['B'].button[0]-players['A'].button[0])
@@ -42,10 +53,36 @@ def response_identity_evidence(frame,players,stored):
     return 'unknown'
 
 
+def supported_english_target(target):
+    """A bounded transcript may be a single spoken word or number."""
+    from audio_lab.decision_engine import tokens
+    words=re.findall(r'[A-Za-z]+',target)
+    glued=sum(len(word) for word in words if len(word)>25)>sum(map(len,words))*.15
+    return bool(tokens(target) and not glued and
+                not re.search(r'[\u3400-\u9fff\u0400-\u04ff\u3040-\u30ff]',target))
+
+
+def _strip_page_prefix(text):
+    text=re.sub(r'^\s*Inputs\s*','',text,flags=re.I).strip()
+    header=r'^\s*(?:P[rIl1xz][o0]mpt\s*#\s*\d+|Run\s*#\s*\d+)\s*'
+    while re.match(header,text,re.I):text=re.sub(header,'',text,count=1,flags=re.I).strip()
+    return text
+
+
 def context_from_lines(lines,allow_plain=False):
     ordered=sorted(lines,key=lambda item:(round(float(np.asarray(item[0])[:,1].min())/8),float(np.asarray(item[0])[:,0].min())))
-    ordered=[entry for entry in ordered if not (len(entry[1])<40 and re.search(r'trans[li]atetoenglish$',re.sub('[^a-z]','',entry[1].lower())))]
+    # OCR sometimes joins the translation icon's A to this complete control
+    # label. Discard that known standalone UI label, not words in prose.
+    ordered=[entry for entry in ordered if not (len(entry[1])<40 and re.fullmatch(r'a?trans[lit]atetoenglish',re.sub('[^a-z]','',entry[1].lower())))]
     text=' '.join(value.strip() for _,value,score in ordered if score>=.75)
+    if re.search(r'\bno\s+transcript\s+is\s+shown\b',text,re.I):
+        return {'target_text':'','instructions':'','supported_english_text':False,
+                'source':'visible_page_ocr','ocr_text':text,'context_variant':'audio_only',
+                'note':'Page explicitly provides no transcript; UI text is not spoken content.'}
+    if allow_plain:
+        # The crop can include a header even without its Inputs label, or
+        # duplicate OCR versions of that header. IDs are never spoken text.
+        text=_strip_page_prefix(text)
     # The page places the response target after this explicit marker. Never
     # substitute Input's ASR or a response transcript for the target.
     match=re.search(r'(?:here\s*is\s*the\s*transcript|target\s+text|text\s+to\s+(?:read|speak))\s*[:：]\s*',text,re.I)
@@ -54,26 +91,29 @@ def context_from_lines(lines,allow_plain=False):
     instructions=''
     if match:
         instructions=text[:match.start()].strip()
-        target=re.split(r'\b(?:Trans[li]ate\s*to\s*English|Response\s*A|Response\s*B|Rate\s*the\s*Responses|Quick\s*Replay)\b',text[match.end():],maxsplit=1,flags=re.I)[0].strip().rstrip('* ').strip()
+        target=re.split(r'\b(?:Trans[lit]ate\s*to\s*English|Response\s*A|Response\s*B|Rate\s*the\s*Responses|Quick\s*Replay)\b',text[match.end():],maxsplit=1,flags=re.I)[0].strip().rstrip('* ').strip()
         annotation=r'\(?(?:Delivery|Divery|Emotion|Style|Instruction)\s*:[^)]*\)?\s*\.?$'
         delivery=re.findall(annotation,target,re.I)
         if delivery:
             instructions+=' '+' '.join(delivery)
             target=re.sub(annotation,'',target,flags=re.I).strip()
-    elif allow_plain and not re.search(r'\b(?:you should|generate speech|play input|listen fully)\b',text,re.I):
+    elif (allow_plain and not re.search(r'^\s*(?:you should|generate speech|play input|listen fully)\b',text,re.I)
+          and not re.fullmatch(r'\s*(?:Response\s*[AB]|Input|Inputs|Translate\s*to\s*English|Quick\s*Replay|Stop\s*Timer)\s*',text,re.I)):
         # Caller has verified a reference player under Inputs and bounded this
         # crop strictly between that player's controls and the A/B headings.
         target=text.strip()
-    words=re.findall(r"[A-Za-z]+",target)
-    glued=sum(len(word) for word in words if len(word)>25)>sum(map(len,words))*.15
-    # Count spoken number words too: "9 times 12 equals 108" is a complete
-    # target even though only two tokens contain letters. Use the same
-    # normalization as pronunciation alignment, including OCR word/digit joins.
-    from audio_lab.decision_engine import tokens
-    supported=bool(len(tokens(target))>=3 and not glued and not re.search(r'[\u3400-\u9fff\u0400-\u04ff\u3040-\u30ff]',target))
-    return {'target_text':target,'instructions':instructions,'supported_english_text':supported,
+    # Explicit pronunciation annotations are instructions, never spoken text.
+    # Preserve the complete suffix (including multiple target words) for review.
+    annotation=re.search(r'\[\s*Pr[oa]nunciation\s+instruction\s*[-–—:]\s*not\s+part\s+of\s+the\s+text\s+to[.\s]*be\s+spoken\s*\]',target,re.I)
+    if annotation:
+        instructions=(instructions+' '+target[annotation.start():]).strip()
+        target=target[:annotation.start()].strip()
+    # Word count does not determine whether a bounded transcript is valid.
+    # Keep numeric normalization and the existing script/glued-OCR checks.
+    supported=supported_english_target(target)
+    return normalize_voice_design({'target_text':target,'instructions':instructions,'supported_english_text':supported,
             'source':'visible_page_ocr','ocr_text':text,
-            'note':'OCR may contain errors; original screenshot retained. English ASR only.'}
+            'note':'OCR may contain errors; original screenshot retained. English ASR only.'})
 
 
 def read_transcript_chunks(engine,crop,word_sink=None):
@@ -149,9 +189,10 @@ def capture_context(detector,image,identity,folder):
             q=np.asarray(quad)
             if q[:,0].min()>=x and q[:,0].max()<=x+w and q[:,1].min()>=y and q[:,1].max()<=y+h:
                 cached.append((quad,text,confidence))
-    allow_plain=getattr(detector,'last_input_plain_text',False) is True
+    allow_plain=(getattr(detector,'last_input_plain_text',False) is True or bool(identity and
+                 '并排 A/B 播放器' in getattr(detector,'last_mode_evidence',[])))
     context=context_from_lines(cached,allow_plain=allow_plain)
-    if context['supported_english_text'] and all(item[2]>=.9 for item in cached):
+    if context['supported_english_text'] and crop.shape[1]<=800 and all(item[2]>=.9 for item in cached):
         context['ocr_pass']='reused_verified_player_page'
     else:
         scale=max(1,min(2,2000/crop.shape[1]))
@@ -189,6 +230,8 @@ def capture_context(detector,image,identity,folder):
     context['screenshot']='target_text_crop.png' if identity else 'page.png'
     path=Path(folder)/'task_context.json'
     previous=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
-    if context['supported_english_text'] or not previous.get('supported_english_text'):
+    previous_valid=bool(previous.get('supported_english_text') and
+                        supported_english_target(_strip_page_prefix(previous.get('target_text',''))))
+    if context['supported_english_text'] or not previous_valid:
         write_json(path,context)
     return context

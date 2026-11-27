@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock,patch
 import cv2
 import numpy as np
 from vision import Target, associate, glyph_state, label_name, scene_difference, stable_target
@@ -9,6 +10,23 @@ def line(text, x, y, confidence=.98):
 
 
 class VisionTests(unittest.TestCase):
+    def test_reference_heading_upscale_also_runs_on_large_remote_windows(self):
+        from vision import Detector
+        for width in (1240,1824,2560):
+            with self.subTest(width=width):
+                detector=object.__new__(Detector)
+                image=np.full((1074,width,3),255,np.uint8)
+                scale=min(1,1280/width,900/1074)
+                lines=[line('Response A',100,450),line('Response B',900,450)]
+                detector.ui_lines=Mock(return_value=[(np.asarray(q)*scale,t,s) for q,t,s in lines])
+                detector.ocr=Mock(return_value=([line('Generate speech using this voice:',200,200)],None))
+                detector.refine_marker_lines=Mock(side_effect=lambda im,items:items)
+                buttons=[((100,250,30,30),'idle'),((100,650,30,30),'idle'),((900,650,30,30),'idle')]
+                with patch('vision.player_buttons',return_value=buttons):
+                    targets,issues,_=detector.detect(image)
+                self.assertEqual(set(targets),{'Input','A','B'})
+                detector.ocr.assert_called_once()
+
     def test_exclude_quick_replay_and_body_text(self):
         self.assertIsNone(label_name('2 Response A'))
         self.assertIsNone(label_name('The response A sounds better'))

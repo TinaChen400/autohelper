@@ -5,6 +5,7 @@ recordings, missing target text, and failed models never turn into fixed votes.
 """
 import argparse
 from collections import Counter
+from difflib import SequenceMatcher
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ import re
 import wave
 import numpy as np
 
-VERSION='local-candidates-v4'
+VERSION='local-candidates-v6'
 NAMES={'quality':'音质','speaker':'音色相似度','pronunciation':'发音忠实度','naturalness':'自然度'}
 
 
@@ -127,9 +128,18 @@ def align(reference,hypothesis):
     return {'word_error_rate':count/max(1,len(reference)),'edits':edits,'reference_word_count':len(reference)}
 
 
+def omitted_spans(reference,hypothesis):
+    """Locate suspected phrase loss; ASR differences alone are not proof."""
+    return [{'start':i,'end':j,'text':' '.join(reference[i:j])}
+            for kind,i,j,a,b in SequenceMatcher(None,reference,hypothesis,autojunk=False).get_opcodes()
+            if kind in ('delete','replace') and (j-i)-(b-a)>=3]
+
+
 def pronunciation_candidate(target,transcripts):
     reference=tokens(target)
-    if len(reference)<3: raise ValueError('页面目标正文未完整识别，不用 Input 或 A/B 转写代替正文')
+    if not reference: raise ValueError('页面目标正文未完整识别，不用 Input 或 A/B 转写代替正文')
+    if not all(tokens(transcripts.get(name,'')) for name in ('A','B')):
+        raise ValueError('A/B 转写缺失，先恢复模型结果，不能凭空选择')
     details={name:align(reference,tokens(transcripts[name])) for name in ('A','B')}
     a,b=(details[name]['word_error_rate'] for name in ('A','B'))
     common=list((Counter(tuple(edit) for edit in details['A']['edits']) & Counter(tuple(edit) for edit in details['B']['edits'])).elements())
@@ -139,17 +149,36 @@ def pronunciation_candidate(target,transcripts):
     elif min(a,b)>=.3: choice='Both Bad'
     else: choice='A' if a<b else 'B' if b<a else 'Both Good'
     candidate=choice
+    omissions={name:omitted_spans(reference,tokens(transcripts[name])) for name in ('A','B')}
     # ASR spelling/splitting errors, especially shared proper names, cannot
     # establish that both recordings mispronounced the text. Keep the raw
     # alignment but abstain rather than convert uncertainty into a bad vote.
-    needs_review=choice=='Both Bad' or shared>.1 and min(a,b)>.15
+    # A long paragraph can lose an entire phrase while its aggregate WER
+    # remains below 15%. Do not call both complete on that threshold alone;
+    # the existing bounded second decode must corroborate or clear the gap.
+    needs_review=choice=='Both Bad' or shared>.1 and min(a,b)>.15 or choice=='Both Good' and any(omissions.values())
     if needs_review:choice='需复核'
     warning='；两段存在共同差异，可能是 OCR/ASR 或读法差异' if shared>.1 else ''
-    if needs_review:warning+='；仅凭转写差异不足以判定发音错误，须人工回听确认'
+    if any(omissions.values()):warning+='；转写疑似连续遗漏：'+'；'.join(name+' '+span['text'] for name in ('A','B') for span in omissions[name])
+    if needs_review:warning+='；启动一次独立解码复核，仍不明确时自动选择低置信度候选'
     return item(choice,f'自动候选 {choice}；与当题正文的归一化词差异 A={a:.1%}、B={b:.1%}{warning}；ASR 内容一致性代理，未独立验证音素、重音与专名读法',
-        {'target_text':target,'transcripts':transcripts,'alignment':details,'shared_edits':common,
+        {'target_text':target,'transcripts':transcripts,'alignment':details,'shared_edits':common,'suspected_omissions':omissions,
          'asr_only_candidate':candidate,'requires_listening_review':needs_review},
         'high_uncertainty' if needs_review or shared>.1 or abs(a-b)<.08 and max(a,b)>.15 else 'uncalibrated'),details
+
+
+def best_effort_pronunciation(candidate,review):
+    """User-authorized fallback after the bounded review, never a human label."""
+    choice=candidate['evidence']['asr_only_candidate']
+    if choice not in ('A','B','Both Good','Both Bad'):
+        raise ValueError('没有可用的当题发音候选')
+    evidence={**candidate['evidence'],'automatic_fallback':True,
+              'fallback_policy':'latest_valid_decode_alignment_candidate',
+              'review_attempted':True,'review_result':'best_effort_candidate',
+              'review':review,'requires_listening_review':False,
+              'recommended_listening_review':True}
+    return item(choice,f'低置信度自动选择 {choice}；一次复核后仍不明确，采用最近一次有效转写与当题正文的候选；'+candidate['reason'],
+                evidence,'high_uncertainty')
 
 
 def reviewed_pronunciation(target,primary,secondary):
@@ -163,6 +192,8 @@ def reviewed_pronunciation(target,primary,secondary):
     other,other_details=pronunciation_candidate(target,secondary)
     if other['judgment']=='Both Good':
         other['reason']+='；独立解码复核已覆盖 A/B，保留原转写差异供检查'
+        if any(original['evidence'].get('suspected_omissions',{}).values()):
+            other['reason']+='；二次转写未复现首轮疑似连续遗漏'
         other['evidence']['primary_review']=original
         other['evidence']['review_method']='independent_decode'
         return other,other_details
@@ -177,10 +208,8 @@ def reviewed_pronunciation(target,primary,secondary):
         winner=winners[0]
         return item(winner,f'自动候选 {winner}；两次独立解码均显示该段独有的内容差异更少；共同的 OCR/专名/代码读法差异未用于判坏，音素发音仍有不确定性',
             {'review_method':'two_decode_relative_alignment','passes':evidence,'transcripts':[primary,secondary]},'high_uncertainty'),other_details
-    original['evidence']['review_attempted']=True
-    original['evidence']['secondary_transcripts']=secondary
-    original['evidence']['review_result']='no_supported_preference'
-    return original,details
+    return best_effort_pronunciation(other,{'state':'complete','primary_candidate':original,
+        'secondary_transcripts':secondary,'passes':evidence,'supported_preference':False}),other_details
 
 
 def tie_winner(metrics):
@@ -193,20 +222,39 @@ def build_decisions(folder):
     folder=Path(folder)
     (folder/'evaluation_decisions.json').unlink(missing_ok=True)
     context=json.loads((folder/'task_context.json').read_text(encoding='utf-8'))
-    if not context.get('supported_english_text'): raise ValueError('缺少可用英语目标正文，不能完成发音及整体评价')
+    from audio_lab.task_context import normalize_voice_design
+    context=normalize_voice_design(context)
+    audio_only=context.get('context_variant')=='audio_only' and not context.get('target_text')
+    if not context.get('supported_english_text') and not audio_only:
+        # Older saved visible-page contexts rejected valid one/two-word text.
+        # Revalidate that narrow legacy case without ASR substitution or OCR.
+        from audio_lab.task_context import supported_english_target
+        target=context.get('target_text','')
+        if (context.get('source')=='visible_page_ocr' and 1<=len(tokens(target))<=2
+                and supported_english_target(target)
+                and not re.fullmatch(r'\s*(?:Response\s*[AB]|Input|Inputs|Quick\s*Replay|Stop\s*Timer)\s*',target,re.I)):
+            context={**context,'supported_english_text':True,
+                     'support_revalidated':'saved_visible_short_transcript'}
+        else:raise ValueError('缺少可用英语目标正文，不能完成发音及整体评价')
     report=json.loads((folder/'model_comparison.json').read_text(encoding='utf-8'))
     natural=json.loads((folder/'naturalness.json').read_text(encoding='utf-8'))['scores']
     session=json.loads((folder/'session.json').read_text(encoding='utf-8'))
     metrics={name:audio_metrics(folder/f'{name}.wav') for name in ('A','B')}
     judgments={}
     judgments['quality'],severity=quality_candidate({name:report['quality'][name] for name in ('A','B')},metrics)
-    judgments['pronunciation'],alignment=pronunciation_candidate(context['target_text'],{name:report['transcripts'][name] for name in ('A','B')})
+    if audio_only:
+        judgments['pronunciation']=item('不适用','页面明确没有目标正文，未进行正文忠实度比较',{})
+        alignment={}
+    else:
+        judgments['pronunciation'],alignment=pronunciation_candidate(context['target_text'],{name:report['transcripts'][name] for name in ('A','B')})
     review_path=folder/'pronunciation_review.json'
     if judgments['pronunciation']['judgment']=='需复核' and review_path.exists():
         review=json.loads(review_path.read_text(encoding='utf-8'))
         if review.get('state')=='complete' and all(review.get('transcripts',{}).get(name) for name in ('A','B')):
             judgments['pronunciation'],alignment=reviewed_pronunciation(context['target_text'],
                 {name:report['transcripts'][name] for name in ('A','B')},review['transcripts'])
+        elif review.get('state') in ('failed','complete'):
+            judgments['pronunciation']=best_effort_pronunciation(judgments['pronunciation'],review)
     n={name:float(natural[name]['mos']) for name in ('A','B')}
     if not all(np.isfinite(value) for value in n.values()): raise ValueError('自然度分数无效')
     nw='A' if n['A']>n['B'] else 'B' if n['B']>n['A'] else tie_winner(metrics)
@@ -222,7 +270,7 @@ def build_decisions(folder):
     else: judgments['speaker']=item('不适用','本题无参考音频',{})
     # Compare the strongest supported contrast, rather than average raw MOS,
     # cosine similarity and word errors. Severe defects take precedence.
-    difference=alignment['B']['word_error_rate']-alignment['A']['word_error_rate']
+    difference=0 if audio_only else alignment['B']['word_error_rate']-alignment['A']['word_error_rate']
     if judgments['quality']['judgment'] in ('A','B'):
         contrasts.append(('quality',judgments['quality']['judgment'],abs(severity['A']-severity['B'])/.4))
     if judgments['pronunciation']['judgment'] in ('A','B'):
@@ -236,6 +284,10 @@ def build_decisions(folder):
     reason=f'自动候选 {winner}；主导因素：{NAMES[dominant]}；'+('全部可用证据等强，按音频内容哈希作可复现的强制二选一' if strength==0 else '优先避开明显预测缺陷；其余按最强标准化差异决定，不平均原始模型分数')
     judgments['overall']=item(winner,reason,{'contrasts':contrasts,'dominant_strength':strength},'high_uncertainty' if strength<1 else 'uncalibrated')
     judgments['overall']['dominant_factor']=dominant
+    if context.get('voice_style_instructions'):
+        judgments['instruction_following']=item('需复核',
+            '已识别独立声音与风格要求；现有听评模型未通过指令敏感性及换序对照，不能以自然度代替指令遵循。',
+            {'voice_style_instructions':context['voice_style_instructions'],'automatic_submission_qualified':False},'high_uncertainty')
     if re.search(r'\b(?:delivery|emotion|style)\s*:',context.get('instructions',''),re.I):
         judgments['naturalness']['reason']+='；页面附带风格要求，当前未单独验证情绪遵循度'
         judgments['naturalness']['uncertainty']='high_uncertainty'

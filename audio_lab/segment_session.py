@@ -9,6 +9,35 @@ class CaptureUnavailable(ValueError):
     """No captured signal; repeating clicks cannot repair the audio route."""
 
 
+def terminal_audio_end(gaps,duration,start,total,complete=False,observed_end=None):
+    """Keep legitimate trailing silence after an independently observed end."""
+    nominal=start+total
+    tails=[gap for gap in gaps if gap[1]>=duration-.02 and gap[0]>start+.3]
+    if complete:
+        # A complete visual play cannot excuse a recording that ended early.
+        # Preserve the advertised duration rather than cutting at voice end:
+        # a poor response may contain a long final silence of its own.
+        if duration<nominal-.25:raise ValueError('B 录音未覆盖完整时长，不能用结束画面替代缺失音频。')
+        if observed_end is not None:
+            # Recording continues during end OCR and recorder shutdown. Later
+            # system sounds must not extend B to the end of the whole WAV.
+            # Require actual quiet at the independently observed, calibrated
+            # stop and retain the full advertised duration (including silence).
+            tails=[gap for gap in gaps if gap[0]>start+.3
+                   and gap[1]>=nominal-.25
+                   and gap[0]<=observed_end+.75 and gap[1]>=observed_end-.75]
+    else:
+        tails=[gap for gap in tails if gap[0]>nominal-.8]
+    if not tails:raise ValueError('B 末尾证据不足，请补听完整B。')
+    tail=min(tails,key=lambda gap:abs(gap[0]-observed_end) if observed_end is not None else gap[0])
+    end=tail[0]+.1
+    # Extra quiet padding must not make an otherwise valid full recording
+    # exceed the segment duration budget. Trim padding only, never speech.
+    if complete and tail[0]<=nominal+1.75<end:
+        end=nominal+1.75
+    return min(duration,max(nominal,end) if complete else end)
+
+
 def progress_interval(run, name, end_confirmed=False):
     def interval(row):
         end=row['audio_seconds']-row['readings'][name]['current']
@@ -99,6 +128,36 @@ def progress_interval(run, name, end_confirmed=False):
                 if low<=high+.25:
                     return low,high,[{'audio_seconds':row['audio_seconds'],'current':current,
                         'reason':'短段重复的非零计时滞后；至少85%样本、四种进度及首尾一致，仍需声音边界验证'} for row in removed]
+    # Remote video can briefly repeat a timer at two separate points in one
+    # play. The contiguous-cluster rules above cannot explain both together.
+    # Require an independently observed end, two isolated repeated integers,
+    # immediate forward recovery, >=90% remaining samples, complete monotonic
+    # progress, and the same 250 ms clock check. Audio boundaries remain gated
+    # by real quiet gaps in segment(); no missing timer values are invented.
+    if end_confirmed and len(run)>=20:
+        from itertools import combinations
+        candidates=[]
+        total=run[-1]['readings'][name]['total']
+        values=[row['readings'][name]['current'] for row in run]
+        if (len(set(values))>=6 and values[0]<=1 and values[-1]>=total-1
+                and all(a<=b for a,b in zip(values,values[1:]))):
+            for index in range(1,len(run)-1):
+                current=values[index]
+                if (0<current<total-1 and values[index-1]==current
+                        and 1<=values[index+1]-current<=2
+                        and 0<run[index+1]['audio_seconds']-run[index-1]['audio_seconds']<=1.75):
+                    candidates.append(index)
+            for indices in combinations(candidates,2):
+                if indices[1]-indices[0]<=1 or (len(run)-2)/len(run)<.90:continue
+                kept=[row for i,row in enumerate(run) if i not in indices]
+                a=max(interval(row)[0] for row in kept)
+                b=min(interval(row)[1] for row in kept)
+                removed=[run[i] for i in indices]
+                distances=[max(a-interval(row)[1],interval(row)[0]-b,0) for row in removed]
+                if a<=b+.25 and all(.25<distance<=1.1 for distance in distances):
+                    return a,b,[{'audio_seconds':row['audio_seconds'],
+                        'current':row['readings'][name]['current'],
+                        'reason':'两处孤立重复计时；立即恢复递增，至少90%完整进度及独立停止态一致，仍需声音边界验证'} for row in removed]
     raise ValueError(f'{name}: 计时与画面不一致。')
 
 
@@ -122,9 +181,14 @@ def first_progress_run(usable,name):
                 total=row['readings'][name]['total']
                 if len(set(values))<6 or values[0]>1 or values[-1]<total-1:continue
                 if any(a>b for a,b in zip(values,values[1:])):continue
-                low=max(r['audio_seconds']-r['readings'][name]['current']-1 for r in kept)
-                high=min(r['audio_seconds']-r['readings'][name]['current'] for r in kept)
-                if low>high+.25:continue
+                # The same run may also contain a brief repeated nonzero
+                # timer. Apply the existing bounded clock checks together;
+                # requiring perfect clocks here prevented either repair.
+                try:
+                    _,_,clock_excluded=progress_interval(kept,name)
+                except ValueError:
+                    continue
+                if (len(kept)-len(clock_excluded))/len(usable)<.90:continue
                 return kept,[{'audio_seconds':r['audio_seconds'],'current':0,
                     'reason':'中途至多两帧归零；1.75秒内恢复原进度，至少90%完整单调计时一致，仍需声音边界验证'} for r in removed]
             return run,[]
@@ -132,14 +196,79 @@ def first_progress_run(usable,name):
     return run,[]
 
 
-def segment(folder):
+def transition_start_interval(run, rows, name, ended):
+    """Use observed state transitions when a remote integer timer jitters.
+
+    UI timer repaint, remote video delivery and captured PCM have separate
+    clocks. A complete sequence plus observed idle/start/end can establish a
+    boundary without requiring every integer to share one exact offset.
+    This never supplies missing readings or removes conflicting readings.
+    """
+    run=list(run)
+    # Short clips can leave their last active frame at total-1. Completion
+    # is an actual idle/total reading, rather than an invented active sample.
+    total=run[0]['readings'][name]['total']
+    ends=[row for row in rows if 0<=row['audio_seconds']-run[-1]['audio_seconds']<=1.25
+          and row.get('readings',{}).get(name,{}).get('state')=='idle'
+          and row['readings'][name].get('current')==total
+          and row['readings'][name].get('total')==total]
+    if not ended or not ends:
+        raise ValueError(f'{name}: 缺少独立停止态结束证据。')
+    if ended and ends and run[-1]['readings'][name]['current']==total-1:
+        run.append(min(ends,key=lambda row:row['audio_seconds']))
+    values=[row['readings'][name]['current'] for row in run]
+    total=run[0]['readings'][name]['total']
+    if (len(run)<min(8,2*total+1) or values[0]!=0 or values[-1]!=total
+            or len(set(values))/float(total+1)<.85
+            or any(b<a or b-a>2 for a,b in zip(values,values[1:]))):
+        raise ValueError(f'{name}: 缺少完整连续进度及独立起止证据。')
+    # Reject sustained stalls and variable playback speed. Only bounded
+    # integer repaint/delivery variation may use this independent boundary.
+    offsets=[row['audio_seconds']-value for row,value in zip(run,values)]
+    if max(offsets)-min(offsets)>2.25:
+        raise ValueError(f'{name}: 播放计时存在持续停顿或漂移。')
+    for value in set(values):
+        times=[row['audio_seconds'] for row,v in zip(run,values) if v==value]
+        if max(times)-min(times)>1.5:
+            raise ValueError(f'{name}: 同一计时持续过久。')
+    first=run[0]['audio_seconds']
+    prior=[row['audio_seconds'] for row in rows if 0<first-row['audio_seconds']<=1.25
+           and row.get('readings',{}).get(name,{}).get('state')=='idle'
+           and row['readings'][name].get('current') in (0,total)
+           and row['readings'][name].get('total')==total]
+    if not prior:raise ValueError(f'{name}: 缺少播放前停止态。')
+    return max(prior),first
+
+
+def segment(folder,*,player_order=None,trailing_successor=None):
     folder=Path(folder)
+    if player_order is None and (folder/'player_repair.json').exists():
+        from audio_lab.single_player_repair import validate_repair
+        return validate_repair(folder)
     rows=[json.loads(line) for line in (folder/'timeline.jsonl').read_text(encoding='utf-8').splitlines()]
-    order=tuple(json.loads((folder/'session.json').read_text(encoding='utf-8'))['player_order']) if (folder/'session.json').exists() else ('Input','A','B')
-    if order not in (('Input','A','B'),('A','B')): raise ValueError('不支持的录音题型。')
+    metadata=json.loads((folder/'session.json').read_text(encoding='utf-8')) if (folder/'session.json').exists() else {}
+    original=tuple(metadata.get('player_order',('Input','A','B')))
+    order=tuple(player_order) if player_order is not None else original
+    single=(original==('B',) and metadata.get('capture_kind')=='single_player_repair')
+    prefix=(player_order is not None and original in (('Input','A','B'),('A','B'))
+            and order==original[:-1] and trailing_successor=='B')
+    if not (single or prefix or order==original and original in (('Input','A','B'),('A','B'))):
+        raise ValueError('不支持的录音题型。')
+    if (single or prefix) and metadata.get('segmentation_version')!='observed-player-events-v1':
+        raise ValueError('单播放器补录缺少独立播放事件记录。')
     with wave.open(str(folder/'whole.wav')) as source:
         rate=source.getframerate(); channels=source.getnchannels()
         samples=np.frombuffer(source.readframes(source.getnframes()),dtype='<i2').reshape(-1,channels)
+    duration=len(samples)/rate
+    # A dead recorder can leave a valid WAV header while UI observations keep
+    # advancing. Diagnose missing PCM directly, before blaming timer digits.
+    if rows and max(row['audio_seconds'] for row in rows)>duration+.75:
+        raise ValueError(f'录音提前中断：录音未覆盖完整时长；仅保存 {duration:.2f} 秒，播放记录已到 {max(row["audio_seconds"] for row in rows):.2f} 秒。')
+    try:status=json.loads((folder/'capture_status.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):status={}
+    capture_id=status.get('capture_id')
+    if capture_id and any(row.get('capture_id')!=capture_id for row in rows):
+        raise ValueError('录音与进度记录不是同一次采集，保留原始资料重新采集。')
     # A fully silent capture is not a sequence of inter-segment gaps. Treating
     # it that way chooses the same huge gap for all players and hides the
     # actual capture failure behind a misleading ordering error.
@@ -156,7 +285,16 @@ def segment(folder):
     ends=np.flatnonzero(np.diff(np.r_[False,quiet,False].astype(int))==-1)
     short_gaps=[(a*step/rate,b*step/rate) for a,b in zip(starts,ends) if b-a>=4]
     gaps=[gap for gap in short_gaps if gap[1]-gap[0]>=.08-1e-8]
+    if metadata.get('segmentation_version')=='observed-player-events-v1':
+        try:from .observed_segments import segment_observed
+        except ImportError:from observed_segments import segment_observed
+        try:from .capture_end_evidence import load_end_confirmation
+        except ImportError:from capture_end_evidence import load_end_confirmation
+        confirmation=load_end_confirmation(folder,rows,metadata,len(samples)/rate)
+        return segment_observed(folder,rows,order,rate,channels,samples,gaps,short_gaps,confirmation,
+                                trailing_successor=trailing_successor)
     estimates={}
+    audiovisual_offset=0.0
     previous=-1
     for name in order:
         active=[r for r in rows if r.get('label')==name and r['audio_seconds']>previous]
@@ -188,9 +326,32 @@ def segment(folder):
                   r.get('readings',{}).get(name,{}).get('state')=='idle' and
                   r['readings'][name].get('current')==total and
                   r['readings'][name].get('total')==total for r in rows)
-        low,high,excluded=progress_interval(run,name,end_confirmed=ended)
+        boundary_evidence='integer_clock'
+        try:
+            low,high,excluded=progress_interval(run,name,end_confirmed=ended)
+        except ValueError as clock_error:
+            if startup_excluded or regression_excluded:raise clock_error
+            try:low,high=transition_start_interval(run,rows,name,ended)
+            except ValueError:raise clock_error
+            excluded=[]
+            boundary_evidence='complete_progress_and_observed_idle_to_active_transition'
         center=(low+high)/2
-        candidates=[g for g in gaps if g[1]>=low-.5 and g[0]<=high+.5]
+        low+=audiovisual_offset;high+=audiovisual_offset;center+=audiovisual_offset
+        # Accepted integer clocks may cross by <=250 ms. Normalize the
+        # endpoints just as the short-gap check does, so an accepted clock
+        # does not accidentally shrink the audio search window.
+        candidates=[g for g in gaps if g[1]>=min(low,high)-.5 and g[0]<=max(low,high)+.5]
+        if not candidates and name==order[0]:
+            # A remote video stream can lag behind the independently delivered
+            # audio. Calibrate against the *leading* recorded silence, never an
+            # internal speech pause. Carry that measured offset to all players
+            # and still require full sequence/order/duration checks below.
+            leading=[g for g in gaps if g[0]==0 and g[1]>=.3
+                     and abs(g[1]-center)<=1.5 and g[1]<=run[0]['audio_seconds']+1]
+            if len(leading)==1:
+                audiovisual_offset=leading[0][1]-center
+                low+=audiovisual_offset;high+=audiovisual_offset;center+=audiovisual_offset
+                candidates=leading
         boundary_minimum_ms=80
         # Autoplay can leave less than 80 ms between complete clips. Accept
         # an actual >=40 ms quiet gap only inside a narrow, complete visual
@@ -213,6 +374,8 @@ def segment(folder):
         gap=min(candidates,key=lambda g:abs(min(max(center,g[0]),g[1])-center))
         begin=max(0,gap[1]-.05) if name==order[0] else sum(gap)/2
         estimates[name]={'start':begin,'total':total,'visual_start_interval':[low,high],
+                         'measured_audiovisual_offset_seconds':audiovisual_offset,
+                         'boundary_evidence':boundary_evidence,
                          'gap':gap,'boundary_minimum_ms':boundary_minimum_ms,'last_progress':last,
                          'excluded_stale_samples':startup_excluded+regression_excluded+excluded}
         previous=run[0]['audio_seconds']
@@ -221,11 +384,11 @@ def segment(folder):
         raise ValueError('音频段顺序不成立。')
     c=positions[-1]
     # B must reach its near-end progress and leave some quiet audio at the tail.
-    end_gaps=[g for g in gaps if g[0]>c+estimates['B']['total']-.8]
-    if estimates['B']['last_progress']<estimates['B']['total']-1 or not end_gaps:
+    # Only terminal silence proves the last clip ended. A short pause near
+    # the expected end may still be inside its final sentence.
+    if estimates['B']['last_progress']<estimates['B']['total']-1:
         raise ValueError('B 末尾证据不足，请补听完整B。')
-    end=min(end_gaps,key=lambda g:g[0])[0]+.1
-    end=min(end,len(samples)/rate)
+    end=terminal_audio_end(gaps,len(samples)/rate,c,estimates['B']['total'],complete=ended)
     bounds={name:[positions[index],positions[index+1] if index+1<len(order) else end] for index,name in enumerate(order)}
     for name,(start,stop) in bounds.items():
         duration=stop-start
@@ -238,7 +401,7 @@ def segment(folder):
             out.writeframes(samples[round(start*rate):round(stop*rate)].tobytes())
     manifest={'player_order':list(order),'task_type':'ab_only' if len(order)==2 else 'reference_ab',
               'bounds_seconds':bounds,'estimates':estimates,'complete_confirmed':False,
-              'boundary_method':'visual integer progress intervals + nearby audio quiet gaps',
+              'boundary_method':'visual progress or complete observed start/end transitions + nearby audio quiet gaps',
               'target_text':None,'note':'自动候选切片；传输音画延迟和切分完整性仍需人工回听验证。'}
     (folder/'clip_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     return manifest

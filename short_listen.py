@@ -29,4 +29,16 @@ def reset_control(image, target):
         _, score, _, point = cv2.minMaxLoc(scores)
         if best is None or score > best[0]:
             best = (score, (left+point[0], top+point[1], size, size))
-    return best[1] if best and best[0] >= .65 else None
+    if best and best[0]>=.65:return best[1]
+    # The newer Elo player uses a thin gray reset arrow, unlike the legacy
+    # template. Match that observed glyph within the same bounded control gap.
+    elo=cv2.imread(str(Path(__file__).with_name('reset_icon_elo.png')),cv2.IMREAD_GRAYSCALE)
+    if elo is None:return None
+    best=None
+    for factor in (.46,.5,.54,.58,.62):
+        size=max(8,round(w*factor))
+        if min(crop.shape)<size:continue
+        scores=cv2.matchTemplate(crop,cv2.resize(elo,(size,size)),cv2.TM_CCOEFF_NORMED)
+        _,score,_,point=cv2.minMaxLoc(scores)
+        if best is None or score>best[0]:best=(score,(left+point[0],top+point[1],size,size))
+    return best[1] if best and best[0]>=.8 else None

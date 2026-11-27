@@ -12,6 +12,17 @@ from audio_lab.transcript_report import transcript_report
 
 
 class TorchAsrTests(unittest.TestCase):
+    def test_gpu_checkpoint_keeps_float32_and_disables_tf32(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'artifacts') as directory:
+            path=Path(directory);(path/'model.safetensors').touch()
+            torch=SimpleNamespace(cuda=SimpleNamespace(is_available=lambda:True,mem_get_info=lambda:(6*1024**3,12*1024**3)),
+                float32='float32',float16='float16',set_num_threads=Mock(),inference_mode=Mock(),
+                backends=SimpleNamespace(cuda=SimpleNamespace(matmul=SimpleNamespace(allow_tf32=True)),cudnn=SimpleNamespace(allow_tf32=True)))
+            model=Mock();transformers=SimpleNamespace(WhisperProcessor=Mock(),WhisperForConditionalGeneration=model)
+            with patch.dict('sys.modules',torch=torch,transformers=transformers):engine=TorchTranscriber(path)
+            self.assertEqual(engine.dtype,'float32')
+            model.from_pretrained.return_value.to.assert_called_once_with(device='cuda',dtype='float32')
+            self.assertFalse(torch.backends.cuda.matmul.allow_tf32)
     def test_pcm_stereo_mix_preserves_scale_and_sample_rate(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'artifacts') as directory:
             path=Path(directory)/'A.wav'

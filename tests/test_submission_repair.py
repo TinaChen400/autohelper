@@ -9,6 +9,22 @@ from continuous_runner import ContinuousRunner
 
 
 class SubmissionRepairTests(unittest.TestCase):
+    def test_empty_header_result_falls_back_and_confirms_stable_new_question(self):
+        flow=object.__new__(RecordedWorkflow)
+        image=np.zeros((50,100,3),np.uint8)
+        flow.mouse=Mock();flow.status=Mock();flow.log=Mock();flow.hwnd=1
+        flow.grab=Mock(return_value=(image,None))
+        flow.question_marker=(('prompt','10773417'),('run','32611'))
+        flow.detector=Mock();flow.detector.read_question_marker.return_value=()
+        flow.detector.detect.return_value=({'A':Mock(),'B':Mock()},[],0)
+        flow.detector.last_task_lines=[(None,'Prompt #12784528 Run #32612',.99)]
+        flow.comparison_record=Mock(data={});flow.save_completion_timing=Mock()
+        with patch('integrated_app.time.monotonic',side_effect=range(40)):
+            flow.wait_for_next_question()
+        self.assertGreaterEqual(flow.detector.detect.call_count,2)
+        flow.save_completion_timing.assert_called_once_with(refresh_complete=True)
+        flow.mouse.click_box.assert_not_called()
+
     def row(self,key,state='selected'):
         return {'key':key,'selection_state':state,'selected':'Both Good' if state=='selected' else None}
 
@@ -41,6 +57,21 @@ class SubmissionRepairTests(unittest.TestCase):
                 patch('rating_reader.submit_enabled',return_value=False),patch('remote_ratings.same_layout',return_value=True):
             with self.assertRaises(SubmissionIncomplete):flow.wait_for_next_question()
         flow.mouse.click_box.assert_not_called();flow.mouse.scroll.assert_not_called()
+
+    def test_post_submit_scrolls_to_header_before_expensive_marker_ocr(self):
+        flow=object.__new__(RecordedWorkflow)
+        image=np.zeros((50,100,3),np.uint8)
+        flow.mouse=Mock();flow.status=Mock();flow.log=Mock();flow.hwnd=1
+        flow.waiting_cursor_step=Mock()
+        flow.grab=Mock(return_value=(image,None));flow.question_marker=(('prompt','1'),)
+        flow.detector=Mock()
+        old=[self.row('quality'),self.row('pronunciation')]
+        flow.submitted_screen={'rows':old,'submit_boxes':[(1,1,5,5)]};flow.submitted_image=image
+        flow.mouse.scroll.side_effect=RuntimeError('header scroll reached')
+        with patch('rating_reader.refresh_selections',return_value=old):
+            with self.assertRaisesRegex(RuntimeError,'header scroll reached'):flow.wait_for_next_question()
+        flow.detector.read_question_marker.assert_not_called()
+        flow.mouse.scroll.assert_called_once()
 
     def test_runner_repairs_rejected_submission_in_same_session_without_replaying(self):
         event=threading.Event()

@@ -56,6 +56,24 @@ class AutomaticRecoveryTests(unittest.TestCase):
         self.assertEqual(flow.play_first_round.call_count,2)
         self.assertEqual(flow.on_first_round_retry.call_count,1)
 
+    def test_b_tracking_failure_uses_targeted_repair_before_full_round(self):
+        flow=self.flow();flow.stop_audio=Mock()
+        flow.play_first_round.side_effect=PlaybackEvidenceError('B: timer unreadable')
+        flow.repair_b_capture=Mock(return_value=True)
+        flow.confirmed_first_round({})
+        flow.repair_b_capture.assert_called_once_with('B: timer unreadable')
+        flow.on_first_round_retry.assert_not_called()
+        self.assertIsNone(flow.capture_validation_failure)
+
+    def test_exhausted_targeted_repair_falls_back_to_full_replay(self):
+        flow=self.flow();flow.stop_audio=Mock()
+        flow.play_first_round.side_effect=[PlaybackEvidenceError('B: timer unreadable'),None]
+        flow.repair_b_capture=Mock(return_value=False)
+        flow.confirmed_first_round({})
+        flow.on_first_round_retry.assert_called_once()
+        self.assertEqual(flow.play_first_round.call_count,2)
+        flow.validate_first_round.assert_called_once()
+
     def test_changed_question_or_cancel_never_resets_or_restarts_recording(self):
         for error in (RuntimeError('new question'),Cancelled('Esc')):
             flow=self.flow();flow.play_first_round.side_effect=PlaybackEvidenceError('pause')
@@ -96,7 +114,8 @@ class AutomaticRecoveryTests(unittest.TestCase):
         flow.detector=Mock()
         flow.pending_play_start='A'
         flow.mouse.wait_observation.side_effect=lambda seconds:clock.__setitem__(0,clock[0]+seconds)
-        with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',return_value={'A':Reading('idle',0,2)}):
+        with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',return_value={'A':Reading('idle',0,2)}), \
+                patch('workflow.read_players_quick',return_value={'A':Reading('idle',0,2)}):
             with self.assertRaises(PlaybackDidNotStart):flow.await_chain(('A',))
         self.assertLess(clock[0],4.5)
         self.assertFalse(any(call.args[0]=='chain_completed' for call in flow.log.call_args_list))

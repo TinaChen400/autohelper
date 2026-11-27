@@ -19,6 +19,16 @@ def line(text,x,y,w=100,h=15):
 
 
 class FastScreenOCRTests(unittest.TestCase):
+    def test_input_timer_with_reset_icon_and_remote_pointer_reads_both_ends(self):
+        from vision import Detector
+        detector=Detector()
+        for name,current,state in (('input_timer_pointer_start.png',0,'active'),
+                                   ('input_timer_pointer_end.png',8,'idle')):
+            image=cv2.imread(str(Path(__file__).parent/'fixtures'/name))
+            reading=read_players(detector,image,{'Input':Target('Input',(),(14,11,30,30),state,1)})['Input']
+            with self.subTest(name=name):
+                self.assertEqual((reading.current,reading.total),(current,8))
+
     def test_wide_text_box_keeps_gray_selection_and_rejects_empty_surface(self):
         options={'Both Good':(207,15,64,19),'Both Bad':(285,15,58,18),
                  'Response A':(23,16,69,17),'Response B':(118,16,68,17)}
@@ -62,12 +72,13 @@ class FastScreenOCRTests(unittest.TestCase):
         for value,score,expected in (('0:01/0:08',.99,(1,8)),('0:09/0:08',.99,(None,None)),
                                      ('0:01/0:08',.6,(None,None))):
             with self.subTest(value=value,score=score):
-                engine=Mock(side_effect=[([],None)]*6+[([(np.zeros((4,2)),value,score)],None)])
+                engine=Mock(side_effect=[([],None)]*8+[([(np.zeros((4,2)),value,score)],None)]+[([],None)]*2)
                 detector=SimpleNamespace(ocr=engine)
                 target=Target('B',(),(20,20,30,30),'idle',1)
-                result=read_players(detector,np.full((100,300,3),255,np.uint8),{'B':target})['B']
+                with patch('playback.compact_timer_consensus',return_value=None):
+                    result=read_players(detector,np.full((100,300,3),255,np.uint8),{'B':target})['B']
                 self.assertEqual((result.current,result.total),expected)
-                self.assertNotIn('use_det',engine.call_args.kwargs)
+                self.assertNotIn('use_det',engine.call_args_list[8].kwargs)
 
     def test_long_body_is_not_sent_to_ui_recognizer_and_coordinates_survive(self):
         short=line('Response A',10,10)[0]

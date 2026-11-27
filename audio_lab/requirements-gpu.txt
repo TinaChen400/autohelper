@@ -1,0 +1,8 @@
+# Independent .venv_gpu. Install with --no-deps --ignore-installed.
+# Other packages are inherited read-only through cpu_dependencies.pth.
+# Production selection requires artifacts/gpu_environment_validation.json
+# matching model_runtime.fingerprint(), offline comparisons and cancellation.
+--index-url https://download.pytorch.org/whl/cu130
+torch==2.11.0+cu130
+torchvision==0.26.0+cu130
+torchaudio==2.11.0+cu130

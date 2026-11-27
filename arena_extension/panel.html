@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>A/B 交付物评审</title>
+<style>
+body { font: 14px system-ui; margin: 16px; }
+button, select { margin: 3px; padding: 5px 8px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+fieldset { margin-block: 8px; border: 1px solid #ccc; }
+#status { min-height: 2em; color: #315779; }
+</style>
+<h2>A/B 交付物评审</h2>
+<button id="refresh">读取当前题</button>
+<button id="translate" disabled>翻译为中文</button>
+<p id="status" role="status">请打开正式任务页，再读取当前题。</p>
+<h3>用户需求</h3>
+<pre id="translation"></pre>
+<details open id="original"><summary>原文</summary><pre id="prompt"></pre></details>
+<h3>浏览与评分</h3>
+<fieldset>
+<legend>操作作品预览</legend>
+<button id="trial" disabled>试用当前作品</button>
+<button id="stop" disabled>停止试用</button>
+<br>
+<select id="gesture" aria-label="预览动作">
+  <option value="click">单击</option>
+  <option value="move">移动到这里</option>
+  <option value="down">向下滚动</option>
+  <option value="up">向上滚动</option>
+</select>
+<button id="pick" disabled>在网页上指位置</button>
+<select id="key" aria-label="按键">
+  <option>Escape</option><option>Enter</option><option value=" ">Space</option>
+  <option>ArrowUp</option><option>ArrowDown</option><option>ArrowLeft</option><option>ArrowRight</option>
+  <option>Tab</option><option>w</option><option>a</option><option>s</option><option>d</option>
+</select>
+<button id="press" disabled>发送按键</button>
+</fieldset>
+<div id="controls"></div>
+<script src="panel.js"></script>
+</html>

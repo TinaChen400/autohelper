@@ -11,6 +11,71 @@ from workflow import Workflow
 
 
 class PlaybackObservationTests(unittest.TestCase):
+    def test_zero_origin_with_unknown_duration_is_not_completion_evidence(self):
+        from playback import Segment
+        segment=Segment()
+        segment.observe(Reading('idle',0,None),0)
+        segment.observe(Reading('active'),1)
+        segment.observe(Reading('idle',0,None),2)
+        self.assertFalse(segment.done)
+        self.assertIsNone(segment.total)
+        self.assertIsNone(segment.previous)
+
+    def delayed_metadata_flow(self,directory,clock):
+        flow=object.__new__(Workflow)
+        flow.directory=Path(directory);flow.targets={};flow.known_readings={'A':Reading('idle',0,20)}
+        flow.detector=Mock();flow.snapshot=Mock(return_value=np.zeros((40,40,3),np.uint8));flow.check_page=Mock()
+        flow.mouse=Mock();flow.log=Mock();flow.status=Mock();flow.preview=Mock();flow.identity=None
+        flow.mouse.wait_observation.side_effect=lambda seconds:clock.__setitem__(0,clock[0]+seconds)
+        return flow
+
+    def test_locked_successor_does_not_spend_its_duration_reading_budget(self):
+        clock=[0.]
+        with tempfile.TemporaryDirectory() as directory:
+            flow=self.delayed_metadata_flow(directory,clock)
+            def read(*args):
+                now=clock[0]
+                a=Reading('active',int(now),20) if now<20 else Reading('idle',20,20)
+                b=(Reading('locked') if now<20 else Reading('active') if now<25 else
+                   Reading('active',int(now-20),9) if now<29 else Reading('idle',9,9))
+                return {'A':a,'B':b}
+            with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',side_effect=read):
+                flow.await_chain(('A','B'))
+            self.assertGreaterEqual(clock[0],29)
+            self.assertIn('chain_completed',[call.args[0] for call in flow.log.call_args_list])
+            flow.mouse.click_box.assert_not_called()
+
+    def test_successor_still_times_out_after_its_own_twelve_unreadable_seconds(self):
+        clock=[0.]
+        with tempfile.TemporaryDirectory() as directory:
+            flow=self.delayed_metadata_flow(directory,clock)
+            def read(*args):
+                now=clock[0]
+                return {'A':Reading('active',int(now),20) if now<20 else Reading('idle',20,20),
+                        'B':Reading('locked') if now<20 else Reading('active')}
+            with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',side_effect=read):
+                with self.assertRaises(PlaybackEvidenceError):flow.await_chain(('A','B'))
+            self.assertGreaterEqual(clock[0],32)
+
+    def test_known_duration_and_visible_play_state_survive_long_integer_ocr_failure(self):
+        clock=[0.]
+        with tempfile.TemporaryDirectory() as directory:
+            flow=object.__new__(Workflow)
+            flow.directory=Path(directory);flow.targets={};flow.known_readings={'A':Reading('idle',0,20)}
+            flow.detector=Mock();flow.snapshot=Mock(return_value=np.zeros((40,40,3),np.uint8));flow.check_page=Mock()
+            flow.mouse=Mock();flow.log=Mock();flow.status=Mock();flow.preview=Mock();flow.identity=None
+            flow.mouse.wait_observation.side_effect=lambda seconds:clock.__setitem__(0,clock[0]+seconds)
+            def read(*args):
+                if clock[0]==0:return {'A':Reading('active',0,20)}
+                if clock[0]<20:return {'A':Reading('active')}
+                return {'A':Reading('idle',20,20)}
+            with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',side_effect=read):
+                flow.await_chain(('A',))
+            self.assertGreater(clock[0],20)
+            self.assertLess(clock[0],21)
+            self.assertIn('chain_completed',[call.args[0] for call in flow.log.call_args_list])
+            flow.mouse.click_box.assert_not_called()
+
     def mouse(self):
         mouse=object.__new__(HumanMouse)
         mouse.hwnd=123;mouse.geometry=(0,0,100,100)
@@ -41,7 +106,8 @@ class PlaybackObservationTests(unittest.TestCase):
             flow.identity=(10,10,40,20);flow.observation_only_playback=True
             with patch('human_mouse.u.GetAsyncKeyState',return_value=0),\
                  patch('human_mouse.time.monotonic',side_effect=lambda:clock[0]),\
-                 patch('workflow.read_players',side_effect=read):
+                 patch('workflow.read_players',side_effect=read),\
+                 patch('workflow.read_players_quick',side_effect=read):
                 flow.await_chain(order)
             self.assertTrue(all(any(rows[name].state=='active' for rows in seen) for name in order))
             self.assertGreater(len(seen),15)
@@ -99,7 +165,9 @@ class PlaybackObservationTests(unittest.TestCase):
             def read(*args):
                 if 1<=clock[0]<2:return {'A':Reading('active')}
                 return {'A':Reading('active' if clock[0]<5 else 'idle',min(5,int(clock[0])),5)}
-            with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),patch('workflow.read_players',side_effect=read):
+            with patch('workflow.time.monotonic',side_effect=lambda:clock[0]),\
+                 patch('workflow.read_players',side_effect=read),\
+                 patch('workflow.read_players_quick',side_effect=read):
                 flow.await_chain(('A',))
             events=[call.args[0] for call in flow.log.call_args_list]
             self.assertIn('playback_reading_unclear',events)
