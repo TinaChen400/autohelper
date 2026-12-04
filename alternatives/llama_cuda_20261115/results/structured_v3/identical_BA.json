@@ -1,0 +1,43 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.\",\n  \"choice\": \"Unknown\"\n}",
+  "seconds": 0.9540000000015425,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 50,
+    "prompt_tokens": 494,
+    "total_tokens": 544,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 494,
+    "prompt_ms": 500.841,
+    "prompt_per_token_ms": 1.0138481781376518,
+    "prompt_per_second": 986.3409744809231,
+    "predicted_n": 50,
+    "predicted_ms": 433.469,
+    "predicted_per_token_ms": 8.84630612244898,
+    "predicted_per_second": 113.04153238178509
+  },
+  "choice": "Unknown",
+  "valid_answer": true,
+  "evidence": "Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        5.87
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        5.87
+      ]
+    ]
+  },
+  "original_recording_choice": "Unknown"
+}

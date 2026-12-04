@@ -6,6 +6,8 @@ This model interprets measurements; it must never claim to have heard the audio.
 import json
 from pathlib import Path
 import urllib.request
+import threading
+from contextlib import contextmanager
 
 BASE='http://127.0.0.1:11434'
 MODEL='qwen3:8b'
@@ -36,11 +38,28 @@ When evidence cannot establish a comparison, use Unknown and high uncertainty.
 Reference the supplied evidence and explain uncertainty. Return only the exact requested JSON.'''
 
 
+_task_lifetime=threading.local()
+
+
+@contextmanager
+def retain_model_for_task():
+    """Honor bounded keep_alive only inside an owned multi-step task.
+
+    The owning workflow retains its existing finally/unload call. Standalone
+    calls still unload immediately, including calls from other threads.
+    """
+    previous=getattr(_task_lifetime,'active',False)
+    _task_lifetime.active=True
+    try:yield
+    finally:_task_lifetime.active=previous
+
+
 def request(path,data=None,timeout=180):
     if data is not None and path in ('/api/chat','/api/generate'):
         # Applies even when the user already has an Ollama service running.
         # Do not change context, generation length, precision or chosen model.
-        data={**data,'options':{**data.get('options',{}),'num_thread':2},'keep_alive':0}
+        lifetime=data.get('keep_alive',0) if getattr(_task_lifetime,'active',False) else 0
+        data={**data,'options':{**data.get('options',{}),'num_thread':2},'keep_alive':lifetime}
     payload=None if data is None else json.dumps(data).encode('utf-8')
     req=urllib.request.Request(BASE+path,data=payload,headers={'Content-Type':'application/json'})
     # Bypass environment HTTP proxies; only loopback is permitted.

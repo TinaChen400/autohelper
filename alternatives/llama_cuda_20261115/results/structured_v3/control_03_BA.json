@@ -1,0 +1,47 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a slightly more hesitant tone when asking about spare paper. Recording B sounds more confident and smooth throughout.\",\n  \"choice\": \"B\"\n}",
+  "seconds": 0.875,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 46,
+    "prompt_tokens": 1706,
+    "total_tokens": 1752,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1706,
+    "prompt_ms": 380.836,
+    "prompt_per_token_ms": 0.2232332942555686,
+    "prompt_per_second": 4479.618523458917,
+    "predicted_n": 46,
+    "predicted_ms": 388.956,
+    "predicted_per_token_ms": 8.643466666666667,
+    "predicted_per_second": 115.69432018017461
+  },
+  "choice": "B",
+  "valid_answer": true,
+  "evidence": "Recording A has a slightly more hesitant tone when asking about spare paper. Recording B sounds more confident and smooth throughout.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        39.6175625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        19.6175625
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

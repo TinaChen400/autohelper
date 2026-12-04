@@ -1,0 +1,47 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a more natural rhythm and pauses, while Recording B has some unnatural pauses and a slightly different flow.\",\n  \"choice\": \"A\"\n}",
+  "seconds": 0.8909999999996217,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 46,
+    "prompt_tokens": 1706,
+    "total_tokens": 1752,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1706,
+    "prompt_ms": 425.364,
+    "prompt_per_token_ms": 0.24933411488862836,
+    "prompt_per_second": 4010.6826153600214,
+    "predicted_n": 46,
+    "predicted_ms": 381.974,
+    "predicted_per_token_ms": 8.488311111111111,
+    "predicted_per_second": 117.80906553849216
+  },
+  "choice": "A",
+  "valid_answer": true,
+  "evidence": "Recording A has a more natural rhythm and pauses, while Recording B has some unnatural pauses and a slightly different flow.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        19.6175625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        39.6175625
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

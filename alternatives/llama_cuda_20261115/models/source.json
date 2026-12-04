@@ -1,0 +1,18 @@
+{
+  "repository": "ggml-org/gemma-4-E2B-it-GGUF",
+  "revision": "2a8538c2e2d4687953a86c422c7c623cfd022880",
+  "files": [
+    {
+      "filename": "gemma-4-E2B-it-Q8_0.gguf",
+      "bytes": 4967491520,
+      "sha256": "c36d5e6be0d91124d8b995f5ad4e1ab0d307f6d95cdd08308820350dbd96ad15"
+    },
+    {
+      "filename": "mmproj-gemma-4-E2B-it-BF16.gguf",
+      "bytes": 986833696,
+      "sha256": "81a9cc75a12f1cd9fa91d69896794e1791489c423a59fbf0d50cf5ad633493c0"
+    }
+  ],
+  "remote_code_executed": false,
+  "qualified_for_live_submit": false
+}

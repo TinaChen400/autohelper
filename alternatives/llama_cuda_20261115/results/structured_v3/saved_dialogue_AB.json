@@ -1,0 +1,51 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a more natural, slightly more conversational flow, while Recording B sounds a bit more stilted.\",\n  \"choice\": \"A\"\n}",
+  "seconds": 1.6570000000028813,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 45,
+    "prompt_tokens": 1658,
+    "total_tokens": 1703,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1658,
+    "prompt_ms": 785.891,
+    "prompt_per_token_ms": 0.4739993968636912,
+    "prompt_per_second": 2109.707325825083,
+    "predicted_n": 45,
+    "predicted_ms": 384.096,
+    "predicted_per_token_ms": 8.729454545454546,
+    "predicted_per_second": 114.55469465966841
+  },
+  "choice": "A",
+  "valid_answer": true,
+  "evidence": "Recording A has a more natural, slightly more conversational flow, while Recording B sounds a bit more stilted.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        14.45
+      ],
+      [
+        14.45,
+        28.9
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        13.75
+      ],
+      [
+        13.75,
+        27.5
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

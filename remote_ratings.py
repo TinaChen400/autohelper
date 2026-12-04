@@ -120,6 +120,9 @@ def choose_action(row,judgments,attempted):
     if key in attempted or row.get('selection_state')!='none': return None
     judgment=judgments.get(key,{}).get('judgment') if key!='factor' else judgments.get('overall',{}).get('dominant_factor')
     allowed=('quality','speaker','pronunciation','naturalness') if key=='factor' else ('A','B','Both Good','Both Bad','不适用')
+    if key in ('reference_delivery_match','naturalness_five_level','scene_fit_five_level'):
+        from reference_delivery import options_for
+        allowed=options_for(key)
     if judgment not in allowed: return None
     option=option_for_judgment(row,judgment)
     if not option: return None
@@ -193,6 +196,15 @@ def judgments_for_form(judgments,schema,*,flow=None):
     required=set(schema['required_keys'])
     revised={key:dict(value) for key,value in judgments.items() if key in required}
     if schema.get('basis')=='overall_preference_with_rationale':
+        if getattr(flow,'detailed_rationale_required',False) is True:
+            from audio_lab.original_rationale import load
+            prepared=load(flow.audio_folder)
+            if prepared is not None:
+                revised['overall']={'judgment':prepared['winner'],'reason':prepared['text'],
+                    'source':'current_complete_audio_observations','form_scope':'overall_preference_with_rationale',
+                    'evidence':{'audio_sha256':prepared['audio_sha256'],'supporting_quotes':prepared['supporting_quotes']},
+                    'uncertainty':'model_observations_not_human_verified'}
+                return revised
         delivery=judgments.get('naturalness',{})
         if not delivery and judgments.get('overall',{}).get('form_scope')=='overall_preference_with_rationale':
             delivery=judgments['overall']
@@ -624,7 +636,11 @@ class RatingController:
                     image,screen=confirmation_image,confirmation
                     rows=ordered_rows(screen['rows'])
             elif self.record.data.get('form_judgments'):
-                judgments=self.record.data['form_judgments']
+                if (getattr(flow,'detailed_rationale_required',False) is True and schema
+                        and schema.get('basis')=='overall_preference_with_rationale'):
+                    judgments=judgments_for_form(judgments,schema,flow=flow)
+                    self.record.update(form_judgments=judgments)
+                else:judgments=self.record.data['form_judgments']
             if (getattr(flow,'direct_result_fill',False) is True
                     and (screen.get('form_schema') or self.record.data.get('form_schema',{})).get('rationale_required')):
                 from legacy_rationale import cached_field,prepare_field
@@ -721,6 +737,9 @@ class RatingController:
                         rows=screen['rows'];self.store(image,rows)
                         self.publish(screen,image);flow.send('dimensions',rows)
                         flow.log('rating_direct_rationale_completed',step=step)
+                        if getattr(flow,'auto_submit',False) is True and screen.get('submit_enabled'):
+                            self.press_submit(image,screen,verify_answers=False)
+                            return
                         break
                     if time.monotonic()>=deadline:break
                     flow.mouse.wait(.04)
@@ -762,6 +781,9 @@ class RatingController:
                 from legacy_rationale import complete
                 image,screen=complete(self,image,screen,judgments)
                 rows=screen['rows']
+                if getattr(flow,'direct_result_fill',False) is True and getattr(flow,'auto_submit',False) is True and screen.get('submit_enabled'):
+                    self.press_submit(image,screen,verify_answers=False)
+                    return
             # recover_rows already read these exact pixels and Submit state.
             # A second read of the same screenshot adds no new evidence.
             self.publish(screen,image)

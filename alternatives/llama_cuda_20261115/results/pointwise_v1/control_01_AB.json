@@ -1,0 +1,100 @@
+{
+  "text": "{\"A\": \"What time does our train leave tomorrow morning?\", \"B\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\"}",
+  "choice": "Both Good",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"What time does our train leave tomorrow morning?\", \"score\": 85}",
+      "seconds": 0.4219999999986612,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 602,
+        "total_tokens": 628,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 602,
+        "prompt_ms": 127.047,
+        "prompt_per_token_ms": 0.21104152823920266,
+        "prompt_per_second": 4738.403897770117,
+        "predicted_n": 26,
+        "predicted_ms": 273.953,
+        "predicted_per_token_ms": 10.95812,
+        "predicted_per_second": 91.25652940467891
+      },
+      "score": 85,
+      "evidence": "What time does our train leave tomorrow morning?",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          17.950625
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"score\": 85}",
+      "seconds": 0.6709999999984575,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 41,
+        "prompt_tokens": 1082,
+        "total_tokens": 1123,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1082,
+        "prompt_ms": 186.2,
+        "prompt_per_token_ms": 0.17208872458410351,
+        "prompt_per_second": 5810.955961331902,
+        "predicted_n": 41,
+        "predicted_ms": 414.982,
+        "predicted_per_token_ms": 10.374550000000001,
+        "predicted_per_second": 96.38972292774143
+      },
+      "score": 85,
+      "evidence": "What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          27.0
+        ],
+        [
+          27.0,
+          36.350625
+        ]
+      ]
+    }
+  },
+  "seconds": 1.0929999999971187,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        17.950625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        36.350625
+      ]
+    ]
+  },
+  "original_recording_choice": "Both Good"
+}

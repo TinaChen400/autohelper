@@ -1,0 +1,61 @@
+{
+  "runtime_ready": true,
+  "runtime_version": "b12375",
+  "runtime_signer": "Hugging Face",
+  "signature_status_observed": "Valid",
+  "runtime_sha256": "7a76ccf015be237f0c977e1c647d7a7125b1bfb8e7af5dd715f350cc27e49924",
+  "gpu_language_layers": "36/36",
+  "audio_backend": "CUDA0",
+  "methods": {
+    "structured_v3": {
+      "synthetic_controls_passed": 6,
+      "synthetic_controls_total": 6,
+      "order_consistent_cases": 6,
+      "order_cases_total": 7,
+      "single_audio_grounding_passed": true,
+      "total_inference_seconds": 13.425000000006548,
+      "max_request_seconds": 1.735000000000582,
+      "real_dialogue_choices_presented": {
+        "AB": "A",
+        "BA": "A"
+      },
+      "real_dialogue_choices_original": {
+        "AB": "A",
+        "BA": "B"
+      },
+      "eligible_for_online_trial": false,
+      "human_preference_accuracy_measured": false
+    },
+    "pointwise_v1": {
+      "synthetic_controls_passed": 3,
+      "synthetic_controls_total": 6,
+      "order_consistent_cases": 7,
+      "order_cases_total": 7,
+      "single_audio_grounding_passed": true,
+      "total_inference_seconds": 17.594999999997526,
+      "max_request_seconds": 2.360000000000582,
+      "real_dialogue_choices_presented": {
+        "AB": "A",
+        "BA": "B"
+      },
+      "real_dialogue_choices_original": {
+        "AB": "A",
+        "BA": "A"
+      },
+      "eligible_for_online_trial": false,
+      "human_preference_accuracy_measured": false
+    }
+  },
+  "eligible_for_online_trial": false,
+  "qualified_for_live_submit": false,
+  "live_page_connected": false,
+  "original_assistant_modified_by_this_trial": false,
+  "security_settings_changed": false,
+  "recordings_uploaded_to_external_services": false,
+  "limitations": [
+    "Synthetic controls are not human preference accuracy labels.",
+    "Paired comparison showed real-dialogue position bias.",
+    "Unlabelled individual scoring missed known phrase interruptions.",
+    "No live-page connection is permitted by the current acceptance result."
+  ]
+}

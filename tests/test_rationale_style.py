@@ -14,7 +14,8 @@ class RationaleStyleTests(unittest.TestCase):
     def test_user_comparison_style_requires_verified_delivery_observations(self):
         evidence={'delivery_observations':[{'side':'A','cue':'too_fast','verified':True}]}
         result=comparisons('B',evidence)
-        self.assertEqual(result,['A speaks too fast. B has a more natural pace.'])
+        self.assertEqual(result[0],'A speaks too fast. B has a more natural pace.')
+        self.assertGreater(len(result),1)
         evidence['delivery_observations'][0]['verified']=False
         self.assertEqual(comparisons('B',evidence),[])
 
@@ -23,7 +24,7 @@ class RationaleStyleTests(unittest.TestCase):
         self.assertEqual(comparisons('A',observation,{'speaker_count':1}),[])
         self.assertIn('next speaker',comparisons('A',observation,{'speaker_count':2})[0])
         observation={'delivery_observations':[{'side':'B','cue':'robotic','verified':True}]}
-        self.assertEqual(comparisons('A',observation),['B sounds robotic. A sounds more natural overall.'])
+        self.assertEqual(comparisons('A',observation)[0],'B sounds robotic. A sounds more natural overall.')
 
     def test_measured_pauses_need_matching_content(self):
         data={'timing':{'A':{'duration':10,'longest_quiet_gap':1,'internal_quiet_gaps':4},
@@ -71,3 +72,57 @@ class EvidenceReasonTests(unittest.TestCase):
               'paired_transcripts':dict.fromkeys(('A','B'),'This is the same sentence spoken twice.')}
         result=evidence_reason('B',{'naturalness':{'evidence':{'A':2.8,'B':3.1}}},data)
         self.assertIn('A has more long pauses',result)
+
+
+class SpokenObservationWordingTests(unittest.TestCase):
+    def test_current_listening_reason_needs_no_matching_model_score(self):
+        from rationale_style import evidence_reason
+        for cue in ('natural_emphasis','emotion_fits_content','fuller_articulation','natural_pauses'):
+            data={'delivery_observations':[{'side':'A','cue':cue,'verified':True}]}
+            recent=[]
+            for _ in range(3):
+                text=evidence_reason('A',{},data,recent=recent)
+                self.assertNotIn(text,recent)
+                self.assertIn('A',text)
+                recent.append(text)
+            data['delivery_observations'][0]['verified']=False
+            with self.assertRaises(ValueError):evidence_reason('A',{},data)
+
+    def test_existing_cue_varies_without_inventing_other_traits(self):
+        from rationale_style import evidence_reason
+        data={'delivery_observations':[{'side':'B','cue':'unnatural_pacing','verified':True}]}
+        first=evidence_reason('A',{},data)
+        second=evidence_reason('A',{},data,recent=[first])
+        self.assertNotEqual(first,second)
+        for word in ('stress','emotion','pronunciation','fuller'):
+            self.assertNotIn(word,second)
+
+
+class ExhaustedWordingHistoryTests(unittest.TestCase):
+    def test_full_history_never_locks_onto_one_fixed_reason(self):
+        from rationale_style import evidence_reason
+        cases=[({'naturalness':{'evidence':{'A':3.2,'B':2.8}}},{}),
+               ({},{'delivery_observations':[{'side':'A','cue':'natural_pauses','verified':True}]})]
+        for judgments,data in cases:
+            recent=[]
+            for _ in range(24):
+                text=evidence_reason('A',judgments,data,recent=recent[-20:])
+                if recent:self.assertNotEqual(text,recent[-1])
+                recent.append(text)
+            self.assertGreaterEqual(len(set(recent)),3)
+
+
+class UserDecemberExamplesTests(unittest.TestCase):
+    def test_combines_only_present_cues_and_does_not_copy_user_examples(self):
+        from rationale_style import evidence_reason
+        examples={'B has better pausing, stress and flow.','I prefer B. It sounds fuller, with better pacing.'}
+        for cues in (('natural_pauses','natural_emphasis','smooth_flow'),('fuller_articulation','natural_pacing')):
+            data={'delivery_observations':[{'side':'B','cue':cue,'verified':True} for cue in cues]}
+            recent=[]
+            for _ in range(4):
+                text=evidence_reason('B',{},data,recent=recent)
+                self.assertNotIn(text,examples)
+                self.assertNotIn(text,recent)
+                self.assertGreaterEqual(len(text),50)
+                recent.append(text)
+            if 'natural_emphasis' not in cues:self.assertNotIn('stress',recent[0])

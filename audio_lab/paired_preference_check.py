@@ -5,7 +5,16 @@ from audio_lab.durable_io import write_json
 ROOT=Path(__file__).resolve().parent
 PROTOCOL='paired_audio_tie_check_v1'
 
+def original_overall_flow(profile):
+    """Known single-overall production branch; extra audio passes are offline."""
+    registered={'multiturn_conversation_elo_delivery':('overall_preference_with_delivery_rationale','spoken_delivery'),
+                'multiturn_conversation_elo_overall':('overall_preference_with_rationale','conversation_overall')}
+    return (profile.get('required_answers')==['overall'] and registered.get(profile.get('id'))==
+            (profile.get('question_variant'),profile.get('scope')))
+
+
 def applicable(profile):
+    if original_overall_flow(profile):return False
     return ('overall' in profile.get('required_answers',[]) and profile.get('scope') in ('spoken_delivery','conversation_overall')
             and profile.get('speaker_mode','two_speaker') in ('two_speaker','single_narrator'))
 

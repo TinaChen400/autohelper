@@ -1,0 +1,51 @@
+{
+  "text": "{\n  \"evidence\": \"In Recording A, the speaker's tone shifts from positive to surprised when mentioning the dashboard issue. In Recording B, the tone is more overtly dismayed and dramatic when discussing the unexpected alarm.\",\n  \"choice\": \"A\"\n}",
+  "seconds": 1.735000000000582,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 62,
+    "prompt_tokens": 1658,
+    "total_tokens": 1720,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1658,
+    "prompt_ms": 711.597,
+    "prompt_per_token_ms": 0.4291899879372738,
+    "prompt_per_second": 2329.9704748614736,
+    "predicted_n": 62,
+    "predicted_ms": 542.772,
+    "predicted_per_token_ms": 8.897901639344264,
+    "predicted_per_second": 112.38604791698909
+  },
+  "choice": "A",
+  "valid_answer": true,
+  "evidence": "In Recording A, the speaker's tone shifts from positive to surprised when mentioning the dashboard issue. In Recording B, the tone is more overtly dismayed and dramatic when discussing the unexpected alarm.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        13.75
+      ],
+      [
+        13.75,
+        27.5
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        14.45
+      ],
+      [
+        14.45,
+        28.9
+      ]
+    ]
+  },
+  "original_recording_choice": "B"
+}

@@ -47,7 +47,9 @@ def ui_text_lines(engine,image,max_aspect=42):
     missing=list(dict.fromkeys(key for key in keys if key not in cache))
     if missing:
         positions={key:index for index,key in enumerate(keys)}
-        if callable(trace):trace('ui_recognize_start',crops=len(missing))
+        if callable(trace):
+            units=sum(max(1.,crops[positions[key]].shape[1]/max(1,crops[positions[key]].shape[0])/18.) for key in missing)
+            trace('ui_recognize_start',crops=len(missing),work_units=units)
         decoded,_=engine.text_rec([crops[positions[key]] for key in missing])
         if callable(trace):trace('ui_recognize_complete',crops=len(missing))
         if len(decoded)!=len(missing):raise ValueError('OCR recognition count mismatch')

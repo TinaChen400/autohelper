@@ -1,0 +1,47 @@
+{
+  "text": "{\n  \"evidence\": \"Recording B has a more natural rhythm and pauses, with smoother transitions between phrases.\",\n  \"choice\": \"B\"\n}",
+  "seconds": 0.8440000000009604,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 1926,
+    "total_tokens": 1965,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1926,
+    "prompt_ms": 330.716,
+    "prompt_per_token_ms": 0.17171131879543095,
+    "prompt_per_second": 5823.727911561581,
+    "predicted_n": 39,
+    "predicted_ms": 346.429,
+    "predicted_per_token_ms": 9.116552631578946,
+    "predicted_per_second": 109.69058594979059
+  },
+  "choice": "B",
+  "valid_answer": true,
+  "evidence": "Recording B has a more natural rhythm and pauses, with smoother transitions between phrases.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        45.62075
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        22.42075
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

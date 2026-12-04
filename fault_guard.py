@@ -32,6 +32,7 @@ BUILD_FILES+=('player_pixel_cache.py','player_clock_templates.py','player_visual
 BUILD_FILES+=('assets/native_player_controls.json',)
 BUILD_FILES+=('assets/reference_persona_header_v1.png','assets/reference_persona_header_v1.json')
 BUILD_FILES+=('audio_lab/conversation_phrase_review.py',)
+BUILD_FILES+=('reference_delivery.py','audio_lab/reference_delivery_review.py','five_level_worker.py')
 BUILD_FILES+=('conversation_startup.py','dynamic_app.py','audio_lab/runtime_health.py')
 BUILD_FILES+=('model_process.py','phone_notify.py')
 BUILD_FILES+=('audio_lab/audio_only_processor.py',)
@@ -53,6 +54,7 @@ BUILD_FILES+=('task_modes.py','compact_ui.py','conversation_auto.py','conversati
 def source_build(root=ROOT):
     return hashlib.sha256(b''.join((Path(root)/name).read_bytes() for name in BUILD_FILES+PROSODY_BUILD_FILES)).hexdigest()
 
+BUILD_FILES+=('conversation_entry.py','player_control_crop.py','conversation_drag_rewind.py')
 GUARD_BUILD=source_build()
 
 
@@ -398,6 +400,8 @@ def main():
     mutex=SingleInstance(ROOT/'fault_guard_instance')
     if not mutex.acquire():return
     guard=Guardian()
+    from stop_requests import StopRequestQueue
+    stop_queue=StopRequestQueue(ROOT)
     import winsound
     guard.alarm=lambda:winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
     closed=threading.Event()
@@ -407,8 +411,8 @@ def main():
             try:
                 guard.tick(read(ROOT/'artifacts'/'assistant_runtime_status.json'))
                 if not guard.state.get('active'):
-                    from stop_requests import pending,resolve
-                    for path,request in pending(ROOT):
+                    from stop_requests import resolve
+                    for path,request in stop_queue.pending():
                         result=guard.check_request(request)
                         if result is not None:resolve(path,result)
                         break

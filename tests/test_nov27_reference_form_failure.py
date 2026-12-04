@@ -31,7 +31,9 @@ class ReferenceFormIncidentTests(unittest.TestCase):
                 grab=Mock(side_effect=[(failed,None),(failed,None),(bottom,None)]))
             flow.event.is_set.return_value=False
             self.assertFalse(prepare_multifield_reference(flow))
-            self.assertEqual([c.kwargs['down'] for c in flow.scroll_page.call_args_list],[True,True])
+            # Read the current failed view first; only its actual missing
+            # bottom fields authorize navigation. No initial blind scroll.
+            self.assertEqual([c.kwargs['down'] for c in flow.scroll_page.call_args_list],[True])
             self.assertEqual([r['key'] for r in flow.prefetched_form[1]['rows']],['speaker'])
 
     def test_saved_live_view_reproduces_missing_persona_form(self):

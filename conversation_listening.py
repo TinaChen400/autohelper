@@ -144,7 +144,23 @@ def timeline_box(image,player):
         box=(cx+left,cy+top,cw,ch)
         if cw>image.shape[1]*.28 and 5<=ch<=max(40,h*2) and abs(box[0]-x)<25:
             boxes.append(box)
-    return boxes[0] if len(boxes)==1 else None
+    if len(boxes)==1:return boxes[0]
+    if boxes:return None
+    # A hover cursor or button shadow can join the waveform's contour and
+    # make its bounding box too tall. Locate the dense horizontal strip in
+    # the original color mask, excluding those sparse protrusions.
+    rows=np.flatnonzero(np.count_nonzero(original,axis=1)>image.shape[1]*.28)
+    groups=np.split(rows,np.where(np.diff(rows)>1)[0]+1) if len(rows) else []
+    strips=[]
+    for group in groups:
+        if not 5<=len(group)<=max(40,h*2):continue
+        band=original[group[0]:group[-1]+1]
+        columns=np.flatnonzero(np.count_nonzero(band,axis=0)>=max(3,len(group)*.35))
+        if not len(columns):continue
+        l,r=int(columns[0]),int(columns[-1])
+        if r-l>image.shape[1]*.28 and abs(l+left-x)<25:
+            strips.append((l+left,int(group[0])+top,r-l+1,len(group)))
+    return strips[0] if len(strips)==1 else None
 
 
 def seek_target(bar,start,total):

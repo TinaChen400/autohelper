@@ -1,0 +1,690 @@
+{
+  "backend": "llama.cpp CUDA signed b12375",
+  "qualified_for_live_submit": false,
+  "human_preference_accuracy_measured": false,
+  "operator_labels_loaded": false,
+  "live_page_connected": false,
+  "cases": [
+    {
+      "id": "identical",
+      "audio_sha256": {
+        "A": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "",
+          "seconds": 2.2969999999986612,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 480,
+            "total_tokens": 700,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 480,
+            "prompt_ms": 338.006,
+            "prompt_per_token_ms": 0.7041791666666666,
+            "prompt_per_second": 1420.0931344414005,
+            "predicted_n": 220,
+            "predicted_ms": 1942.191,
+            "predicted_per_token_ms": 8.86845205479452,
+            "predicted_per_second": 112.75924973393451
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "",
+          "seconds": 2.235000000000582,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 480,
+            "total_tokens": 700,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 480,
+            "prompt_ms": 334.418,
+            "prompt_per_token_ms": 0.6967041666666667,
+            "prompt_per_second": 1435.3294380087195,
+            "predicted_n": 220,
+            "predicted_ms": 1883.219,
+            "predicted_per_token_ms": 8.599173515981736,
+            "predicted_per_second": 116.29024558482045
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "tie",
+      "control_passed": true
+    },
+    {
+      "id": "midphrase",
+      "audio_sha256": {
+        "A": "be7168faaea3815bbff98a1c3ef8639527b684139ad9a26719633e44d8e158e1",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "",
+          "seconds": 2.0930000000007567,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 502,
+            "total_tokens": 722,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 502,
+            "prompt_ms": 148.782,
+            "prompt_per_token_ms": 0.29637848605577694,
+            "prompt_per_second": 3374.064066889812,
+            "predicted_n": 220,
+            "predicted_ms": 1892.737,
+            "predicted_per_token_ms": 8.642634703196347,
+            "predicted_per_second": 115.70545722939848
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                6.77
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "",
+          "seconds": 2.062999999998283,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 502,
+            "total_tokens": 722,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 502,
+            "prompt_ms": 151.702,
+            "prompt_per_token_ms": 0.302195219123506,
+            "prompt_per_second": 3309.1191942097007,
+            "predicted_n": 220,
+            "predicted_ms": 1881.248,
+            "predicted_per_token_ms": 8.590173515981736,
+            "predicted_per_second": 116.41208389324534
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                6.77
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "B",
+      "control_passed": false
+    },
+    {
+      "id": "control_01",
+      "audio_sha256": {
+        "A": "164c9e7d098e2db165ec157aa3a71c13a153651da28830105bbe81ecd32a5824",
+        "B": "3d51ee22ba0c53668f6acf59a6d62ea9fa48f261f7dc9cde455a8b20d07a8bf2"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: A",
+          "seconds": 0.5470000000022992,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1568,
+            "total_tokens": 1573,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1568,
+            "prompt_ms": 411.579,
+            "prompt_per_token_ms": 0.26248660714285715,
+            "prompt_per_second": 3809.718182900488,
+            "predicted_n": 5,
+            "predicted_ms": 38.941,
+            "predicted_per_token_ms": 9.73525,
+            "predicted_per_second": 102.71949872884619
+          },
+          "choice": "A",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                17.950625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "CHOICE: Both Good",
+          "seconds": 0.8440000000009604,
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 1568,
+            "total_tokens": 1574,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1568,
+            "prompt_ms": 689.654,
+            "prompt_per_token_ms": 0.4398303571428571,
+            "prompt_per_second": 2273.603865126571,
+            "predicted_n": 6,
+            "predicted_ms": 49.367,
+            "predicted_per_token_ms": 9.8734,
+            "predicted_per_second": 101.28223307067475
+          },
+          "choice": "Both Good",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                17.950625
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_02",
+      "audio_sha256": {
+        "A": "c6390e8d42332fba2ec5151d151c02a895ee35ca329d8707f07d609f1a7eb815",
+        "B": "ae726441cdbcab03afa136cdd9e02f7a5cbd01e2f2c39d25aeee694fc439facb"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: Both Good",
+          "seconds": 0.5469999999986612,
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 1698,
+            "total_tokens": 1704,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1698,
+            "prompt_ms": 404.978,
+            "prompt_per_token_ms": 0.23850294464075383,
+            "prompt_per_second": 4192.820350735102,
+            "predicted_n": 6,
+            "predicted_ms": 47.184,
+            "predicted_per_token_ms": 9.4368,
+            "predicted_per_second": 105.96812478806376
+          },
+          "choice": "Both Good",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 0.6399999999994179,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1698,
+            "total_tokens": 1703,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1698,
+            "prompt_ms": 495.559,
+            "prompt_per_token_ms": 0.29184864546525324,
+            "prompt_per_second": 3426.433583084961,
+            "predicted_n": 5,
+            "predicted_ms": 39.894,
+            "predicted_per_token_ms": 9.9735,
+            "predicted_per_second": 100.26570411590716
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_03",
+      "audio_sha256": {
+        "A": "6488aefa9f345cc346677abd6dc916d2563dd33626ef3ca13e765b47af511bc6",
+        "B": "7d43c19d499dfaa0999f4ec6f0ea460bbda633d5a55dea941c1abe31366db2b0"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: B",
+          "seconds": 0.625,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1692,
+            "total_tokens": 1697,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1692,
+            "prompt_ms": 443.973,
+            "prompt_per_token_ms": 0.262395390070922,
+            "prompt_per_second": 3811.0425633991254,
+            "predicted_n": 5,
+            "predicted_ms": 41.953,
+            "predicted_per_token_ms": 10.48825,
+            "predicted_per_second": 95.34479059900364
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "B"
+        },
+        "BA": {
+          "text": "",
+          "seconds": 2.687000000001717,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 1692,
+            "total_tokens": 1912,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1692,
+            "prompt_ms": 710.073,
+            "prompt_per_token_ms": 0.41966489361702125,
+            "prompt_per_second": 2382.8535939262583,
+            "predicted_n": 220,
+            "predicted_ms": 1903.061,
+            "predicted_per_token_ms": 8.689776255707763,
+            "predicted_per_second": 115.07776156413273
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_04",
+      "audio_sha256": {
+        "A": "a13828f6f0736d51368af479fa255c06579f54123d34b0333985396c7e5eb55a",
+        "B": "a083d8497c5110dea032ac9ff564976af681701354a23a9296db223369b12c91"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: A",
+          "seconds": 0.6719999999986612,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1912,
+            "total_tokens": 1917,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1912,
+            "prompt_ms": 492.304,
+            "prompt_per_token_ms": 0.2574811715481171,
+            "prompt_per_second": 3883.779128343463,
+            "predicted_n": 5,
+            "predicted_ms": 40.625,
+            "predicted_per_token_ms": 10.15625,
+            "predicted_per_second": 98.46153846153847
+          },
+          "choice": "A",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                22.42075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 0.6100000000005821,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1912,
+            "total_tokens": 1917,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1912,
+            "prompt_ms": 464.517,
+            "prompt_per_token_ms": 0.24294822175732217,
+            "prompt_per_second": 4116.103393417248,
+            "predicted_n": 5,
+            "predicted_ms": 41.361,
+            "predicted_per_token_ms": 10.34025,
+            "predicted_per_second": 96.7094606029835
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                22.42075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "saved_dialogue",
+      "audio_sha256": {
+        "A": "cc5aefd67dc163b87b87fc329d6768fe339ea544f1e81e619a07933f1a44c280",
+        "B": "922a0a014eaa948e6b15ac0cbc310a82c83ba62486a6b4a32d98cba8c62220b4"
+      },
+      "orders": {
+        "AB": {
+          "text": "",
+          "seconds": 2.875,
+          "usage": {
+            "completion_tokens": 220,
+            "prompt_tokens": 1644,
+            "total_tokens": 1864,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1644,
+            "prompt_ms": 523.528,
+            "prompt_per_token_ms": 0.3184476885644769,
+            "prompt_per_second": 3140.233187145673,
+            "predicted_n": 220,
+            "predicted_ms": 1915.156,
+            "predicted_per_token_ms": 8.745004566210046,
+            "predicted_per_second": 114.35099803880205
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 1.4380000000019209,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1644,
+            "total_tokens": 1649,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1644,
+            "prompt_ms": 935.066,
+            "prompt_per_token_ms": 0.5687749391727495,
+            "prompt_per_second": 1758.1646643124657,
+            "predicted_n": 5,
+            "predicted_ms": 37.481,
+            "predicted_per_token_ms": 9.37025,
+            "predicted_per_second": 106.72073850751046
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": null,
+      "control_passed": null
+    }
+  ],
+  "all_order_checks_passed": false,
+  "all_synthetic_controls_passed": false,
+  "total_inference_seconds": 20.173000000002503
+}

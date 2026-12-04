@@ -143,7 +143,7 @@ class HumanMouse:
         if not focused:
             if self.on_pause:self.on_pause('远程窗口失去焦点：等待输入空闲后自动切回，录音和后台分析继续。'
                 if callable(getattr(self,'reacquire_focus',None)) else
-                '远程窗口失去焦点：仅等待鼠标操作，已保存录音和后台分析继续。返回远程后自动核对继续。')
+                '远程窗口未获得焦点：请点击所选远程窗口标题栏或空白处，再松开鼠标；仅移入鼠标不会激活窗口。此状态不代表已经开始录音或分析。')
             while not focused:
                 from worker_watch import pulse
                 pulse('focus_wait')
@@ -329,6 +329,45 @@ class HumanMouse:
             # Allow the queued mouse-up to reach GetAsyncKeyState before the
             # next guard; our own held bit must not trigger a 1.2 s takeover.
             self.event.wait(.02)
+
+    def drag_box(self,start_box,end_box,shape,before_press=None):
+        """Drag a verified control; release our held button on every exit."""
+        from contextlib import nullcontext
+        lock=getattr(self,'gaze_lock',None)
+        with lock if lock is not None else nullcontext():
+            start=safe_click_point(start_box,self.rng)
+            end=safe_click_point(end_box,self.rng)
+            self.move(start,shape,quick=True)
+            self.check()
+            expected_start=self.screen_point(start,shape)
+            screen=W.POINT(*self.expected)
+            if u.GetAncestor(u.WindowFromPoint(screen),2)!=u.GetAncestor(self.hwnd,2):
+                raise Cancelled('拖动起点被遮挡，未按下鼠标。')
+            if before_press:before_press()
+            if self.check():raise Cancelled('拖动前发生人工接管，未按下鼠标。')
+            if math.dist(self.expected,expected_start)>2:
+                raise Cancelled('拖动前指针位置变化，未按下鼠标。')
+            destination=self.screen_point(end,shape)
+            duration=.45;steps=24
+            path=smooth_path(self.expected,destination,steps,0,easing='smooth',sway=0)
+            self.action_motion_active=True
+            self.observation_path=None
+            u.mouse_event(0x0002,0,0,0,0)
+            try:
+                for target in path:
+                    # check() treats a held button as manual input. While we
+                    # own this press, retain focus/Esc/stop and pointer guards
+                    # without classifying our own left button as a takeover.
+                    self.check_context()
+                    if math.dist(self.position(),self.expected)>7 or u.GetAsyncKeyState(0x02)&0x8000:
+                        raise Cancelled('拖动时检测到人工操作，已释放鼠标。')
+                    if not u.SetCursorPos(*target):raise Cancelled('拖动时鼠标移动失败。')
+                    self.expected=target
+                    if self.event.wait(duration/steps):raise Cancelled('拖动已取消。')
+            finally:
+                u.mouse_event(0x0004,0,0,0,0)
+                self.action_motion_active=False
+                self.event.wait(.02)
 
     def type_ascii(self, text, *, replace_owned_text=False, append_owned_tail=False):
         """Send bounded English text as physical key events to the remote app.

@@ -112,7 +112,7 @@ class StartTransitionTests(unittest.TestCase):
         flow.mouse=Mock();flow.status=Mock();flow.observe=Mock(side_effect=frames)
         flow.grab=Mock(return_value=(frames[0][0],None));flow.hwnd=1
         flow.actual_clicks=[]
-        def click(box,shape,before_press=None):
+        def click(box,shape,before_press=None,quick=False):
             if before_press:before_press()
             flow.actual_clicks.append(box)
         flow.mouse.click_box.side_effect=click
@@ -121,6 +121,7 @@ class StartTransitionTests(unittest.TestCase):
         flow=self.flow([self.frame(),self.frame(),self.frame(False,0,'pause'),self.frame(False,1,'pause')])
         flow.ensure_listening_started()
         flow.mouse.click_box.assert_called_once()
+        self.assertTrue(flow.mouse.click_box.call_args.kwargs['quick'])
         # This black fixture has no verified clear patch. Starting playback
         # must not force an arbitrary detour to the far-right gutter.
         flow.mouse.move.assert_not_called()

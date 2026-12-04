@@ -1,0 +1,108 @@
+{
+  "text": "{\"A\": \"Wait, the cluster dashboard just blinked red\", \"B\": \"Wait, the cluster dashboard just blink? 35\"}",
+  "choice": "A",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"Wait, the cluster dashboard just blinked red\", \"score\": 85}",
+      "seconds": 1.1409999999996217,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 897,
+        "total_tokens": 923,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 897,
+        "prompt_ms": 569.879,
+        "prompt_per_token_ms": 0.6353166109253066,
+        "prompt_per_second": 1574.0183442450063,
+        "predicted_n": 26,
+        "predicted_ms": 261.076,
+        "predicted_per_token_ms": 10.443040000000002,
+        "predicted_per_second": 95.75755718641315
+      },
+      "score": 85,
+      "evidence": "Wait, the cluster dashboard just blinked red",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          14.45
+        ],
+        [
+          14.45,
+          28.9
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"Wait, the cluster dashboard just blink? 35\", \"score\": 75}",
+      "seconds": 1.2190000000009604,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 861,
+        "total_tokens": 890,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 861,
+        "prompt_ms": 579.921,
+        "prompt_per_token_ms": 0.6735435540069687,
+        "prompt_per_second": 1484.6849829545747,
+        "predicted_n": 29,
+        "predicted_ms": 301.551,
+        "predicted_per_token_ms": 10.769678571428571,
+        "predicted_per_second": 92.85328186608567
+      },
+      "score": 75,
+      "evidence": "Wait, the cluster dashboard just blink? 35",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          13.75
+        ],
+        [
+          13.75,
+          27.5
+        ]
+      ]
+    }
+  },
+  "seconds": 2.360000000000582,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        14.45
+      ],
+      [
+        14.45,
+        28.9
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        13.75
+      ],
+      [
+        13.75,
+        27.5
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

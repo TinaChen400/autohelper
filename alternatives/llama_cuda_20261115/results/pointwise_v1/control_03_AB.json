@@ -1,0 +1,100 @@
+{
+  "text": "{\"A\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\", \"B\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\"}",
+  "choice": "A",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\", \"score\": 85}",
+      "seconds": 0.5940000000009604,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 644,
+        "total_tokens": 680,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 644,
+        "prompt_ms": 132.756,
+        "prompt_per_token_ms": 0.20614285714285716,
+        "prompt_per_second": 4851.004851004851,
+        "predicted_n": 36,
+        "predicted_ms": 428.135,
+        "predicted_per_token_ms": 12.23242857142857,
+        "predicted_per_second": 81.74991533044484
+      },
+      "score": 85,
+      "evidence": "\"I left my notebook at home and our lesson is about to start.\" 85",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          19.6175625
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\", \"score\": 75}",
+      "seconds": 0.7970000000022992,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 1164,
+        "total_tokens": 1200,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1164,
+        "prompt_ms": 328.191,
+        "prompt_per_token_ms": 0.281951030927835,
+        "prompt_per_second": 3546.715175004799,
+        "predicted_n": 36,
+        "predicted_ms": 393.779,
+        "predicted_per_token_ms": 11.25082857142857,
+        "predicted_per_second": 88.88234263381236
+      },
+      "score": 75,
+      "evidence": "\"I left my notes at home and our lesson is about to start.\" 75",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          27.0
+        ],
+        [
+          27.0,
+          39.6175625
+        ]
+      ]
+    }
+  },
+  "seconds": 1.3910000000032596,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        19.6175625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        39.6175625
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

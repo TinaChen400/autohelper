@@ -5,6 +5,13 @@ import cv2
 import numpy as np
 
 
+def is_overall_rationale_heading(text):
+    """Recognize the observed l/t OCR substitution in this exact heading."""
+    compact=re.sub(r'[^a-z]','',text.lower())
+    return any(label in compact for label in
+               ('rationaleforoverallpreference','rationateforoverallpreference'))
+
+
 def dimension_key(text):
     name=re.sub(r'[^a-z]','',text.lower())
     names={'audioandrecordingquality':'quality','audioquality':'quality',
@@ -194,6 +201,26 @@ def submit_enabled(image,boxes):
     return False
 
 
+def refresh_submit_boxes(detector,image,boxes):
+    """Rationale counters can move Submit; reread only its nearby footer."""
+    if len(boxes)!=1 or submit_enabled(image,boxes):return boxes
+    x,y,w,h=map(int,boxes[0])
+    left,top=max(0,x-100),max(0,y-80)
+    right,bottom=min(image.shape[1],x+w+100),min(image.shape[0],y+h+80)
+    lines=detector.ui_lines(image[top:bottom,left:right],max_aspect=120)
+    found=[]
+    for quad,text,score in lines:
+        if score<.85 or re.sub('[^a-z]','',text.lower()) not in ('submit','submitvote','subrnitvote','submitrating','submitratings'):continue
+        points=np.asarray(quad)+[left,top]
+        a,b=points.min(axis=0);c,d=points.max(axis=0)
+        box=(int(a),int(b),int(c-a),int(d-b))
+        if abs((a+c)/2-(x+w/2))>40 or abs((b+d)/2-(y+h/2))>80:continue
+        # This local crop reads Submit as Subrnit (m -> rn). The
+        # complete enclosing button must still be visible; do not infer it.
+        if button_region(image,box,padding=max(100,box[3]*3)) is not None:found.append(box)
+    return found if len(found)==1 else boxes
+
+
 def option_name(text):
     # Observed white B glyph on the orange conversation button reads as 8.
     # Admit only the complete button label, never an isolated digit.
@@ -370,7 +397,7 @@ def read_rating_screen(detector, image, *, _focused=False):
     # option from page OCR. Recover the actual control borders before treating
     # this as an empty page and scrolling away from the required text field.
     if (not dimensions and any(dimension_key(t)=='overall' and s>=.85 for _,t,s in lines)
-            and any('rationaleforoverallpreference' in re.sub('[^a-z]','',t.lower())
+            and any(is_overall_rationale_heading(t)
                     and s>=.8 for _,t,s in lines)):
         dimensions=inline_overall_options(detector,image,lines)
         if not dimensions:dimensions=refine_rating_options(detector,image,[],['overall'])
@@ -489,6 +516,31 @@ def inline_overall_options(detector,image,lines):
             names={option_name(t) for t,s in decoded or [] if s>=.8 and option_name(t)}
             votes.append(next(iter(names)) if len(names)==1 else None)
         if votes[0] and votes[0]==votes[1]:options[votes[0]]=(x+5,y+5,w-10,h-10)
+        elif callable(getattr(detector,'ui_lines',None)):
+            # Recognition-only crops lose this faint label. Let text detection
+            # trim the native bordered control at two scales. The observed
+            # transposition in RseponseB is local to this exact button label;
+            # the final A/B letter must be read, never inferred from position.
+            left,upper=max(0,x-5),max(0,y-5)
+            detail=image[upper:y+h+5,left:x+w+5]
+            scans=[]
+            for scale in (3,4):
+                found=[]
+                for quad,value,confidence in detector.ui_lines(cv2.resize(detail,None,fx=scale,fy=scale,
+                        interpolation=cv2.INTER_CUBIC),max_aspect=24):
+                    if confidence<.75:continue
+                    name=option_name(value)
+                    if name is None:name={'rseponsea':'Response A','rseponseb':'Response B'}.get(re.sub('[^a-z]','',value.lower()))
+                    if name not in ('Response A','Response B'):continue
+                    points=np.asarray(quad)/scale+[left,upper]
+                    a,b=points.min(axis=0);c,d=points.max(axis=0)
+                    if not(x<=a<c<=x+w and y<=b<d<=y+h):continue
+                    found.append((name,(int(a),int(b),int(c-a),int(d-b))))
+                scans.append(found)
+            if (all(len(scan)==1 for scan in scans) and scans[0][0][0]==scans[1][0][0]
+                    and max(abs(a-b) for a,b in zip(scans[0][0][1],scans[1][0][1]))<=5):
+                name,box=scans[0][0]
+                options[name]=box
     if set(options)!={'Response A','Response B'}:return []
     selected,state,evidence=selected_state(image,options)
     return [{'name':text,'key':'overall','description':'',
@@ -590,7 +642,7 @@ def complete_form_schema(image,rows,submit_boxes,lines):
         from conversation_form import rationale_minimum
         text=' '.join(t for _,t,s in lines if s>=.8)
         compact=re.sub('[^a-z]','',text.lower())
-        if ('ratetheresponses' in compact and 'rationaleforoverallpreference' in compact
+        if ('ratetheresponses' in compact and is_overall_rationale_heading(compact)
                 and rationale_minimum(text)==50
                 and {judgment_name(t) for t in rows[0]['options']}=={'A','B'}):
             return {'required_keys':['overall'],'factor_keys':[],

@@ -25,6 +25,8 @@ class LegacyRationaleTests(unittest.TestCase):
             flow=SimpleNamespace(audio_folder=folder,direct_result_fill=True,detector=Mock(),
                 mouse=Mock(),snapshot=Mock(return_value=image))
             controller=SimpleNamespace(flow=flow,guard_question=Mock(),record=SimpleNamespace(data={}))
+            flow.mouse.fast_reason_typing=True
+            flow.mouse.type_ascii.side_effect=lambda text:self.assertIs(flow.mouse.fast_reason_typing,False)
             with patch('legacy_rationale.locate',return_value=(100,200,650,100)) as locate_field, \
                  patch('legacy_rationale.field_text',side_effect=['',text]) as read_field, \
                  patch('legacy_rationale.empty_field_press',return_value=(110,270,20,10)), \
@@ -34,13 +36,20 @@ class LegacyRationaleTests(unittest.TestCase):
                  patch('rating_reader.submit_enabled',return_value=True):
                 flow.detector.ui_lines.return_value=[]
                 prepare_field(flow,image,screen)
-                flow.mouse.click_box.side_effect=lambda *a,**kw:kw['before_press']()
+                def click_with_pointer(*args,**kwargs):
+                    # Remote pointer/focus pixels change only after the checked
+                    # blank frame. No extra snapshot is needed before typing.
+                    flow.snapshot.side_effect=AssertionError('no pointer-time recheck')
+                    kwargs['before_press']()
+                    flow.snapshot.side_effect=None
+                flow.mouse.click_box.side_effect=click_with_pointer
                 complete(controller,image,screen,{'overall':{'judgment':'A'}})
             self.assertEqual(locate_field.call_count,1)
             self.assertEqual(read_field.call_count,2)  # preparation + final readback
             self.assertEqual(flow.detector.ui_lines.call_count,1)
             flow.mouse.type_ascii.assert_called_once_with(text)
             flow.mouse.move.assert_not_called()
+            self.assertIs(flow.mouse.fast_reason_typing,True)
 
     def test_nov24_real_terminal_form_reaches_overall_and_placeholder_field(self):
         from legacy_rationale import is_placeholder

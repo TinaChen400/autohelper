@@ -1,0 +1,47 @@
+{
+  "text": "",
+  "seconds": 2.875,
+  "usage": {
+    "completion_tokens": 220,
+    "prompt_tokens": 1644,
+    "total_tokens": 1864,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1644,
+    "prompt_ms": 523.528,
+    "prompt_per_token_ms": 0.3184476885644769,
+    "prompt_per_second": 3140.233187145673,
+    "predicted_n": 220,
+    "predicted_ms": 1915.156,
+    "predicted_per_token_ms": 8.745004566210046,
+    "predicted_per_second": 114.35099803880205
+  },
+  "choice": "Unknown",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        14.45
+      ],
+      [
+        14.45,
+        28.9
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        13.75
+      ],
+      [
+        13.75,
+        27.5
+      ]
+    ]
+  },
+  "original_recording_choice": "Unknown"
+}

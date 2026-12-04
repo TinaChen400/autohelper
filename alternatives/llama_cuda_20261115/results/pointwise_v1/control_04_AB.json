@@ -1,0 +1,100 @@
+{
+  "text": "{\"A\": \"Check it before you give the plant any more water.\", \"B\": \"\\\"The plant beside my window has started drooping.\\\" 75\"}",
+  "choice": "A",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"Check it before you give the plant any more water.\", \"score\": 85}",
+      "seconds": 0.43800000000192085,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 714,
+        "total_tokens": 742,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 714,
+        "prompt_ms": 114.802,
+        "prompt_per_token_ms": 0.16078711484593838,
+        "prompt_per_second": 6219.403843138621,
+        "predicted_n": 28,
+        "predicted_ms": 282.309,
+        "predicted_per_token_ms": 10.45588888888889,
+        "predicted_per_second": 95.63988395694079
+      },
+      "score": 85,
+      "evidence": "Check it before you give the plant any more water.",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          22.42075
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"score\": 70}",
+      "seconds": 0.5940000000009604,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_tokens": 1314,
+        "total_tokens": 1345,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1314,
+        "prompt_ms": 204.169,
+        "prompt_per_token_ms": 0.15537975646879756,
+        "prompt_per_second": 6435.844814834769,
+        "predicted_n": 31,
+        "predicted_ms": 315.37,
+        "predicted_per_token_ms": 10.512333333333334,
+        "predicted_per_second": 95.12635951422139
+      },
+      "score": 70,
+      "evidence": "\"The plant beside my window has started drooping.\" 75",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          27.0
+        ],
+        [
+          27.0,
+          45.62075
+        ]
+      ]
+    }
+  },
+  "seconds": 1.0320000000028813,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        22.42075
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        45.62075
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

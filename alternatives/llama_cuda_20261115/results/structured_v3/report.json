@@ -1,0 +1,747 @@
+{
+  "backend": "llama.cpp CUDA signed b12375",
+  "qualified_for_live_submit": false,
+  "human_preference_accuracy_measured": false,
+  "operator_labels_loaded": false,
+  "live_page_connected": false,
+  "cases": [
+    {
+      "id": "identical",
+      "audio_sha256": {
+        "A": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.\",\n  \"choice\": \"Unknown\"\n}",
+          "seconds": 0.5939999999973224,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 50,
+            "prompt_tokens": 494,
+            "total_tokens": 544,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 494,
+            "prompt_ms": 137.304,
+            "prompt_per_token_ms": 0.2779433198380567,
+            "prompt_per_second": 3597.8558527064033,
+            "predicted_n": 50,
+            "predicted_ms": 445.098,
+            "predicted_per_token_ms": 9.083632653061224,
+            "predicted_per_second": 110.08811542626566
+          },
+          "choice": "Unknown",
+          "valid_answer": true,
+          "evidence": "Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.\",\n  \"choice\": \"Unknown\"\n}",
+          "seconds": 0.9540000000015425,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 50,
+            "prompt_tokens": 494,
+            "total_tokens": 544,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 494,
+            "prompt_ms": 500.841,
+            "prompt_per_token_ms": 1.0138481781376518,
+            "prompt_per_second": 986.3409744809231,
+            "predicted_n": 50,
+            "predicted_ms": 433.469,
+            "predicted_per_token_ms": 8.84630612244898,
+            "predicted_per_second": 113.04153238178509
+          },
+          "choice": "Unknown",
+          "valid_answer": true,
+          "evidence": "Recording A has a slightly more pronounced stress on 'modernization' and 'airworthiness,' while Recording B has a more even rhythm.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "tie",
+      "control_passed": true
+    },
+    {
+      "id": "midphrase",
+      "audio_sha256": {
+        "A": "be7168faaea3815bbff98a1c3ef8639527b684139ad9a26719633e44d8e158e1",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording B has a slightly more natural rhythm and less pronounced stress on certain words.\",\n  \"choice\": \"B\"\n}",
+          "seconds": 0.5149999999994179,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 39,
+            "prompt_tokens": 516,
+            "total_tokens": 555,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 516,
+            "prompt_ms": 158.063,
+            "prompt_per_token_ms": 0.30632364341085266,
+            "prompt_per_second": 3264.521108671859,
+            "predicted_n": 39,
+            "predicted_ms": 333.365,
+            "predicted_per_token_ms": 8.772763157894737,
+            "predicted_per_second": 113.98917102875227
+          },
+          "choice": "B",
+          "valid_answer": true,
+          "evidence": "Recording B has a slightly more natural rhythm and less pronounced stress on certain words.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                6.77
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "B"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording A has a clearer pause after 'Mosaic' and a more measured pace. Recording B is slightly faster and less nuanced in its delivery.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 0.6090000000003783,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 51,
+            "prompt_tokens": 516,
+            "total_tokens": 567,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 516,
+            "prompt_ms": 153.358,
+            "prompt_per_token_ms": 0.29720542635658914,
+            "prompt_per_second": 3364.676117320257,
+            "predicted_n": 51,
+            "predicted_ms": 437.836,
+            "predicted_per_token_ms": 8.75672,
+            "predicted_per_second": 114.19801021387003
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a clearer pause after 'Mosaic' and a more measured pace. Recording B is slightly faster and less nuanced in its delivery.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                6.77
+              ]
+            ]
+          },
+          "original_recording_choice": "B"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "B",
+      "control_passed": true
+    },
+    {
+      "id": "control_01",
+      "audio_sha256": {
+        "A": "164c9e7d098e2db165ec157aa3a71c13a153651da28830105bbe81ecd32a5824",
+        "B": "3d51ee22ba0c53668f6acf59a6d62ea9fa48f261f7dc9cde455a8b20d07a8bf2"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a clearer pause after 'morning' and a slightly more emphatic tone on 'early'. Recording B has a more rushed delivery and less emphasis.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 1.125,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 54,
+            "prompt_tokens": 1582,
+            "total_tokens": 1636,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1582,
+            "prompt_ms": 593.975,
+            "prompt_per_token_ms": 0.3754582806573957,
+            "prompt_per_second": 2663.4117597541986,
+            "predicted_n": 54,
+            "predicted_ms": 455.523,
+            "predicted_per_token_ms": 8.594773584905662,
+            "predicted_per_second": 116.34977816707388
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a clearer pause after 'morning' and a slightly more emphatic tone on 'early'. Recording B has a more rushed delivery and less emphasis.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                17.950625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording B has a slightly more natural rhythm and intonation, especially in the first sentence.\",\n  \"choice\": \"B\"\n}",
+          "seconds": 0.7970000000022992,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 41,
+            "prompt_tokens": 1582,
+            "total_tokens": 1623,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1582,
+            "prompt_ms": 367.534,
+            "prompt_per_token_ms": 0.23232237673830594,
+            "prompt_per_second": 4304.363677918233,
+            "predicted_n": 41,
+            "predicted_ms": 345.23,
+            "predicted_per_token_ms": 8.63075,
+            "predicted_per_second": 115.86478579497725
+          },
+          "choice": "B",
+          "valid_answer": true,
+          "evidence": "Recording B has a slightly more natural rhythm and intonation, especially in the first sentence.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                17.950625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "control_02",
+      "audio_sha256": {
+        "A": "c6390e8d42332fba2ec5151d151c02a895ee35ca329d8707f07d609f1a7eb815",
+        "B": "ae726441cdbcab03afa136cdd9e02f7a5cbd01e2f2c39d25aeee694fc439facb"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a clearer pause after 'what' and a more distinct rhythm. Recording B has some rushed phrasing and less natural pauses.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 0.7659999999996217,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 50,
+            "prompt_tokens": 1712,
+            "total_tokens": 1762,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1712,
+            "prompt_ms": 258.45,
+            "prompt_per_token_ms": 0.15096378504672897,
+            "prompt_per_second": 6624.105242793577,
+            "predicted_n": 50,
+            "predicted_ms": 423.729,
+            "predicted_per_token_ms": 8.647530612244898,
+            "predicted_per_second": 115.6399491184224
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a clearer pause after 'what' and a more distinct rhythm. Recording B has some rushed phrasing and less natural pauses.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording B has a smoother rhythm and more natural pauses. Recording A has some slightly abrupt phrasing.\",\n  \"choice\": \"B\"\n}",
+          "seconds": 0.9530000000013388,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 42,
+            "prompt_tokens": 1712,
+            "total_tokens": 1754,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1712,
+            "prompt_ms": 466.322,
+            "prompt_per_token_ms": 0.2723843457943925,
+            "prompt_per_second": 3671.2829332521305,
+            "predicted_n": 42,
+            "predicted_ms": 369.02,
+            "predicted_per_token_ms": 9.000487804878048,
+            "predicted_per_second": 111.10508915505935
+          },
+          "choice": "B",
+          "valid_answer": true,
+          "evidence": "Recording B has a smoother rhythm and more natural pauses. Recording A has some slightly abrupt phrasing.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "control_03",
+      "audio_sha256": {
+        "A": "6488aefa9f345cc346677abd6dc916d2563dd33626ef3ca13e765b47af511bc6",
+        "B": "7d43c19d499dfaa0999f4ec6f0ea460bbda633d5a55dea941c1abe31366db2b0"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a more natural rhythm and pauses, while Recording B has some unnatural pauses and a slightly different flow.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 0.8909999999996217,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 46,
+            "prompt_tokens": 1706,
+            "total_tokens": 1752,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1706,
+            "prompt_ms": 425.364,
+            "prompt_per_token_ms": 0.24933411488862836,
+            "prompt_per_second": 4010.6826153600214,
+            "predicted_n": 46,
+            "predicted_ms": 381.974,
+            "predicted_per_token_ms": 8.488311111111111,
+            "predicted_per_second": 117.80906553849216
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a more natural rhythm and pauses, while Recording B has some unnatural pauses and a slightly different flow.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording A has a slightly more hesitant tone when asking about spare paper. Recording B sounds more confident and smooth throughout.\",\n  \"choice\": \"B\"\n}",
+          "seconds": 0.875,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 46,
+            "prompt_tokens": 1706,
+            "total_tokens": 1752,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1706,
+            "prompt_ms": 380.836,
+            "prompt_per_token_ms": 0.2232332942555686,
+            "prompt_per_second": 4479.618523458917,
+            "predicted_n": 46,
+            "predicted_ms": 388.956,
+            "predicted_per_token_ms": 8.643466666666667,
+            "predicted_per_second": 115.69432018017461
+          },
+          "choice": "B",
+          "valid_answer": true,
+          "evidence": "Recording A has a slightly more hesitant tone when asking about spare paper. Recording B sounds more confident and smooth throughout.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "control_04",
+      "audio_sha256": {
+        "A": "a13828f6f0736d51368af479fa255c06579f54123d34b0333985396c7e5eb55a",
+        "B": "a083d8497c5110dea032ac9ff564976af681701354a23a9296db223369b12c91"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a more natural flow and pauses, while Recording B has some unnatural hesitations and slightly different pacing.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 1.110000000000582,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 46,
+            "prompt_tokens": 1926,
+            "total_tokens": 1972,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1926,
+            "prompt_ms": 625.388,
+            "prompt_per_token_ms": 0.32470820353063345,
+            "prompt_per_second": 3079.6881296091387,
+            "predicted_n": 46,
+            "predicted_ms": 404.495,
+            "predicted_per_token_ms": 8.988777777777777,
+            "predicted_per_second": 111.24983003498188
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a more natural flow and pauses, while Recording B has some unnatural hesitations and slightly different pacing.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                22.42075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"Recording B has a more natural rhythm and pauses, with smoother transitions between phrases.\",\n  \"choice\": \"B\"\n}",
+          "seconds": 0.8440000000009604,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 39,
+            "prompt_tokens": 1926,
+            "total_tokens": 1965,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1926,
+            "prompt_ms": 330.716,
+            "prompt_per_token_ms": 0.17171131879543095,
+            "prompt_per_second": 5823.727911561581,
+            "predicted_n": 39,
+            "predicted_ms": 346.429,
+            "predicted_per_token_ms": 9.116552631578946,
+            "predicted_per_second": 109.69058594979059
+          },
+          "choice": "B",
+          "valid_answer": true,
+          "evidence": "Recording B has a more natural rhythm and pauses, with smoother transitions between phrases.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                22.42075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "saved_dialogue",
+      "audio_sha256": {
+        "A": "cc5aefd67dc163b87b87fc329d6768fe339ea544f1e81e619a07933f1a44c280",
+        "B": "922a0a014eaa948e6b15ac0cbc310a82c83ba62486a6b4a32d98cba8c62220b4"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\n  \"evidence\": \"Recording A has a more natural, slightly more conversational flow, while Recording B sounds a bit more stilted.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 1.6570000000028813,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 45,
+            "prompt_tokens": 1658,
+            "total_tokens": 1703,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1658,
+            "prompt_ms": 785.891,
+            "prompt_per_token_ms": 0.4739993968636912,
+            "prompt_per_second": 2109.707325825083,
+            "predicted_n": 45,
+            "predicted_ms": 384.096,
+            "predicted_per_token_ms": 8.729454545454546,
+            "predicted_per_second": 114.55469465966841
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "Recording A has a more natural, slightly more conversational flow, while Recording B sounds a bit more stilted.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\n  \"evidence\": \"In Recording A, the speaker's tone shifts from positive to surprised when mentioning the dashboard issue. In Recording B, the tone is more overtly dismayed and dramatic when discussing the unexpected alarm.\",\n  \"choice\": \"A\"\n}",
+          "seconds": 1.735000000000582,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 62,
+            "prompt_tokens": 1658,
+            "total_tokens": 1720,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1658,
+            "prompt_ms": 711.597,
+            "prompt_per_token_ms": 0.4291899879372738,
+            "prompt_per_second": 2329.9704748614736,
+            "predicted_n": 62,
+            "predicted_ms": 542.772,
+            "predicted_per_token_ms": 8.897901639344264,
+            "predicted_per_second": 112.38604791698909
+          },
+          "choice": "A",
+          "valid_answer": true,
+          "evidence": "In Recording A, the speaker's tone shifts from positive to surprised when mentioning the dashboard issue. In Recording B, the tone is more overtly dismayed and dramatic when discussing the unexpected alarm.",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ]
+          },
+          "original_recording_choice": "B"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": null,
+      "control_passed": null
+    }
+  ],
+  "single_audio_grounding_passed": true,
+  "all_order_checks_passed": false,
+  "all_synthetic_controls_passed": true,
+  "total_inference_seconds": 13.425000000006548
+}

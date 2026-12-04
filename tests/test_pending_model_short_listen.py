@@ -41,21 +41,30 @@ class PendingModelShortListenTests(unittest.TestCase):
         self.assertLessEqual(waits[0],.04)
         self.assertEqual(backend.PlaySound.call_args.args,(None,0))
 
-    def test_pending_models_listen_to_saved_a_and_yield_immediately_to_result(self):
+    def test_pending_models_use_webpage_and_never_saved_audio(self):
         flow=object.__new__(RecordedWorkflow)
-        flow.analysis_done=threading.Event();flow.event=threading.Event()
-        flow.settings=SimpleNamespace(player_order=('A','B'))
-        flow.rng=Mock();flow.rng.uniform.return_value=.8
-        flow.status=Mock();flow.log=Mock();flow.mouse=Mock();flow.prefetch_rating_form=Mock()
-        with tempfile.TemporaryDirectory() as directory:
-            flow.audio_folder=Path(directory)
-            (flow.audio_folder/'A.wav').touch();(flow.audio_folder/'B.wav').touch()
-            with patch('local_short_listen.play',side_effect=lambda *a:(flow.analysis_done.set() or False)) as player:
-                flow.opening_previews()
-            self.assertEqual(player.call_count,1)
-            self.assertEqual(player.call_args.args[0].name,'A.wav')
-        self.assertEqual(flow.mouse.mock_calls,[])
+        flow.analysis_done=threading.Event();flow.capture_verified=True
+        flow.prefetch_rating_form=Mock();flow.log=Mock()
+        with patch('local_short_listen.play') as local, patch('workflow.Workflow.opening_previews') as webpage:
+            flow.opening_previews()
+        webpage.assert_called_once_with()
+        local.assert_not_called()
         flow.prefetch_rating_form.assert_called_once()
+
+    def test_result_during_prefetch_prevents_any_web_short_listen(self):
+        flow=object.__new__(RecordedWorkflow)
+        flow.analysis_done=threading.Event();flow.capture_verified=True
+        flow.prefetch_rating_form=Mock(side_effect=flow.analysis_done.set)
+        with patch('workflow.Workflow.opening_previews') as webpage:
+            flow.opening_previews()
+        webpage.assert_not_called()
+
+    def test_unverified_capture_never_replays(self):
+        flow=object.__new__(RecordedWorkflow)
+        flow.analysis_done=threading.Event();flow.log=Mock()
+        with patch('workflow.Workflow.opening_previews') as webpage:
+            flow.opening_previews()
+        webpage.assert_not_called()
 
     def test_ready_model_does_not_start_short_listening(self):
         flow=object.__new__(RecordedWorkflow)

@@ -40,7 +40,7 @@ class StartGateIncidentTests(unittest.TestCase):
         post_players={**self.view[2],'A':{**self.view[2]['A'],'timer':(1,70),'control':'pause'}}
         def observe():sequence.append('post_click');return self.image,post_lines,post_players
         flow.observe=Mock(side_effect=observe)
-        def click(box,shape,before_press):
+        def click(box,shape,before_press,quick=False):
             before_press();sequence.append('click')
         flow.mouse.click_box.side_effect=click
         flow.ensure_listening_started(self.view)

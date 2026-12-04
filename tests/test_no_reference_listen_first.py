@@ -40,7 +40,8 @@ class NoReferenceListenFirstTests(unittest.TestCase):
         self.assertIsNone(no_reference_start_profile([(None,'Tts Multiturn Conversation Elo',1.)]))
         self.assertIsNone(no_reference_start_profile(self.view[1]+[(None,'Speaker 1 reference',1.)]))
 
-    def test_production_run_starts_before_form_navigation_then_records_A_B(self):
+    def test_production_run_starts_before_form_navigation_then_records_A_B(self,view=None):
+        view=self.view if view is None else view
         with tempfile.TemporaryDirectory() as tmp:
             f=ConversationAuto.__new__(ConversationAuto);f.folder=Path(tmp)
             f.identity=();f.fast_reference_start=True;f.detector=Mock();f.detector.read_question_marker=None
@@ -51,12 +52,34 @@ class NoReferenceListenFirstTests(unittest.TestCase):
             f.analyze_and_fill=lambda **kw:order.append('analysis_and_actual_form')
             f.top=Mock(side_effect=AssertionError('Repeated top navigation'))
             f.replay_driver=None;f.stop_capture=Mock();f.save_capture_recovery_plan=Mock()
-            with patch('conversation_fast_start.reference_start_view',return_value=self.view), \
+            with patch('conversation_fast_start.reference_start_view',return_value=view), \
                  patch('conversation_form_prefetch.prepare',side_effect=AssertionError('Premature form scan')), \
                  patch('audio_lab.runtime_health.require_cuda'), \
                  patch('conversation_resume.same_question_recording_sources',return_value=[]):
                 f.run()
             self.assertEqual(order,['start','A','B','analysis_and_actual_form'])
             f.top.assert_not_called()
+
+    def test_visible_gate_starts_without_matching_old_instruction_template(self):
+        # Real saved pixels and recognized controls; only the old rubric
+        # classifier is unavailable. The gate must not trigger a form detour.
+        with patch('conversation_task_profile.no_reference_start_profile',return_value=None):
+            self.test_production_run_starts_before_form_navigation_then_records_A_B(self.saved_gate_view())
+
+    def saved_gate_view(self):
+        source=Path('tests/fixtures/nov27_start_gate_false_reject')
+        saved=json.loads((source/'second_observation.json').read_text())
+        return (cv2.imread(str(source/'page.png')),
+            [(np.array(r['box']),r['text'],r['score']) for r in saved['lines']],saved['players'])
+
+    def test_visible_gate_below_old_height_cutoff_does_not_scroll(self):
+        from copy import deepcopy
+        image,lines,players=deepcopy(self.saved_gate_view())
+        self.assertTrue(any('start listening'==t.lower().strip() for _,t,s in lines))
+        players['A']['header']=(100,round(image.shape[0]*.8),125,24)
+        flow=ConversationAuto.__new__(ConversationAuto)
+        flow.observe=Mock(return_value=(image,lines,players));flow.scroll_page=Mock();flow.mouse=Mock()
+        self.assertIs(flow.top()[0],image)
+        flow.scroll_page.assert_not_called();flow.mouse.wait.assert_not_called()
 
 if __name__=='__main__':unittest.main()

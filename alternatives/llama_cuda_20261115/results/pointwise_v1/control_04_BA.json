@@ -1,0 +1,100 @@
+{
+  "text": "{\"A\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"B\": \"Check it before you give the plant any more water.\"}",
+  "choice": "B",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"score\": 70}",
+      "seconds": 0.5939999999973224,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_tokens": 1314,
+        "total_tokens": 1345,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1314,
+        "prompt_ms": 203.406,
+        "prompt_per_token_ms": 0.15479908675799087,
+        "prompt_per_second": 6459.986431078729,
+        "predicted_n": 31,
+        "predicted_ms": 317.111,
+        "predicted_per_token_ms": 10.570366666666667,
+        "predicted_per_second": 94.60409761881488
+      },
+      "score": 70,
+      "evidence": "\"The plant beside my window has started drooping.\" 75",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          27.0
+        ],
+        [
+          27.0,
+          45.62075
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"Check it before you give the plant any more water.\", \"score\": 85}",
+      "seconds": 0.7660000000032596,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 714,
+        "total_tokens": 742,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 714,
+        "prompt_ms": 409.161,
+        "prompt_per_token_ms": 0.5730546218487395,
+        "prompt_per_second": 1745.0343507812327,
+        "predicted_n": 28,
+        "predicted_ms": 287.637,
+        "predicted_per_token_ms": 10.653222222222222,
+        "predicted_per_second": 93.86831318641204
+      },
+      "score": 85,
+      "evidence": "Check it before you give the plant any more water.",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          22.42075
+        ]
+      ]
+    }
+  },
+  "seconds": 1.360000000000582,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        45.62075
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        22.42075
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

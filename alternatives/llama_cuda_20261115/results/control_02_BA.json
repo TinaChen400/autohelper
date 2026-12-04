@@ -1,0 +1,43 @@
+{
+  "text": "CHOICE: B",
+  "seconds": 0.6399999999994179,
+  "usage": {
+    "completion_tokens": 5,
+    "prompt_tokens": 1698,
+    "total_tokens": 1703,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1698,
+    "prompt_ms": 495.559,
+    "prompt_per_token_ms": 0.29184864546525324,
+    "prompt_per_second": 3426.433583084961,
+    "predicted_n": 5,
+    "predicted_ms": 39.894,
+    "predicted_per_token_ms": 9.9735,
+    "predicted_per_second": 100.26570411590716
+  },
+  "choice": "B",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        39.7349375
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        19.7349375
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

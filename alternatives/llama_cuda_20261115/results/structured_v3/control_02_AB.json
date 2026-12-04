@@ -1,0 +1,47 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a clearer pause after 'what' and a more distinct rhythm. Recording B has some rushed phrasing and less natural pauses.\",\n  \"choice\": \"A\"\n}",
+  "seconds": 0.7659999999996217,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 50,
+    "prompt_tokens": 1712,
+    "total_tokens": 1762,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1712,
+    "prompt_ms": 258.45,
+    "prompt_per_token_ms": 0.15096378504672897,
+    "prompt_per_second": 6624.105242793577,
+    "predicted_n": 50,
+    "predicted_ms": 423.729,
+    "predicted_per_token_ms": 8.647530612244898,
+    "predicted_per_second": 115.6399491184224
+  },
+  "choice": "A",
+  "valid_answer": true,
+  "evidence": "Recording A has a clearer pause after 'what' and a more distinct rhythm. Recording B has some rushed phrasing and less natural pauses.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        19.7349375
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        39.7349375
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

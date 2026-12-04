@@ -1,0 +1,100 @@
+{
+  "text": "{\"A\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"B\": \"What time does our train leave tomorrow morning?\"}",
+  "choice": "Both Good",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"score\": 85}",
+      "seconds": 0.6719999999986612,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 41,
+        "prompt_tokens": 1082,
+        "total_tokens": 1123,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1082,
+        "prompt_ms": 190.751,
+        "prompt_per_token_ms": 0.17629482439926064,
+        "prompt_per_second": 5672.31626570765,
+        "predicted_n": 41,
+        "predicted_ms": 415.308,
+        "predicted_per_token_ms": 10.3827,
+        "predicted_per_second": 96.31406088974929
+      },
+      "score": 85,
+      "evidence": "What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          27.0
+        ],
+        [
+          27.0,
+          36.350625
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"What time does our train leave tomorrow morning?\", \"score\": 85}",
+      "seconds": 0.5940000000009604,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 602,
+        "total_tokens": 628,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 602,
+        "prompt_ms": 257.279,
+        "prompt_per_token_ms": 0.4273737541528239,
+        "prompt_per_second": 2339.872278732427,
+        "predicted_n": 26,
+        "predicted_ms": 297.928,
+        "predicted_per_token_ms": 11.91712,
+        "predicted_per_second": 83.91289170537848
+      },
+      "score": 85,
+      "evidence": "What time does our train leave tomorrow morning?",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          17.950625
+        ]
+      ]
+    }
+  },
+  "seconds": 1.2659999999996217,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        36.350625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        17.950625
+      ]
+    ]
+  },
+  "original_recording_choice": "Both Good"
+}

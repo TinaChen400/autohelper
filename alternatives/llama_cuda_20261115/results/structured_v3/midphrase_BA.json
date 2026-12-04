@@ -1,0 +1,43 @@
+{
+  "text": "{\n  \"evidence\": \"Recording A has a clearer pause after 'Mosaic' and a more measured pace. Recording B is slightly faster and less nuanced in its delivery.\",\n  \"choice\": \"A\"\n}",
+  "seconds": 0.6090000000003783,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 51,
+    "prompt_tokens": 516,
+    "total_tokens": 567,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 516,
+    "prompt_ms": 153.358,
+    "prompt_per_token_ms": 0.29720542635658914,
+    "prompt_per_second": 3364.676117320257,
+    "predicted_n": 51,
+    "predicted_ms": 437.836,
+    "predicted_per_token_ms": 8.75672,
+    "predicted_per_second": 114.19801021387003
+  },
+  "choice": "A",
+  "valid_answer": true,
+  "evidence": "Recording A has a clearer pause after 'Mosaic' and a more measured pace. Recording B is slightly faster and less nuanced in its delivery.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        5.87
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        6.77
+      ]
+    ]
+  },
+  "original_recording_choice": "B"
+}

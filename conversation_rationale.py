@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from difflib import SequenceMatcher
 import hashlib
-from rating_reader import judgment_name
+from rating_reader import judgment_name,is_overall_rationale_heading
 
 
 class RationaleBlocked(RuntimeError):
@@ -196,7 +196,7 @@ def phrase_reason(folder,result,answers):
     return None
 
 
-def faint_textarea_boxes(gray,left,bottom):
+def faint_textarea_boxes(gray,left,bottom,*,max_width=.85):
     fields=[]
     for level in (248,252):
         mask=(gray<level).astype(np.uint8)*255
@@ -204,7 +204,7 @@ def faint_textarea_boxes(gray,left,bottom):
         contours,_=cv2.findContours(mask,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
         for contour in contours:
             x,y,w,h=cv2.boundingRect(contour)
-            if not (gray.shape[1]*.2<w<gray.shape[1]*.6 and 35<h<160
+            if not (gray.shape[1]*.2<w<gray.shape[1]*max_width and 35<h<160
                     and abs(x-left)<15 and bottom<y<bottom+65):continue
             ink=gray[y:y+h,x:x+w]<253
             edges=((ink[:4,:],0),(ink[-4:,:],0),(ink[:,:4],1),(ink[:,-4:],1))
@@ -215,9 +215,9 @@ def faint_textarea_boxes(gray,left,bottom):
     return fields
 
 
-def locate(lines,image,detector=None):
+def locate(lines,image,detector=None,*,heading_predicate=is_overall_rationale_heading,max_width=.85):
     from conversation_form import rationale_minimum
-    headings=[np.asarray(q) for q,t,s in lines if s>=.8 and 'rationaleforoverallpreference' in normalized(t)]
+    headings=[np.asarray(q) for q,t,s in lines if s>=.8 and heading_predicate(t)]
     if len(headings)!=1:return None
     q=headings[0];left,top=q.min(axis=0);right,bottom=q.max(axis=0)
     nearby=' '.join(t for q,t,s in lines if s>=.75 and abs(np.asarray(q)[:,1].mean()-(top+bottom)/2)<35)
@@ -227,7 +227,7 @@ def locate(lines,image,detector=None):
         # native rating pass reads it. Require the same current heading.
         native=detector.rating_lines(image)
         same_heading=' '.join(t for nq,t,s in native or [] if s>=.8
-            and 'rationaleforoverallpreference' in normalized(t)
+            and heading_predicate(t)
             and abs(np.asarray(nq)[:,1].mean()-(top+bottom)/2)<35)
         minimum=rationale_minimum(same_heading)
     if minimum is None and detector is not None:
@@ -246,7 +246,7 @@ def locate(lines,image,detector=None):
         contours,_=cv2.findContours(cv2.Canny(gray,low,high),cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
         for c in contours:
             x,y,w,h=cv2.boundingRect(c)
-            if (image.shape[1]*.2<w<image.shape[1]*.85 and 35<h<160
+            if (image.shape[1]*.2<w<image.shape[1]*max_width and 35<h<160
                     and abs(x-left)<15 and bottom<y<bottom+65):
                 duplicate=None
                 for i,(a,b,c,d) in enumerate(fields):
@@ -255,7 +255,9 @@ def locate(lines,image,detector=None):
                 if duplicate is None:fields.append((x,y,w,h))
                 elif w*h>fields[duplicate][2]*fields[duplicate][3]:fields[duplicate]=(x,y,w,h)
         if fields:break
-    if not fields:fields=faint_textarea_boxes(gray,left,bottom)
+    # Pointer/text contours can create multiple Canny candidates inside a
+    # pale wide textarea. Resolve only by a complete four-sided faint border.
+    if len(fields)!=1:fields=faint_textarea_boxes(gray,left,bottom,max_width=max_width)
     if len(fields)!=1:raise RuntimeError('总体理由输入框未唯一确认，未输入。')
     return fields[0]
 
@@ -380,6 +382,50 @@ def generate_text(folder,identity,result,answers,lines):
     return keyboard_safe_comment(generate(folder,result,answers))
 
 
+OVERALL_PLACEHOLDER = ('Required. In 1-2 sentences, explain what made you prefer the conversation you picked for Overall Preference '
+    '(e.g. naturalness, turn-taking and responsiveness, prosody/intonation, pacing, emotion, pronunciation, skipped/garbled or cut-off words). '
+    'Do not base it on voice timbre or audio quality. If you chose a tie, explain why both are good or both are bad.')
+
+
+def verify_clipped_placeholder(detector,image,field,contents):
+    """Verify this exact grey UI template locally, never an arbitrary prefix."""
+    expected=normalized(OVERALL_PLACEHOLDER);observed=normalized(contents)
+    proof={'accepted':False,'initial_read':contents,'field':list(field),'tail_reads':[]}
+    if len(observed)<180 or not expected.startswith(observed):return False,proof
+    x,y,w,h=map(int,field);crop=image[y+5:y+h-5,x+6:x+w-6]
+    gray=cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY);ink=gray[gray<210]
+    if not len(ink):return False,proof
+    proof['ink_tenth_percentile']=float(np.percentile(ink,10))
+    # Actual textarea values are dark. The retained placeholder is grey;
+    # the tiny I-beam is not enough to change this text-wide percentile.
+    if proof['ink_tenth_percentile']<110:return False,proof
+    if observed==expected:
+        proof['accepted']=True;return True,proof
+    rows=detector.ui_lines(cv2.resize(crop,None,fx=2,fy=2),max_aspect=120)
+    tails=[(np.asarray(q)/2,t) for q,t,s in rows if s>=.85 and 'ifyouchose' in normalized(t)]
+    if len(tails)!=1:return False,proof
+    q,anchor=tails[0];anchor=normalized(anchor)
+    if not observed.endswith(anchor):return False,proof
+    top=max(0,int(q[:,1].min())-3);bottom=min(crop.shape[0],int(q[:,1].max())+4)
+    band=crop[top:bottom];columns=np.flatnonzero((cv2.cvtColor(band,cv2.COLOR_BGR2GRAY)<210).any(axis=0))
+    if not len(columns):return False,proof
+    band=band[:,max(0,int(columns[0])-3):min(band.shape[1],int(columns[-1])+4)]
+    votes=[]
+    for scale in (2,3):
+        decoded,_=detector.ocr(cv2.resize(band,None,fx=scale,fy=scale),use_det=False,use_cls=False)
+        values=[t for t,s in decoded or [] if s>=.9]
+        proof['tail_reads'].append(values)
+        if len(values)!=1:return False,proof
+        tail=normalized(values[0])
+        tail=tail.replace('qualitylfyouchose','qualityifyouchose')
+        # Observed I-beam occludes only the t in this placeholder's 'a tie'.
+        # This alias never applies to user text, answers, IDs or rationale.
+        tail=tail.replace('choseaieexplain','choseatieexplain')
+        votes.append(observed[:-len(anchor)]+tail==expected)
+    proof['accepted']=all(votes)
+    return proof['accepted'],proof
+
+
 def complete(flow,result,answers,image,screen):
     if getattr(flow,'agent_assisted_submit',False) is True:
         from conversation_comment_writer import listening_review
@@ -415,6 +461,9 @@ def complete(flow,result,answers,image,screen):
                     and not readback_matches(previous['text'],contents) else None)
     placeholder=(normalized(contents).startswith(('requiredin12sentences','requiredln12sentences'))
                  and normalized(contents).endswith('botharegoodorbotharebad'))
+    if contents and not placeholder:
+        placeholder,proof=verify_clipped_placeholder(flow.detector,image,field,contents)
+        (flow.folder/'rationale_placeholder_check.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2),encoding='utf-8')
     replace_owned=False
     if contents and not placeholder:
         if previous and not readback_matches(previous['text'],contents,actual_count=contents_count) and repair_owned_tail(flow,result,previous['text'],field,image):
@@ -423,11 +472,11 @@ def complete(flow,result,answers,image,screen):
             contents_count=field_character_count(flow.detector,image,field)
             previous=json.loads(path.read_text(encoding='utf-8'))
         if not previous or not readback_matches(previous['text'],contents,actual_count=contents_count):
-            raise RuntimeError('总体理由已有文字，保留原文，不覆盖。')
+            raise RationaleBlocked('总体理由已有文字，保留原文，不覆盖；不返回音频区重试。')
         replace_owned=(text!=previous['text'] or not readback_matches(text,contents,actual_count=contents_count))
     if not contents or placeholder or replace_owned:
         if previous and previous.get('state')=='typing' and not replace_owned:
-            raise RuntimeError('总体理由可能部分输入，保留现场，不重复输入。')
+            raise RationaleBlocked('总体理由可能部分输入，保留现场，不重复输入或返回音频区。')
         x,y,w,h=field
         def empty_before_press():
             fresh=flow.grab(flow.hwnd)[0]

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-04",
+  "prompt": "18691647",
+  "run": "34859",
+  "scope": "offline_documentation_only",
+  "source_sha256": {
+    "conversation_auto.py": "827845ec928bac418aa517c59fcdf1f44e816e71910daf913e5953fe36ac4189",
+    "isolated_ocr.py": "7f243600876bfc0ad38094fc2f502d835d7babfa7160f44b402fc48f97b65414",
+    "audio_lab/direct_delivery_notes.py": "884ff26957be2dcbfc75ff53b105a589d71dc0a481cac121ff7c307669f7a8d2",
+    "audio_lab/overall_delivery_review.py": "6df8f87671a97631f4e14530793b7fe2aa131a90995f97942057bf22ebb1ef07"
+  },
+  "images": {
+    "page.png": "7bc3f70f1c05c59fbd07ce54c172fc1f5a6a254e84a9e38d10bb4175698607f2",
+    "failure.png": "e71bff57ac2361a95d3a4c4da9f450d6c7d513f553db3e7a5830c29dd98000d8"
+  }
+}

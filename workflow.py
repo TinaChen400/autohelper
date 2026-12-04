@@ -642,6 +642,10 @@ class Workflow:
                     try:
                         self.preview_control(name, self.targets[name].button, 'active')
                         dispatched.add(name)
+                        # OCR, pointer travel and dispatch may consume the
+                        # original budget. Observe the result of this one pause
+                        # before declaring failure; never toggle it again.
+                        deadline=max(deadline,time.monotonic()+2)
                     except ControlChanged as exc:
                         self.log('short_pause_recheck', target=name, reason=str(exc))
                         # An aborted pre-press check leaves the remote pointer

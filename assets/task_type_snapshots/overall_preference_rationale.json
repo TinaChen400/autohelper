@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "overall_preference_rationale",
+  "name": "单项整体偏好＋理由题",
+  "short_name": "整体偏好理由题",
+  "updated_on": "2026-12-03",
+  "recognition": {
+    "required_fields": ["Overall Preference", "Rationale"],
+    "required_answers": ["overall"],
+    "no_reference_voice": true,
+    "other_independent_rating_dimensions": false,
+    "minimum_rationale_characters": 50,
+    "rule": "按本题实际说明和完整表单确认；标题和播放器状态不足以判型。"
+  },
+  "profile_ids": ["multiturn_conversation_elo_delivery", "multiturn_conversation_elo_overall"],
+  "gui": {
+    "observed_entry": "原有音频评估 · 自动流程",
+    "supported_entries": ["原有音频评估 · 自动流程", "双人对话 A/B · 自动听评与提交"],
+    "rule": "沿用已有入口，不新增 GUI 模式；题型不等于整个任务模式。当前页面使用对话生产分支。"
+  },
+  "workflow": [
+    "绑定本题 Prompt、Run 和当前页面，保留已有文字。",
+    "通过网页完整听录 A → B；录音和完整起止证据通过后才能分析。",
+    "听完后确认只有单项 Overall Preference 和 Rationale；缺字段或额外维度时重新按实际题型处理。",
+    "按完整录音生成分段听感笔记，比较整体偏好；不以音色身份、音质或纯时长决定本题胜负。",
+    "分析等待期间通过网页 A/B 短听；结果就绪取消后续短听并核验暂停。",
+    "沿用原分支的听感笔记、文字比较和理由；不默认追加完整音频换序或大模型，不确定时保留证据。专项复核只在明确启用的离线诊断执行。",
+    "比较选择和文字先统一回原始 A/B；生成一到两句简单口语英文并核验方向和依据。",
+    "慢速回填，保护已有文字，最终读回；提交必须遵守当次授权。"
+  ],
+  "model_roles": [
+    {"model": "google/gemma-4-E2B-it", "role": "主音频模型：完整音频分段听感笔记", "trigger": "本题型正常分析", "audio_input": true},
+    {"model": "qwen2.5:14b", "role": "本机文字推理、整体比较、简短理由和理由方向/依据核验", "trigger": "根据已保存听感证据生成结果", "audio_input": false},
+    {"model": "google/gemma-4-E4B-it", "role": "离线专项音频复核，不是本题型生产必经步骤", "trigger": "明确启用的离线诊断", "audio_input": true},
+    {"model": "cucl2/AnyAudio-Judge-7B", "role": "断句和短语中断线索；不能代替整体偏好", "trigger": "当前生产流程的专项检查，可按绑定证据复用", "audio_input": true}
+  ],
+  "binding": ["Prompt", "Run", "A/B audio SHA256", "actual form", "model evidence", "source SHA256"],
+  "memory_rule": "复用题型的流程与模型分工；新题重新绑定音频和证据，绝不复用上一题的选择或听感理由。",
+  "history_rule": "同题多次尝试分别保存；按 Prompt＋Run 汇总展示，不删除旧尝试。",
+  "current_example": {
+    "prompt": "18691536",
+    "run": "34307",
+    "archive": "artifacts/conversation_auto/20261203_172556_356185",
+    "choice": "A",
+    "submitted": false,
+    "qualification": "本次验证为提交前流程，经过恢复完成；不等于所有题长期稳定或偏好准确性已获独立认证。"
+  },
+  "code_entry_points": ["conversation_task_profile.py", "conversation_auto.py", "audio_lab/direct_delivery_notes.py", "audio_lab/overall_delivery_review.py", "audio_lab/direct_overall_resolution.py", "conversation_rationale.py"]
+}

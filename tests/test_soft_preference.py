@@ -7,6 +7,91 @@ from audio_lab.soft_preference import candidate,load,apply,resolve,PROTOCOL
 
 
 class SoftPreferenceTests(unittest.TestCase):
+    def test_nov28_pitch_wording_actual_drafts_keep_choice_and_evidence(self):
+        import shutil
+        fixture=Path(__file__).parent/'fixtures/nov28_pitch_wording_stop'
+        for name in ('soft_preference_attempt.json','soft_preference_wording_repair.json','soft_preference_final_wording_repair.json'):
+            with self.subTest(draft=name),tempfile.TemporaryDirectory() as tmp:
+                folder=Path(tmp)
+                for n in ('A.wav','B.wav','identity.json','conversation_review.json','direct_audio_sections.json'):
+                    shutil.copy2(fixture/n,folder/n)
+                read=lambda n:json.loads((fixture/n).read_text(encoding='utf-8'))
+                result=read('conversation_review.json');first=read('soft_preference_attempt.json')['candidate']
+                if name!='soft_preference_attempt.json':first['text']=read(name)['text']
+                original=copy.deepcopy(first)
+                call=Mock(return_value={'message':{'content':json.dumps(first)}})
+                row=resolve(folder,result,call=call)
+                self.assertEqual(row['state'],'ready',row)
+                self.assertEqual(row['choice'],original['choice'])
+                self.assertEqual(row['evidence'],original['evidence'])
+                self.assertEqual(row['text'],original['text'].replace('pitch variation','changes in pitch'))
+                self.assertEqual(call.call_count,1)
+                self.assertIsNotNone(load(folder,apply(result,row),row))
+
+    def test_pitch_wording_preserves_negation_quantity_and_observation(self):
+        from rationale_voice import plain_words
+        for old,new in [('no pitch variation','no change in pitch'),
+                        ('little pitch variation','little change in pitch'),
+                        ('not much pitch variation','not much change in pitch'),
+                        ('without pitch variation','without changes in pitch')]:
+            self.assertEqual(plain_words(old),new)
+
+    def test_nov28_original_draft_passes_equivalent_phrase_repair_without_new_claims(self):
+        import shutil
+        fixture=Path(__file__).parent/'fixtures/nov28_fixed_reason_wording'
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            for name in ('A.wav','B.wav','identity.json','conversation_review.json','direct_audio_sections.json'):
+                shutil.copy2(fixture/name,folder/name)
+            result=json.loads((folder/'conversation_review.json').read_text(encoding='utf-8'))
+            first=json.loads((fixture/'soft_preference_attempt.json').read_text(encoding='utf-8'))['candidate']
+            call=Mock(return_value={'message':{'content':json.dumps(first)}})
+            row=resolve(folder,result,call=call)
+            self.assertEqual(row['state'],'ready',row)
+            self.assertEqual(row['choice'],first['choice'])
+            self.assertEqual(row['evidence'],first['evidence'])
+            expected=first['text'].replace('delivery','speech').replace('confrontational tone','tone of an argument')
+            self.assertEqual(row['text'],expected)
+            self.assertEqual(call.call_count,1)
+            from rationale_voice import plain_words
+            self.assertEqual(plain_words('A does not have a very confrontational tone.'),
+                             'A does not have a very confrontational tone.')
+
+    def test_nov28_real_formal_word_and_overlong_fallback_get_fixed_choice_repair(self):
+        import shutil
+        fixture=Path(__file__).parent/'fixtures/nov28_fixed_reason_wording'
+        for accepted in (True,False):
+            with self.subTest(accepted=accepted),tempfile.TemporaryDirectory() as tmp:
+                folder=Path(tmp)
+                for name in ('A.wav','B.wav','identity.json','conversation_review.json','direct_audio_sections.json'):
+                    shutil.copy2(fixture/name,folder/name)
+                read=lambda name:json.loads((fixture/name).read_text(encoding='utf-8'))
+                result=read('conversation_review.json');first=read('soft_preference_attempt.json')['candidate']
+                second=read('soft_preference_wording_repair.json')
+                # Force both generated drafts to fail even after the safe phrase repair.
+                first['text']+=' This is engaging.'
+                second['text']+=' This is engaging.'
+                final="I lean toward B for its rising pitch in the question; A has an accusatory tone." if accepted else second['text']
+                call=Mock(side_effect=[{'message':{'content':json.dumps(first)}},
+                    {'message':{'content':json.dumps({'text':second['text']})}},
+                    {'message':{'content':json.dumps({'text':final})}}])
+                row=resolve(folder,result,call=call)
+                self.assertEqual(call.call_count,3)
+                audit=json.loads((folder/'soft_preference_final_wording_repair.json').read_text(encoding='utf-8'))
+                self.assertEqual(audit['fixed_choice'],first['choice'])
+                self.assertEqual(audit['evidence'],first['evidence'])
+                self.assertFalse(audit['audio_reanalysis'])
+                self.assertTrue(any(x['characters']>180 for x in audit['rejected_reasons']))
+                if accepted:
+                    self.assertEqual(row['state'],'ready',row)
+                    self.assertEqual(row['choice'],first['choice'])
+                    self.assertEqual(row['evidence'],first['evidence'])
+                    self.assertEqual(row['text'],final)
+                    self.assertIsNotNone(load(folder,apply(result,row),row))
+                else:
+                    self.assertEqual(row['state'],'unresolved')
+                    self.assertEqual(row['failure_kind'],'wording_validation')
+
     def test_nov27_real_draft_only_needs_ascii_apostrophe_not_new_listening_claims(self):
         import shutil
         source=Path(__file__).resolve().parents[1]/'artifacts/conversation_auto/20261127_222916_214479'

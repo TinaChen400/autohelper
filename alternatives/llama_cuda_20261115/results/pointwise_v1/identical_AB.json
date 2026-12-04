@@ -1,0 +1,92 @@
+{
+  "text": "{\"A\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"B\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\"}",
+  "choice": "Both Good",
+  "finish_reason": "stop",
+  "valid_answer": true,
+  "readings": {
+    "A": {
+      "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+      "seconds": 0.4059999999990396,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 299,
+        "total_tokens": 329,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 299,
+        "prompt_ms": 77.882,
+        "prompt_per_token_ms": 0.2604749163879599,
+        "prompt_per_second": 3839.1412649906265,
+        "predicted_n": 30,
+        "predicted_ms": 307.778,
+        "predicted_per_token_ms": 10.613034482758621,
+        "predicted_per_second": 94.22375868320673
+      },
+      "score": 75,
+      "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          5.87
+        ]
+      ]
+    },
+    "B": {
+      "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+      "seconds": 0.4220000000022992,
+      "finish_reason": "stop",
+      "reasoning_characters": 0,
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 299,
+        "total_tokens": 329,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 299,
+        "prompt_ms": 76.402,
+        "prompt_per_token_ms": 0.2555250836120401,
+        "prompt_per_second": 3913.51011753619,
+        "predicted_n": 30,
+        "predicted_ms": 308.137,
+        "predicted_per_token_ms": 10.625413793103448,
+        "predicted_per_second": 94.11398176785002
+      },
+      "score": 75,
+      "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+      "valid_answer": true,
+      "coverage": [
+        [
+          0.0,
+          5.87
+        ]
+      ]
+    }
+  },
+  "seconds": 0.8280000000013388,
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        5.87
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        5.87
+      ]
+    ]
+  },
+  "original_recording_choice": "Both Good"
+}

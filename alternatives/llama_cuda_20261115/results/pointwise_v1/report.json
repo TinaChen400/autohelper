@@ -1,0 +1,1483 @@
+{
+  "backend": "llama.cpp CUDA signed b12375",
+  "qualified_for_live_submit": false,
+  "human_preference_accuracy_measured": false,
+  "operator_labels_loaded": false,
+  "live_page_connected": false,
+  "cases": [
+    {
+      "id": "identical",
+      "audio_sha256": {
+        "A": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"B\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.4059999999990396,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 77.882,
+                "prompt_per_token_ms": 0.2604749163879599,
+                "prompt_per_second": 3839.1412649906265,
+                "predicted_n": 30,
+                "predicted_ms": 307.778,
+                "predicted_per_token_ms": 10.613034482758621,
+                "predicted_per_second": 94.22375868320673
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.4220000000022992,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 76.402,
+                "prompt_per_token_ms": 0.2555250836120401,
+                "prompt_per_second": 3913.51011753619,
+                "predicted_n": 30,
+                "predicted_ms": 308.137,
+                "predicted_per_token_ms": 10.625413793103448,
+                "predicted_per_second": 94.11398176785002
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            }
+          },
+          "seconds": 0.8280000000013388,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "{\"A\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"B\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.4679999999971187,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 168.216,
+                "prompt_per_token_ms": 0.5625953177257526,
+                "prompt_per_second": 1777.4765777333903,
+                "predicted_n": 30,
+                "predicted_ms": 298.241,
+                "predicted_per_token_ms": 10.284172413793103,
+                "predicted_per_second": 97.23679842811687
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.39100000000325963,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 68.91,
+                "prompt_per_token_ms": 0.23046822742474915,
+                "prompt_per_second": 4338.992889275867,
+                "predicted_n": 30,
+                "predicted_ms": 310.136,
+                "predicted_per_token_ms": 10.694344827586209,
+                "predicted_per_second": 93.50736451105321
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            }
+          },
+          "seconds": 0.8590000000003783,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "tie",
+      "control_passed": true
+    },
+    {
+      "id": "midphrase",
+      "audio_sha256": {
+        "A": "be7168faaea3815bbff98a1c3ef8639527b684139ad9a26719633e44d8e158e1",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"what about mosaic\", \"B\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"what about mosaic\", \"score\": 75}",
+              "seconds": 0.4059999999990396,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 21,
+                "prompt_tokens": 321,
+                "total_tokens": 342,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 321,
+                "prompt_ms": 141.866,
+                "prompt_per_token_ms": 0.4419501557632399,
+                "prompt_per_second": 2262.6986029069685,
+                "predicted_n": 21,
+                "predicted_ms": 261.298,
+                "predicted_per_token_ms": 13.0649,
+                "predicted_per_second": 76.54096089522308
+              },
+              "score": 75,
+              "evidence": "what about mosaic",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  6.77
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.6090000000003783,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 305.468,
+                "prompt_per_token_ms": 1.0216321070234113,
+                "prompt_per_second": 978.8259326672515,
+                "predicted_n": 30,
+                "predicted_ms": 296.333,
+                "predicted_per_token_ms": 10.218379310344828,
+                "predicted_per_second": 97.86287723608237
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            }
+          },
+          "seconds": 1.014999999999418,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                6.77
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "{\"A\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"B\": \"what about mosaic\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"what about mosaic the modernisation of special airworthiness certification rulemaking\", \"score\": 75}",
+              "seconds": 0.5780000000013388,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 299,
+                "total_tokens": 329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 299,
+                "prompt_ms": 242.168,
+                "prompt_per_token_ms": 0.8099264214046823,
+                "prompt_per_second": 1234.6800568200588,
+                "predicted_n": 30,
+                "predicted_ms": 307.792,
+                "predicted_per_token_ms": 10.61351724137931,
+                "predicted_per_second": 94.2194728907834
+              },
+              "score": 75,
+              "evidence": "what about mosaic the modernisation of special airworthiness certification rulemaking",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  5.87
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"what about mosaic\", \"score\": 75}",
+              "seconds": 0.35899999999674037,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 21,
+                "prompt_tokens": 321,
+                "total_tokens": 342,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 321,
+                "prompt_ms": 91.607,
+                "prompt_per_token_ms": 0.28538006230529595,
+                "prompt_per_second": 3504.099031733383,
+                "predicted_n": 21,
+                "predicted_ms": 225.617,
+                "predicted_per_token_ms": 11.28085,
+                "predicted_per_second": 88.64580239964187
+              },
+              "score": 75,
+              "evidence": "what about mosaic",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  6.77
+                ]
+              ]
+            }
+          },
+          "seconds": 0.9369999999980791,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                6.77
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "B",
+      "control_passed": false
+    },
+    {
+      "id": "control_01",
+      "audio_sha256": {
+        "A": "164c9e7d098e2db165ec157aa3a71c13a153651da28830105bbe81ecd32a5824",
+        "B": "3d51ee22ba0c53668f6acf59a6d62ea9fa48f261f7dc9cde455a8b20d07a8bf2"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"What time does our train leave tomorrow morning?\", \"B\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"What time does our train leave tomorrow morning?\", \"score\": 85}",
+              "seconds": 0.4219999999986612,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 26,
+                "prompt_tokens": 602,
+                "total_tokens": 628,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 602,
+                "prompt_ms": 127.047,
+                "prompt_per_token_ms": 0.21104152823920266,
+                "prompt_per_second": 4738.403897770117,
+                "predicted_n": 26,
+                "predicted_ms": 273.953,
+                "predicted_per_token_ms": 10.95812,
+                "predicted_per_second": 91.25652940467891
+              },
+              "score": 85,
+              "evidence": "What time does our train leave tomorrow morning?",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  17.950625
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"score\": 85}",
+              "seconds": 0.6709999999984575,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 41,
+                "prompt_tokens": 1082,
+                "total_tokens": 1123,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1082,
+                "prompt_ms": 186.2,
+                "prompt_per_token_ms": 0.17208872458410351,
+                "prompt_per_second": 5810.955961331902,
+                "predicted_n": 41,
+                "predicted_ms": 414.982,
+                "predicted_per_token_ms": 10.374550000000001,
+                "predicted_per_second": 96.38972292774143
+              },
+              "score": 85,
+              "evidence": "What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  36.350625
+                ]
+              ]
+            }
+          },
+          "seconds": 1.0929999999971187,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                17.950625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "{\"A\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"B\": \"What time does our train leave tomorrow morning?\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.\", \"score\": 85}",
+              "seconds": 0.6719999999986612,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 41,
+                "prompt_tokens": 1082,
+                "total_tokens": 1123,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1082,
+                "prompt_ms": 190.751,
+                "prompt_per_token_ms": 0.17629482439926064,
+                "prompt_per_second": 5672.31626570765,
+                "predicted_n": 41,
+                "predicted_ms": 415.308,
+                "predicted_per_token_ms": 10.3827,
+                "predicted_per_second": 96.31406088974929
+              },
+              "score": 85,
+              "evidence": "What time does our train leave tomorrow morning? Yes, that gives us enough time to get coffee and find the platform.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  36.350625
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"What time does our train leave tomorrow morning?\", \"score\": 85}",
+              "seconds": 0.5940000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 26,
+                "prompt_tokens": 602,
+                "total_tokens": 628,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 602,
+                "prompt_ms": 257.279,
+                "prompt_per_token_ms": 0.4273737541528239,
+                "prompt_per_second": 2339.872278732427,
+                "predicted_n": 26,
+                "predicted_ms": 297.928,
+                "predicted_per_token_ms": 11.91712,
+                "predicted_per_second": 83.91289170537848
+              },
+              "score": 85,
+              "evidence": "What time does our train leave tomorrow morning?",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  17.950625
+                ]
+              ]
+            }
+          },
+          "seconds": 1.2659999999996217,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                17.950625
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_02",
+      "audio_sha256": {
+        "A": "c6390e8d42332fba2ec5151d151c02a895ee35ca329d8707f07d609f1a7eb815",
+        "B": "ae726441cdbcab03afa136cdd9e02f7a5cbd01e2f2c39d25aeee694fc439facb"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"Try adding just a little salt and some fresh pepper.\", \"B\": \"Try adding just a little salt and some fresh pepper\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"Try adding just a little salt and some fresh pepper.\", \"score\": 85}",
+              "seconds": 0.4529999999977008,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 647,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 647,
+                "prompt_ms": 124.856,
+                "prompt_per_token_ms": 0.19297681607418857,
+                "prompt_per_second": 5181.969629012623,
+                "predicted_n": 28,
+                "predicted_ms": 295.566,
+                "predicted_per_token_ms": 10.946888888888887,
+                "predicted_per_second": 91.35015529526402
+              },
+              "score": 85,
+              "evidence": "Try adding just a little salt and some fresh pepper.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  19.7349375
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"Try adding just a little salt and some fresh pepper\", \"score\": 85}",
+              "seconds": 0.8440000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 1167,
+                "total_tokens": 1195,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1167,
+                "prompt_ms": 459.572,
+                "prompt_per_token_ms": 0.3938063410454156,
+                "prompt_per_second": 2539.3191926401087,
+                "predicted_n": 28,
+                "predicted_ms": 289.944,
+                "predicted_per_token_ms": 10.738666666666667,
+                "predicted_per_second": 93.1214303451701
+              },
+              "score": 85,
+              "evidence": "Try adding just a little salt and some fresh pepper",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  39.7349375
+                ]
+              ]
+            }
+          },
+          "seconds": 1.2969999999986612,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "{\"A\": \"Try adding just a little salt and some fresh pepper\", \"B\": \"Try adding just a little salt and some fresh pepper.\"}",
+          "choice": "Both Good",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"Try adding just a little salt and some fresh pepper\", \"score\": 85}",
+              "seconds": 0.7809999999990396,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 1167,
+                "total_tokens": 1195,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1167,
+                "prompt_ms": 440.143,
+                "prompt_per_token_ms": 0.3771576692373607,
+                "prompt_per_second": 2651.4110186916528,
+                "predicted_n": 28,
+                "predicted_ms": 286.217,
+                "predicted_per_token_ms": 10.60062962962963,
+                "predicted_per_second": 94.33401929305388
+              },
+              "score": 85,
+              "evidence": "Try adding just a little salt and some fresh pepper",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  39.7349375
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"Try adding just a little salt and some fresh pepper.\", \"score\": 85}",
+              "seconds": 0.46899999999732245,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 647,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 647,
+                "prompt_ms": 121.672,
+                "prompt_per_token_ms": 0.18805564142194744,
+                "prompt_per_second": 5317.57511999474,
+                "predicted_n": 28,
+                "predicted_ms": 314.904,
+                "predicted_per_token_ms": 11.66311111111111,
+                "predicted_per_second": 85.74041612681961
+              },
+              "score": 85,
+              "evidence": "Try adding just a little salt and some fresh pepper.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  19.7349375
+                ]
+              ]
+            }
+          },
+          "seconds": 1.249999999996362,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_03",
+      "audio_sha256": {
+        "A": "6488aefa9f345cc346677abd6dc916d2563dd33626ef3ca13e765b47af511bc6",
+        "B": "7d43c19d499dfaa0999f4ec6f0ea460bbda633d5a55dea941c1abe31366db2b0"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\", \"B\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\"}",
+          "choice": "A",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\", \"score\": 85}",
+              "seconds": 0.5940000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 36,
+                "prompt_tokens": 644,
+                "total_tokens": 680,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 644,
+                "prompt_ms": 132.756,
+                "prompt_per_token_ms": 0.20614285714285716,
+                "prompt_per_second": 4851.004851004851,
+                "predicted_n": 36,
+                "predicted_ms": 428.135,
+                "predicted_per_token_ms": 12.23242857142857,
+                "predicted_per_second": 81.74991533044484
+              },
+              "score": 85,
+              "evidence": "\"I left my notebook at home and our lesson is about to start.\" 85",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  19.6175625
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\", \"score\": 75}",
+              "seconds": 0.7970000000022992,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 36,
+                "prompt_tokens": 1164,
+                "total_tokens": 1200,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1164,
+                "prompt_ms": 328.191,
+                "prompt_per_token_ms": 0.281951030927835,
+                "prompt_per_second": 3546.715175004799,
+                "predicted_n": 36,
+                "predicted_ms": 393.779,
+                "predicted_per_token_ms": 11.25082857142857,
+                "predicted_per_second": 88.88234263381236
+              },
+              "score": 75,
+              "evidence": "\"I left my notes at home and our lesson is about to start.\" 75",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  39.6175625
+                ]
+              ]
+            }
+          },
+          "seconds": 1.3910000000032596,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\"A\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\", \"B\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\"}",
+          "choice": "B",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"\\\"I left my notes at home and our lesson is about to start.\\\" 75\", \"score\": 75}",
+              "seconds": 0.6409999999996217,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 36,
+                "prompt_tokens": 1164,
+                "total_tokens": 1200,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1164,
+                "prompt_ms": 215.011,
+                "prompt_per_token_ms": 0.18471735395189004,
+                "prompt_per_second": 5413.676509573928,
+                "predicted_n": 36,
+                "predicted_ms": 361.679,
+                "predicted_per_token_ms": 10.333685714285714,
+                "predicted_per_second": 96.77089352713318
+              },
+              "score": 75,
+              "evidence": "\"I left my notes at home and our lesson is about to start.\" 75",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  39.6175625
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"\\\"I left my notebook at home and our lesson is about to start.\\\" 85\", \"score\": 85}",
+              "seconds": 0.5469999999986612,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 36,
+                "prompt_tokens": 644,
+                "total_tokens": 680,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 644,
+                "prompt_ms": 101.241,
+                "prompt_per_token_ms": 0.15720652173913044,
+                "prompt_per_second": 6361.059254649796,
+                "predicted_n": 36,
+                "predicted_ms": 417.356,
+                "predicted_per_token_ms": 11.924457142857143,
+                "predicted_per_second": 83.86125993156921
+              },
+              "score": 85,
+              "evidence": "\"I left my notebook at home and our lesson is about to start.\" 85",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  19.6175625
+                ]
+              ]
+            }
+          },
+          "seconds": 1.1879999999982829,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "control_04",
+      "audio_sha256": {
+        "A": "a13828f6f0736d51368af479fa255c06579f54123d34b0333985396c7e5eb55a",
+        "B": "a083d8497c5110dea032ac9ff564976af681701354a23a9296db223369b12c91"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"Check it before you give the plant any more water.\", \"B\": \"\\\"The plant beside my window has started drooping.\\\" 75\"}",
+          "choice": "A",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"Check it before you give the plant any more water.\", \"score\": 85}",
+              "seconds": 0.43800000000192085,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 714,
+                "total_tokens": 742,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 714,
+                "prompt_ms": 114.802,
+                "prompt_per_token_ms": 0.16078711484593838,
+                "prompt_per_second": 6219.403843138621,
+                "predicted_n": 28,
+                "predicted_ms": 282.309,
+                "predicted_per_token_ms": 10.45588888888889,
+                "predicted_per_second": 95.63988395694079
+              },
+              "score": 85,
+              "evidence": "Check it before you give the plant any more water.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  22.42075
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"score\": 70}",
+              "seconds": 0.5940000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 31,
+                "prompt_tokens": 1314,
+                "total_tokens": 1345,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1314,
+                "prompt_ms": 204.169,
+                "prompt_per_token_ms": 0.15537975646879756,
+                "prompt_per_second": 6435.844814834769,
+                "predicted_n": 31,
+                "predicted_ms": 315.37,
+                "predicted_per_token_ms": 10.512333333333334,
+                "predicted_per_second": 95.12635951422139
+              },
+              "score": 70,
+              "evidence": "\"The plant beside my window has started drooping.\" 75",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  45.62075
+                ]
+              ]
+            }
+          },
+          "seconds": 1.0320000000028813,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                22.42075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\"A\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"B\": \"Check it before you give the plant any more water.\"}",
+          "choice": "B",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"\\\"The plant beside my window has started drooping.\\\" 75\", \"score\": 70}",
+              "seconds": 0.5939999999973224,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 31,
+                "prompt_tokens": 1314,
+                "total_tokens": 1345,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 1314,
+                "prompt_ms": 203.406,
+                "prompt_per_token_ms": 0.15479908675799087,
+                "prompt_per_second": 6459.986431078729,
+                "predicted_n": 31,
+                "predicted_ms": 317.111,
+                "predicted_per_token_ms": 10.570366666666667,
+                "predicted_per_second": 94.60409761881488
+              },
+              "score": 70,
+              "evidence": "\"The plant beside my window has started drooping.\" 75",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  27.0
+                ],
+                [
+                  27.0,
+                  45.62075
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"Check it before you give the plant any more water.\", \"score\": 85}",
+              "seconds": 0.7660000000032596,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 714,
+                "total_tokens": 742,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 714,
+                "prompt_ms": 409.161,
+                "prompt_per_token_ms": 0.5730546218487395,
+                "prompt_per_second": 1745.0343507812327,
+                "predicted_n": 28,
+                "predicted_ms": 287.637,
+                "predicted_per_token_ms": 10.653222222222222,
+                "predicted_per_second": 93.86831318641204
+              },
+              "score": 85,
+              "evidence": "Check it before you give the plant any more water.",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  22.42075
+                ]
+              ]
+            }
+          },
+          "seconds": 1.360000000000582,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                22.42075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "saved_dialogue",
+      "audio_sha256": {
+        "A": "cc5aefd67dc163b87b87fc329d6768fe339ea544f1e81e619a07933f1a44c280",
+        "B": "922a0a014eaa948e6b15ac0cbc310a82c83ba62486a6b4a32d98cba8c62220b4"
+      },
+      "orders": {
+        "AB": {
+          "text": "{\"A\": \"Wait, the cluster dashboard just blinked red\", \"B\": \"Wait, the cluster dashboard just blink? 35\"}",
+          "choice": "A",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"Wait, the cluster dashboard just blinked red\", \"score\": 85}",
+              "seconds": 1.1409999999996217,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 26,
+                "prompt_tokens": 897,
+                "total_tokens": 923,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 897,
+                "prompt_ms": 569.879,
+                "prompt_per_token_ms": 0.6353166109253066,
+                "prompt_per_second": 1574.0183442450063,
+                "predicted_n": 26,
+                "predicted_ms": 261.076,
+                "predicted_per_token_ms": 10.443040000000002,
+                "predicted_per_second": 95.75755718641315
+              },
+              "score": 85,
+              "evidence": "Wait, the cluster dashboard just blinked red",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  14.45
+                ],
+                [
+                  14.45,
+                  28.9
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"Wait, the cluster dashboard just blink? 35\", \"score\": 75}",
+              "seconds": 1.2190000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 861,
+                "total_tokens": 890,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 861,
+                "prompt_ms": 579.921,
+                "prompt_per_token_ms": 0.6735435540069687,
+                "prompt_per_second": 1484.6849829545747,
+                "predicted_n": 29,
+                "predicted_ms": 301.551,
+                "predicted_per_token_ms": 10.769678571428571,
+                "predicted_per_second": 92.85328186608567
+              },
+              "score": 75,
+              "evidence": "Wait, the cluster dashboard just blink? 35",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  13.75
+                ],
+                [
+                  13.75,
+                  27.5
+                ]
+              ]
+            }
+          },
+          "seconds": 2.360000000000582,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "{\"A\": \"Wait, the cluster dashboard just blink? 35\", \"B\": \"Wait, the cluster dashboard just blinked red\"}",
+          "choice": "B",
+          "finish_reason": "stop",
+          "valid_answer": true,
+          "readings": {
+            "A": {
+              "text": "{\"evidence\": \"Wait, the cluster dashboard just blink? 35\", \"score\": 75}",
+              "seconds": 0.8440000000009604,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 861,
+                "total_tokens": 890,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 861,
+                "prompt_ms": 188.26,
+                "prompt_per_token_ms": 0.2186527293844367,
+                "prompt_per_second": 4573.462233081908,
+                "predicted_n": 29,
+                "predicted_ms": 304.857,
+                "predicted_per_token_ms": 10.88775,
+                "predicted_per_second": 91.84634107138756
+              },
+              "score": 75,
+              "evidence": "Wait, the cluster dashboard just blink? 35",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  13.75
+                ],
+                [
+                  13.75,
+                  27.5
+                ]
+              ]
+            },
+            "B": {
+              "text": "{\"evidence\": \"Wait, the cluster dashboard just blinked red\", \"score\": 85}",
+              "seconds": 0.875,
+              "finish_reason": "stop",
+              "reasoning_characters": 0,
+              "usage": {
+                "completion_tokens": 26,
+                "prompt_tokens": 897,
+                "total_tokens": 923,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                }
+              },
+              "timings": {
+                "cache_n": 0,
+                "prompt_n": 897,
+                "prompt_ms": 377.655,
+                "prompt_per_token_ms": 0.42102006688963206,
+                "prompt_per_second": 2375.1836994081905,
+                "predicted_n": 26,
+                "predicted_ms": 271.556,
+                "predicted_per_token_ms": 10.86224,
+                "predicted_per_second": 92.06204245164902
+              },
+              "score": 85,
+              "evidence": "Wait, the cluster dashboard just blinked red",
+              "valid_answer": true,
+              "coverage": [
+                [
+                  0.0,
+                  14.45
+                ],
+                [
+                  14.45,
+                  28.9
+                ]
+              ]
+            }
+          },
+          "seconds": 1.7190000000009604,
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": null,
+      "control_passed": null
+    }
+  ],
+  "judging_method": "unlabelled_individual_audio_scores",
+  "pointwise_margin_predeclared": 5,
+  "single_audio_grounding_passed": true,
+  "all_order_checks_passed": true,
+  "all_synthetic_controls_passed": false,
+  "total_inference_seconds": 17.594999999997526
+}

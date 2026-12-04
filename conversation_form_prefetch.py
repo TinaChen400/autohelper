@@ -27,6 +27,39 @@ def ensure_analysis_observation(flow):
     return target
 
 
+def restore_cached_instructions(flow,source,screen):
+    """Restore the short-listen gate from a verified same-question form only."""
+    source=Path(source)
+    folder=getattr(flow,'folder',None)
+    if folder is None:return False
+    target=Path(folder)/'question_instructions.json'
+    if target.exists():return False  # Never replace conflicting or newer evidence.
+    try:
+        identity=json.loads((source/'identity.json').read_text(encoding='utf-8'))
+        if not identity or dict(identity)!=dict(flow.identity):return False
+        rows=screen['rows']
+        if (len(rows)!=1 or rows[0]['key']!='overall'
+                or screen.get('overall_only') is not True
+                or screen.get('preference_scope') not in ('spoken_delivery','conversation_overall')
+                or screen.get('rationale_required') is not True
+                or screen.get('missing_or_conflicting') or screen.get('unrecognized_rows')
+                or len(screen['submit_boxes'])!=1
+                or not {'Response A','Response B'}.issubset(rows[0]['options'])):return False
+        from audio_lab.durable_io import write_json
+        write_json(target,{'identity':identity,'schema_guard_complete':True,
+            'required_keys':['overall'],'rating_items':[{'key':'overall',
+                'label':rows[0].get('name','Overall Preference'),
+                'description':rows[0].get('description',''),'options':list(rows[0]['options'])}],
+            'rationale_required':True,'single_narrator':screen.get('single_narrator',False),
+            'preference_scope':screen['preference_scope'],
+            'rationale_minimum_characters':screen.get('rationale_minimum_characters'),
+            'observation_source':'verified_same_question_restored_form','source_folder':str(source),
+            'lines':[{'text':rows[0].get('name','Overall Preference'),
+                      'source':'verified_form_schema'}]})
+        return True
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return False
+
+
 def restore_template(flow,source):
     """Caller has verified same-question recordings and review hashes."""
     source=Path(source)
@@ -46,13 +79,17 @@ def restore_template(flow,source):
             screen.setdefault('guard_boxes',[])
             screen.setdefault('single_narrator',False)
             flow.prefetched_form=flow.prefetch_template=(image,screen)
+            restore_cached_instructions(flow,source,screen)
             return True
         except (OSError,ValueError,KeyError,TypeError):continue
     return False
 
 
 def prepare(flow,keys):
-    if isinstance(getattr(flow,'prefetched_form',None),tuple):return
+    if isinstance(getattr(flow,'prefetched_form',None),tuple):
+        folder=getattr(flow,'folder',None)
+        if folder is not None:restore_cached_instructions(flow,folder,flow.prefetched_form[1])
+        return
     attempts=getattr(flow,'form_prefetch_attempts',0)
     if attempts>=3:return
     flow.form_prefetch_attempts=attempts+1
@@ -78,8 +115,8 @@ def _prepare(flow,keys):
     else:
         image,lines,_=flow.top()
         if not marker_matches(flow.identity,question_marker(lines)) and not flow.same_identity_pixels(image):return
-    flow.scroll_page(image,down=True,notches=18)
-    flow.mouse.wait(.2)
+    # The unlocked form may already be visible below both players. Read that
+    # frame first; navigate only after an actual incomplete-form observation.
     for attempt in range(3):
         image=flow.grab(flow.hwnd)[0]
         motion=getattr(flow,'activity_glide',None)
@@ -115,7 +152,8 @@ def _prepare(flow,keys):
                     'single_narrator':screen.get('single_narrator',False),
                     'preference_scope':screen.get('preference_scope','conversation_overall'),
                     'rationale_minimum_characters':screen.get('rationale_minimum_characters'),
-                    'lines':initial.get('lines',[])+[{'text':text,'score':float(score)} for _,text,score in native]})
+                    'lines':initial.get('lines',[])+[{'text':text,'score':float(score)} for _,text,score in native]
+                        +screen.get('complete_overall_card_instructions',[])})
                 if callable(getattr(flow,'send',None)):
                     flow.send('conversation_result',{'judgments':{},'required_keys':[r['key'] for r in screen['rows']],
                                                      'phase':'analyzing'})

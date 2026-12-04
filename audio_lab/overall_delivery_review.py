@@ -6,7 +6,7 @@ audio, and its output never becomes an online-agent or human review.
 import hashlib,json,re,time
 from pathlib import Path
 from audio_lab.durable_io import write_json
-from audio_lab.local_reasoner import request
+from audio_lab.local_reasoner import request,retain_model_for_task
 from rationale_voice import VOICE_PROMPT,plain_words
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,7 +19,7 @@ DELIVERY_FACT=re.compile(r'\b(?:pitch|phrase\w*|emphasis|tone|delivery|rhythm|fl
 
 
 def fingerprint():
-    files=[Path(__file__),ROOT/'audio_lab/five_field_review.py',ROOT/'audio_lab/direct_delivery_notes.py',ROOT/'audio_lab/gemma_audio_probe.py',
+    files=[Path(__file__),ROOT/'audio_lab/local_reasoner.py',ROOT/'audio_lab/five_field_review.py',ROOT/'audio_lab/direct_delivery_notes.py',ROOT/'audio_lab/gemma_audio_probe.py',
            ROOT/'audio_lab/anyaudio_delivery_probe.py',ROOT/'audio_lab/paired_preference_check.py',ROOT/'audio_lab/delivery_rubric.py',ROOT/'conversation_task_profile.py',ROOT/'conversation_schema.py']
     files.extend(ROOT/p for p in ('audio_lab/models/gemma4-e2b-audio/source.json',
                                  'audio_lab/models/anyaudio-judge-7b/source.json'))
@@ -43,6 +43,12 @@ def review_qualification(digest,phrase):
     return row
 
 
+class EmptyAudioNotes(ValueError):
+    def __init__(self,windows):
+        self.windows=windows
+        super().__init__('Empty audio observations require fresh analysis: '+', '.join(f"{n} {start:.1f}-{end:.1f}s" for n,index,start,end in windows))
+
+
 def current_sources(folder,result):
     folder=Path(folder)
     identity=json.loads((folder/'identity.json').read_text(encoding='utf-8'))
@@ -56,17 +62,20 @@ def current_sources(folder,result):
     required=set(result.get('task_profile',{}).get('required_answers',[]))
     if required and required<={'human_a','human_b'}:
         return identity,hashes,notes,hashlib.sha256((folder/'direct_audio_sections.json').read_bytes()).hexdigest()
+    empty=[]
     for n in 'AB':
         rows=notes.get(n,[]);coverage=result.get('section_coverage',{}).get(n,[])
         if not rows or len(rows)!=len(coverage):raise ValueError(n+' 缺少完整分段听评')
         end=0.
-        for r,c in zip(rows,coverage):
-            if (abs(r['start']-end)>1e-4 or r['end']<=r['start'] or not r.get('text','').strip()
+        for index,(r,c) in enumerate(zip(rows,coverage)):
+            if (abs(r['start']-end)>1e-4 or r['end']<=r['start']
                     or r['start']!=c['start'] or r['end']!=c['end']):raise ValueError(n+' 听评分段不连续')
+            if not isinstance(r.get('text'),str) or not r['text'].strip():empty.append((n,index,r['start'],r['end']))
             end=r['end']
         import wave
         with wave.open(str(folder/(n+'.wav'))) as wav:seconds=wav.getnframes()/wav.getframerate()
         if abs(end-seconds)>.03:raise ValueError(n+' 听评未覆盖完整录音')
+    if empty:raise EmptyAudioNotes(empty)
     return identity,hashes,notes,hashlib.sha256((folder/'direct_audio_sections.json').read_bytes()).hexdigest()
 
 
@@ -314,6 +323,7 @@ def audit_delivery_facts(packet,call):
     return row
 
 
+@retain_model_for_task()
 def evaluate(folder,result,*,output=None,call=None,criterion='overall',keep_model_loaded=False):
     """Keep the reasoner resident until BOTH comparison and rationale finish."""
     try:
@@ -550,10 +560,6 @@ def load_review(folder,result):
         if row.get('protocol')==soft_protocol:return load_soft(folder,result,row)
         from audio_lab.direct_overall_resolution import PROTOCOL as direct_protocol,load as load_direct
         if row.get('protocol')==direct_protocol:return load_direct(folder,result,row)
-        from audio_lab.paired_preference_check import applicable
-        if (applicable(result.get('task_profile',{})) and result.get('inference_device')=='cuda'
-                and row.get('choice') in ('Both Good','Both Bad')):
-            return None  # A compact overall tie still needs the stronger contrast pass.
         identity,hashes,notes,notes_sha=current_sources(folder,result)
         if (row.get('protocol')!=PROTOCOL or row.get('state')!='ready' or row.get('choice') not in OPTIONS[:-1]
             or row.get('implementation_sha256')!=fingerprint() or row.get('question_identity')!=identity
@@ -607,7 +613,10 @@ def finalize(folder,result):
     from audio_lab.paired_preference_check import applicable
     profile=result.get('task_profile',{})
     preference_tie=record.get('choice') in ('Both Good','Both Bad')
-    if (record.get('state')!='ready' or preference_tie) and applicable(profile) and result.get('inference_device')=='cuda':
+    # evaluate() already requires consistent comparisons, current complete
+    # audio evidence, the tie audio check and a bound rationale for ready ties.
+    # Do not invalidate that completed result by forcing another full model.
+    if record.get('state')!='ready' and applicable(profile) and result.get('inference_device')=='cuda':
         from audio_lab.direct_overall_resolution import resolve
         initial={'choice':record.get('choice'),'text':record.get('text'),'state':record.get('state')}
         fallback=resolve(folder,result)
@@ -656,6 +665,9 @@ def needs_completion(folder,result):
 def complete_cached(folder,device='cuda'):
     """Same worker path, immutable cached audio; no replay or form operations."""
     folder=Path(folder);result=json.loads((folder/'conversation_review.json').read_text(encoding='utf-8'))
+    if result.get('audio_notes') and result.get('task_profile',{}).get('required_answers')==['overall']:
+        from audio_lab.audio_note_repair import repair_empty_notes
+        result=repair_empty_notes(folder,result,device=device)
     from audio_lab.paired_preference_check import applicable,build
     if device=='cuda' and applicable(result.get('task_profile',{})) and not result.get('task_profile',{}).get('allow_low_confidence_preference') and not (folder/'paired_audio_tie_check.json').exists():
         request('/api/generate',{'model':MODEL,'keep_alive':0,'stream':False},timeout=30)
@@ -703,5 +715,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('folder',type=Path)
     parser.add_argument('--device',choices=['cuda','cpu'],default='cuda');args=parser.parse_args()
     from audio_lab.audio_device_lock import reserve_audio_gpu
-    with reserve_audio_gpu(timeout=180):result=complete_cached(args.folder,args.device)
+    try:
+        with reserve_audio_gpu(timeout=180):result=complete_cached(args.folder,args.device)
+    except Exception as exc:
+        write_json(args.folder/'pipeline_failure.json',{'error':str(exc),'phase':'cached_overall_completion',
+                   'recordings_retained':True})
+        raise
     print(json.dumps(result,ensure_ascii=True),flush=True)

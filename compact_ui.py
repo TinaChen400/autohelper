@@ -9,8 +9,15 @@ def show_legacy_model_summary(app,data,folder):
     import json
     from pathlib import Path
     model=data.get('model') or {}
+    reference=data.get('reference_delivery')
+    if reference:
+        label={'naturalness_five_level':'自然度五档','scene_fit_five_level':'场景语气适配'}.get(reference.get('variant'),'参考表达还原')
+        if hasattr(app,'top_result'):app.top_result.set(label+'：'+reference.get('choice','需复核'))
+        if hasattr(app,'rationale_preview'):
+            app.rationale_preview.set('本题 rationale（'+label+'）：'+reference.get('rationale',''))
+        return
     overall=(data.get('form_judgments') or model.get('judgments',{})).get('overall',{})
-    choice=overall.get('judgment','需复核')
+    choice=data.get('prepared_rationale',{}).get('winner') or overall.get('judgment','需复核')
     if hasattr(app,'top_result'):app.top_result.set('模型整体偏好：'+choice)
     if not hasattr(app,'rationale_preview'):return
     path=Path(folder)/'legacy_overall_rationale.json'
@@ -19,6 +26,8 @@ def show_legacy_model_summary(app,data,folder):
     if saved.get('text'):
         state='已填写并核验' if saved.get('state')=='verified' else '待核验'
         app.rationale_preview.set('本题 rationale（'+state+'）：'+saved['text'])
+    elif data.get('prepared_rationale',{}).get('text'):
+        app.rationale_preview.set('本题 rationale（已准备）：'+data['prepared_rationale']['text'])
     else:
         app.rationale_preview.set('本题 rationale：模型结果已出，正在填写。')
 
@@ -135,7 +144,10 @@ def build_dashboard(app):
     details.pack(fill='both',expand=True,pady=(8,0))
     detail_header=ttk.Frame(details);detail_header.pack(fill='x',pady=(0,4))
     ttk.Label(detail_header,text='评价详情与工具',style='Title.TLabel').pack(side='left')
-    ttk.Button(detail_header,text='历史',command=app.load_saved_result).pack(side='right')
+    def open_history():
+        from question_history_view import show_history
+        show_history(app)
+    ttk.Button(detail_header,text='历史',command=open_history).pack(side='right')
     ttk.Button(detail_header,text='转写与耗时',command=app.show_transcripts).pack(side='right',padx=(0,4))
     ttk.Button(detail_header,text='恢复保存题目',command=app.resume_remote).pack(side='right',padx=(0,4))
     notebook=ttk.Notebook(details);notebook.pack(fill='both',expand=True)

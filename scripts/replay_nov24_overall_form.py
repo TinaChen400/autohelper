@@ -15,7 +15,7 @@ from legacy_rationale import complete
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'artifacts/nov24_b_timer_validation'
 
-def main(folder=OUT,image_path=None):
+def main(folder=OUT,image_path=None,*,flow_options=None):
     OUT=Path(folder)
     total_started=time.monotonic();stage_started=total_started;timings={};skipped_waits=[]
     def mark(name):
@@ -66,6 +66,7 @@ def main(folder=OUT,image_path=None):
     flow=SimpleNamespace(audio_folder=OUT,detector=detector,comparison_record=record,
         mouse=Mouse(),rng=random.Random(24),snapshot=lambda:image.copy(),
         log=lambda *a,**kw:None,known_readings={},direct_result_fill=True)
+    for key,value in (flow_options or {}).items():setattr(flow,key,value)
     expected=dict(json.loads((OUT/'session.json').read_text(encoding='utf-8'))['question_marker'])
     assert dict(detector.read_question_marker(image))==expected
     marker_points=np.concatenate([np.asarray(q) for q,t,s in detector.last_marker_lines])

@@ -1,0 +1,43 @@
+{
+  "text": "{\n  \"evidence\": \"Recording B has a slightly more natural rhythm and less pronounced stress on certain words.\",\n  \"choice\": \"B\"\n}",
+  "seconds": 0.5149999999994179,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 516,
+    "total_tokens": 555,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 516,
+    "prompt_ms": 158.063,
+    "prompt_per_token_ms": 0.30632364341085266,
+    "prompt_per_second": 3264.521108671859,
+    "predicted_n": 39,
+    "predicted_ms": 333.365,
+    "predicted_per_token_ms": 8.772763157894737,
+    "predicted_per_second": 113.98917102875227
+  },
+  "choice": "B",
+  "valid_answer": true,
+  "evidence": "Recording B has a slightly more natural rhythm and less pronounced stress on certain words.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        6.77
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        5.87
+      ]
+    ]
+  },
+  "original_recording_choice": "B"
+}

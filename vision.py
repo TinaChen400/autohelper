@@ -670,6 +670,21 @@ class Detector:
                     re.sub(r'[^a-z]','',text.lower())=='inputs' and
                     abs(float(np.asarray(q)[:,1].min())-targets['Input'].label[1])<3 for q,text,_ in lines))
                 return targets,[],time.perf_counter()-start
+        # DEC02_DUAL_STARTUP_FAST_PATH
+        from dual_rating_startup import read as dual_rating_startup
+        dual=dual_rating_startup(self,image)
+        if dual is not None:
+            targets,lines=dual
+            self.last_task_lines=lines
+            self.last_structure_path='dual_rating_native_labels'
+            return targets,[],time.perf_counter()-start
+        from reference_delivery import short_player_view
+        quick=short_player_view(self,image)
+        if quick is not None:
+            targets,lines=quick
+            self.last_task_lines=lines
+            self.last_structure_path='five_level_short_labels'
+            return targets,[],time.perf_counter()-start
         self.last_structure_path='full_scan'
         scale = min(1, 1280/image.shape[1], 900/image.shape[0])
         reduced = cv2.resize(image, None, fx=scale, fy=scale) if scale < 1 else image
@@ -963,6 +978,13 @@ def classify_task(targets, lines, shape):
     if a.state=='locked': return None, ['A 尚锁定，不能排除需要先播放 Input']
     side_by_side=(abs(a.label[1]-b.label[1])<=max(a.label[3],b.label[3])*2 and
                   b.label[0]-a.label[0]>shape[1]*.12)
+    from reference_delivery import task_profile,NATURALNESS,SCENE
+    if side_by_side and task_profile(lines) in (NATURALNESS,SCENE):
+        return ('A','B'),['已核验单项五档表单和并排 A/B','本题无参考音频；题型按实际评分标签区分']
+    # DEC02_DUAL_FORM_CLASSIFICATION
+    dual={'naturalness','overallpreference'}<=set(texts)
+    if side_by_side and dual and any('omnittselo' in t or 'ttseloevaluation' in t for t in texts):
+        return ('A','B'),['并排 A/B 播放器','已核验 Naturalness 与 Overall Preference 双项表单','未发现参考音频提示']
     elo=any('omnittselo' in text or 'ttseloevaluation' in text for text in texts)
     inputs=any(text=='inputs' for text in texts)
     transcript=any('hereisthetranscript' in text or 'youshouldadjustthespeaking' in text for text in texts)

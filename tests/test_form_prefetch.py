@@ -6,6 +6,58 @@ from conversation_form_prefetch import prepare,reuse
 
 
 class PrefetchTests(unittest.TestCase):
+    def test_real_cached_form_restores_web_short_listening_without_ocr(self):
+        import json,tempfile,threading
+        from pathlib import Path
+        from conversation_auto import ConversationAuto
+        from conversation_form_prefetch import restore_template
+        source=Path('tests/fixtures/dec02_cached_short_listen')
+        self.assertFalse(json.loads((source/'receipt.json').read_text())['question_instructions_existed'])
+        with tempfile.TemporaryDirectory(dir='artifacts') as tmp:
+            flow=ConversationAuto.__new__(ConversationAuto)
+            flow.folder=Path(tmp);flow.identity=tuple(map(tuple,json.loads((source/'identity.json').read_text())))
+            flow.durations={'A':88.1,'B':85.7};flow.status=Mock();flow.event=threading.Event()
+            flow.detector=Mock();flow.mouse=Mock()
+            self.assertTrue(restore_template(flow,source))
+            self.assertTrue(flow.configure_rationale_short_listening())
+            self.assertEqual([a.player for a in flow.replay_driver.queue],['A','B'])
+            self.assertEqual(json.loads((flow.folder/'listening_plan.json').read_text())['source'],'webpage_players')
+            flow.detector.rating_lines.assert_not_called();flow.mouse.click_box.assert_not_called()
+
+    def test_cached_instructions_fail_closed_and_preserve_existing_evidence(self):
+        import json,tempfile,copy
+        from pathlib import Path
+        from conversation_form_prefetch import restore_cached_instructions
+        source=Path('tests/fixtures/dec02_cached_short_listen')
+        original=json.loads((source/'rating_form_cache.json').read_text())
+        identity=json.loads((source/'identity.json').read_text())
+        with tempfile.TemporaryDirectory(dir='artifacts') as tmp:
+            flow=SimpleNamespace(folder=Path(tmp),identity=identity)
+            variants=[]
+            for key,value in [('rationale_required',False),('overall_only',False),('preference_scope','persona_likeness'),('submit_boxes',[])]:
+                screen=copy.deepcopy(original);screen[key]=value;variants.append(screen)
+            screen=copy.deepcopy(original);screen['rows'][0]['key']='speaker';variants.append(screen)
+            for screen in variants:self.assertFalse(restore_cached_instructions(flow,source,screen))
+            flow.identity=[['prompt','wrong']]
+            self.assertFalse(restore_cached_instructions(flow,source,original))
+            flow.identity=identity
+            path=flow.folder/'question_instructions.json';path.write_text('{"identity": "other"}')
+            self.assertFalse(restore_cached_instructions(flow,source,original))
+            self.assertEqual(path.read_text(),'{"identity": "other"}')
+
+    def test_prepare_cached_tuple_materializes_gate_without_navigation(self):
+        import json,tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(dir='artifacts') as tmp:
+            flow=self.flow();flow.folder=Path(tmp)
+            (flow.folder/'identity.json').write_text(json.dumps(flow.identity))
+            screen=json.loads(Path('tests/fixtures/dec02_cached_short_listen/rating_form_cache.json').read_text())
+            flow.prefetched_form=(flow.top.return_value[0],screen)
+            prepare(flow,('overall',))
+            self.assertTrue((flow.folder/'question_instructions.json').exists())
+            flow.top.assert_not_called();flow.scroll_page.assert_not_called()
+            flow.detector.rating_lines.assert_not_called()
+
     def test_failed_early_identity_read_can_retry_but_is_bounded(self):
         flow=self.flow()
         with patch('conversation_form_prefetch._prepare',return_value=None) as attempt:
@@ -51,7 +103,7 @@ class PrefetchTests(unittest.TestCase):
         flow=self.flow()
         with patch('conversation_form_prefetch.checked_screen',return_value={'rows':[]}) as scan:
             prepare(flow,('speaker',));prepare(flow,('speaker',))
-        scan.assert_called_once();flow.scroll_page.assert_called_once()
+        scan.assert_called_once();flow.scroll_page.assert_not_called()
         flow.mouse.click_box.assert_not_called()
 
     def test_different_question_does_not_cache_a_form(self):
@@ -64,7 +116,7 @@ class PrefetchTests(unittest.TestCase):
         flow.same_identity_pixels.return_value=True
         with patch('conversation_form_prefetch.checked_screen',return_value={'rows':[]}):prepare(flow,('speaker',))
         flow.top.assert_not_called();flow.detector.read_question_marker.assert_not_called()
-        self.assertEqual(flow.scroll_page.call_count,1)
+        flow.scroll_page.assert_not_called()
 
     def test_changed_view_invalidates_cache_instead_of_clicking_old_coordinates(self):
         flow=self.flow();flow.prefetched_form=(flow.top.return_value[0],{'rows':[],'submit_boxes':[]})

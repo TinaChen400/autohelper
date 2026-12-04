@@ -357,7 +357,7 @@ class ConversationAuto:
             player_changed=not np.array_equal(image[t:b,l:r],fresh[t:b,l:r])
             if not (np.array_equal(image,fresh) or self.same_identity_pixels(fresh)) or gate_changed or player_changed:
                 raise GateChangedBeforePress()
-        try:self.mouse.click_box(box,image.shape,before_press=unchanged_before_press)
+        try:self.mouse.click_box(box,image.shape,before_press=unchanged_before_press,quick=True)
         except GateChangedBeforePress:
             # A genuine pixel/layout change is different from OCR text-box
             # jitter. Reobserve once; a vanished gate/running A needs no click.
@@ -476,6 +476,12 @@ class ConversationAuto:
 
     def top(self):
         image,lines,players = self.observe()
+        # A visible, validated gate is already the startup view, even when a
+        # tall instruction panel pushes A below the old 65% height cutoff.
+        if ({'prompt','run'}<=dict(question_marker(lines) or ()).keys()
+                and players.get('A',{}).get('control')=='play a'
+                and players['A']['timer'][0]==0):
+            if start_listening_button(lines,players) is not None:return image,lines,players
         # A complete question header plus the first player already establishes
         # the top view; avoid another wheel operation and full-page OCR.
         if ({'prompt','run'}<=dict(question_marker(lines) or ()).keys() and 'A' in players
@@ -750,10 +756,13 @@ class ConversationAuto:
         right=min(image.shape[1],max(x+w+15,bx+bw+230))
         crop=image[top:bottom,max(0,x-10):right]
         # Small timer glyphs need enlargement; map fresh boxes back to native pixels.
-        lines = self.detector.ui_lines(cv2.resize(crop,None,fx=2,fy=2,
-                                                interpolation=cv2.INTER_CUBIC))
-        offset=np.array([max(0,x-10),top])
-        mapped=[(np.asarray(q)/2+offset,text,score) for q,text,score in lines or []]
+        from player_control_crop import read as read_control_crop
+        mapped=read_control_crop(self.detector,image,anchor) if anchor['name'] in ('A','B') else None
+        if mapped is None:
+            lines = self.detector.ui_lines(cv2.resize(crop,None,fx=2,fy=2,
+                                                    interpolation=cv2.INTER_CUBIC))
+            offset=np.array([max(0,x-10),top])
+            mapped=[(np.asarray(q)/2+offset,text,score) for q,text,score in lines or []]
         player=player_rows(mapped,image).get(anchor['name'])
         if player is None and anchor['name'].startswith('Reference'):
             from conversation_reference import reference_rows
@@ -1366,6 +1375,9 @@ class ConversationAuto:
             else:confirmed=0
         # A failed seek is not a reason to abandon the whole active run.
         # Finish the old playback, then the caller records a clean full replay.
+        from conversation_drag_rewind import rewind
+        dragged=rewind(self,image,player,total)
+        if dragged is not None:return dragged
         self.status(anchor['name']+' 归零点击未响应；自动播放至结束后从头录制，不需重新开一轮。')
         image,player=self.find(anchor['name'])
         return self.finish_old_playback_for_recording(image,player,total)
@@ -1428,6 +1440,13 @@ class ConversationAuto:
         write_json(self.folder/'replay_progress.json',progress)
 
     def verify_replay_identity(self):
+        # Repeated short segments on an unchanged bound page need no full-page
+        # OCR or trip to the header. Input guards still detect manual takeover.
+        if callable(getattr(self,'grab',None)):
+            image=self.grab(self.hwnd)[0]
+            if self.same_identity_pixels(image):
+                self.replay_revision=self.mouse.interference_count
+                return
         for attempt in range(3):
             image,lines,_=self.top()
             observed=question_marker(lines)
@@ -1488,6 +1507,8 @@ class ConversationAuto:
     def analysis_tick(self):
         process=getattr(self,'analysis_process',None)
         if getattr(self,'rationale_short_listening',False) and process is not None and process.poll() is not None:return
+        if (getattr(self,'rationale_short_listening',False) and self.replay_interrupted
+                and not self.resume_analysis_listening()):return
         if getattr(self,'folder',None) is not None:
             now=time.monotonic()
             if now>=getattr(self,'next_cpu_progress_status',0):
@@ -1498,7 +1519,7 @@ class ConversationAuto:
                         count=(' · '+str(progress['completed_sections'])+'/'+str(progress['total_sections'])+' 段已完成'
                                if 'total_sections' in progress else '')
                         device='CPU' if getattr(self,'cpu_audio_review',False) else 'GPU'
-                        self.status(device+' 正在听 '+str(progress['recording'])+'：'+
+                        self.status(device+' 模型正在分析已录音频 '+str(progress['recording'])+'：'+
                             str(round(progress['start'],1))+'–'+str(round(progress['end'],1))+' 秒'+count+'；随后生成本题选择和理由。')
                     elif progress.get('phase')=='overall_delivery_reasoning':
                         self.status('录音分段分析完成，正在比较 A/B 并生成本题 rationale；顺序 '+ '/'.join(progress.get('order',[])))
@@ -1528,8 +1549,7 @@ class ConversationAuto:
                 self.mouse.context_wait_seconds=2.5
                 try:self._analysis_tick()
                 except RuntimeError as exc:
-                    self.replay_interrupted=True
-                    self.status('短复播让出前台，录音分析继续：'+str(exc))
+                    self.suspend_analysis_listening(exc)
                 finally:self.mouse.context_wait_seconds=old_limit
                 return
             from conversation_form_prefetch import prepare
@@ -1584,13 +1604,58 @@ class ConversationAuto:
                 # the tick's initial check. Discard its coordinates and rebind.
                 self.recover_replay_interference()
             except RuntimeError as exc:
-                self.replay_error=str(exc);self.replay_interrupted=True
-                self.status('额外网页短听未核验，完整录音已保留；后台分析继续，结果就绪后仍可回填。'
-                    if getattr(self,'background_listening',False) else
-                    '网页复听未通过核验：'+str(exc)+'；后台模型继续，停止评分与提交。')
-                try:self.replay_driver.stop()
-                except RuntimeError:pass
+                if getattr(self,'rationale_short_listening',False):
+                    self.suspend_analysis_listening(exc)
+                else:
+                    self.replay_error=str(exc);self.replay_interrupted=True
+                    self.status('网页复听未通过核验：'+str(exc)+'；后台模型继续，停止评分与提交。')
+                    try:self.replay_driver.stop()
+                    except RuntimeError:pass
         else:self.model_wait_motion()
+
+    def suspend_analysis_listening(self,exc):
+        self.replay_error=str(exc);self.replay_interrupted=True
+        self.listening_retry_at=time.monotonic()+2
+        from audio_lab.durable_io import write_json
+        if isinstance(getattr(self,'folder',None),Path):
+            write_json(self.folder/'analysis_listening_interruption.json',{
+                'identity':self.identity,'error':str(exc),'type':type(exc).__name__,
+                'resume_after_context_returns':True,'result_ready_cancels_retry':True})
+            image=self.grab(self.hwnd)[0]
+            cv2.imwrite(str(self.folder/'analysis_listening_interruption.png'),image)
+        now=time.monotonic()
+        previous=getattr(self,'last_listening_error_status',None)
+        if previous is None or previous[0]!=str(exc) or now-previous[1]>=15:
+            self.status('分析期间网页短听暂时中断：'+str(exc)+'；正在恢复网页短听，结果就绪立即接填选。')
+            self.last_listening_error_status=(str(exc),now)
+
+    def resume_analysis_listening(self):
+        """Recover foreground listening without silently disabling it forever."""
+        if time.monotonic()<getattr(self,'listening_retry_at',0):return False
+        self.listening_retry_at=time.monotonic()+2
+        if self.event.is_set() or self.mouse.check_observation():return False
+        process=getattr(self,'analysis_process',None)
+        if process is not None and process.poll() is not None:return False
+        old_limit=getattr(self.mouse,'context_wait_seconds',None)
+        self.mouse.context_wait_seconds=2.5
+        try:
+            self.mouse.check()
+            self.verify_replay_identity()
+            self.replay_interrupted=False
+            active=self.replay_driver.active
+            # An interrupted segment may still be playing. Settle it before
+            # restarting its queued interval; never assume playback stopped.
+            if active is not None:
+                action=active['action']
+                self.replay_driver.stop()
+                self.replay_driver.queue.insert(0,action)
+            return True
+        except AnalysisResultReady:
+            return False
+        except RuntimeError as exc:
+            self.suspend_analysis_listening(exc)
+            return False
+        finally:self.mouse.context_wait_seconds=old_limit
 
     def finish_replays(self,deadline):
         if getattr(self,'background_listening',False):
@@ -1661,12 +1726,14 @@ class ConversationAuto:
         self.background_listening_round=0
         self.rationale_listening_rng=random.Random()
         actions=background_replays(self.durations,rng=self.rationale_listening_rng)
+        from dataclasses import replace
+        actions=[replace(a,start=0.,end=round(a.end-a.start,2)) for a in actions]
         self.replay_driver=ReplayDriver(self,actions,short_pause_rng=self.rationale_listening_rng)
         from audio_lab.durable_io import write_json
         write_json(self.folder/'listening_plan.json',{'actions':[a.to_dict() for a in actions],
-            'random_positions':True,'segment_seconds':[3,7],'pause_seconds':[.4,1.2],
+            'random_positions':True,'first_round_from_start':True,'segment_seconds':[3,7],'pause_seconds':[.4,1.2],
             'stop_on_model_ready':True,'affects_model_judgments':False,'source':'webpage_players'})
-        self.status('分析期间在网页交替短听复核 A、B，每段 3–7 秒；结果就绪立即停止短听，核验暂停后填选与理由。')
+        self.status('分析期间持续在网页交替短听 A、B，每段 3–7 秒；结果就绪立即停止短听并接续填选与理由。')
         return True
 
     def analyze_and_fill(self,resume=None):
@@ -1708,7 +1775,7 @@ class ConversationAuto:
         self.replay_driver.progress()
         review_deadline=time.monotonic()+420
         self.status('完整录音已保存：后台分析，同时短复听 A/B，再定位评分区；结果就绪后核验回填。'
-            if self.background_listening else '完整首听已保存：正在本机分析，完成后下滚到评分区回填。'
+            if self.background_listening else '完整首听已保存：正在准备后台分析与网页短听。'
             if not self.web_replays else '完整首听已保存：后台分析，同时依次进行 A 短听、B 短听、A 长听、B 长听。')
         resume_overall_completion=False
         resume_gpu_reanalysis=False
@@ -2032,6 +2099,14 @@ class ConversationAuto:
             from conversation_form import KEYS
             from conversation_task_profile import no_reference_start_profile
             listen_first=no_reference_start_profile(lines)
+            if (not listen_first and initial_players.get('A',{}).get('control')=='play a'
+                    and initial_players['A']['timer'][0]==0
+                    and start_listening_button(lines,initial_players) is not None):
+                # The gate authorizes first playback, never an assumed rating
+                # schema. Confirm all actual fields after complete recording.
+                listen_first={'id':'visible_start_gate_listen_first_v1',
+                    'capture_order':['A','B'],'form_confirmation':'after_complete_recordings',
+                    'output_schema_confirmed':False}
             if listen_first:
                 from audio_lab.durable_io import write_json
                 write_json(self.folder/'listening_workflow.json',{**listen_first,'identity':self.identity})

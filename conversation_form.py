@@ -2,7 +2,7 @@
 import numpy as np
 import cv2
 import re
-from rating_reader import read_rating_screen, judgment_name, button_region,dimensions_from_lines,refresh_selections
+from rating_reader import is_overall_rationale_heading,read_rating_screen, judgment_name, button_region,dimensions_from_lines,refresh_selections
 
 KEYS = ('responsiveness', 'naturalness', 'overall', 'human_a', 'human_b')
 NARRATOR_KEYS = KEYS[1:]
@@ -44,6 +44,9 @@ def apply_listening_review(result,answers,review):
 
 
 def rationale_minimum(text):
+    # Dec 03 enclosed-card pixels: only the word "characters" lost its
+    # middle strokes. The labelled number 50 is still read literally.
+    if re.search(r'rationale\s+for\s+overall\s+preference\s*\(?\s*minimum\s+50\s+charaners\b',text,re.I):return 50
     # Observed on the native Elo minimum label: its small zero repeatedly
     # decodes as D even in enlarged crops. Restrict this alias to the whole
     # explicitly named 50-character limit; never apply it to IDs or timers.
@@ -59,7 +62,7 @@ def bind_rationale_requirements(screen,lines):
     text=' '.join(t for _,t,s in lines if s>=.8)
     compact=re.sub('[^a-z0-9]','',text.lower())
     minimum=rationale_minimum(text)
-    if 'rationaleforoverallpreference' in compact:
+    if is_overall_rationale_heading(text):
         screen['rationale_required']=True
         screen['rationale_minimum_characters']=minimum
     return screen
@@ -98,8 +101,8 @@ def compact_overall_requirements(screen, lines):
     compact=re.sub(r'[^a-z0-9]','',text)
     return (len(screen['rows'])==1 and screen['rows'][0]['key']=='overall'
             and all(label in compact for label in (
-                'comparethetwoconversations','rationaleforoverallpreference',
-                'cannotevaluatethispair'))
+                'comparethetwoconversations','rationaleforoverallpreference'))
+            and ('cannotevaluatethispair' in compact or screen.get('complete_overall_card') is not None)
             and rationale_minimum(text)==50
             and not re.search(r'conversational\s+responsiveness|conversational\s+naturalness|human\s*likeness',text))
 
@@ -225,7 +228,7 @@ def control_box(image,box):
     return button_region(image,box,padding=max(40,box[3]*3))
 
 
-def observed_screen(image,lines):
+def observed_screen(image,lines,*,complete_overall_card=None):
     """Bind a complete native form from the observation already just read."""
     from rating_reader import question_marker,submit_enabled
     unknown=[row for row in dimensions_from_lines(lines,image.shape,include_unrecognized=True)
@@ -244,6 +247,7 @@ def observed_screen(image,lines):
             'question_marker':question_marker(lines),'form_schema':None,
             'single_narrator':bool(re.search(r'\bsingle\s+narrator\s+voice\b',
                 ' '.join(text.lower() for _,text,score in lines if score>=.85)))}
+    if complete_overall_card is not None:screen['complete_overall_card']=complete_overall_card
     bind_overall_form(screen,lines)
     bind_rationale_requirements(screen,lines)
     bind_dynamic_form(screen,image,lines)
@@ -322,6 +326,10 @@ def persona_native_option_lines(lines,image):
 
 
 def checked_screen(detector, image, *, keys=KEYS):
+    if keys==KEYS and callable(getattr(detector,'ui_lines',None)):
+        from conversation_overall_card import read_complete_card
+        complete=read_complete_card(detector,image)
+        if complete is not None:return complete
     cached_native=None
     def native_lines():
         nonlocal cached_native

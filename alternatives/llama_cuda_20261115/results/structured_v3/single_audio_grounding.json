@@ -1,0 +1,25 @@
+{
+  "text": "Now, what about mosaic, the modernization of special airworthiness certification rulemaking.",
+  "seconds": 0.4370000000017171,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 16,
+    "prompt_tokens": 176,
+    "total_tokens": 192,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 176,
+    "prompt_ms": 267.172,
+    "prompt_per_token_ms": 1.5180227272727274,
+    "prompt_per_second": 658.7516655936998,
+    "predicted_n": 16,
+    "predicted_ms": 154.055,
+    "predicted_per_token_ms": 10.270333333333333,
+    "predicted_per_second": 97.3678231800331
+  }
+}

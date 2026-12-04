@@ -38,7 +38,8 @@ def worker(connection, recognition_batch=1, recognition_threads=1):
             def diagnostic(event,**fields):
                 log.write(json.dumps({'at':time.monotonic(),'event':event,**fields})+'\n');log.flush()
                 if event=='ui_recognize_start':
-                    connection.send((None,{'phase':'ui_recognize','items':fields['crops']}))
+                    connection.send((None,{'phase':'ui_recognize','items':fields['crops'],
+                                           'work_units':fields.get('work_units')}))
             engine.ocr_diagnostic_callback=diagnostic
             connection.send(('ready',True))
             while True:
@@ -64,11 +65,14 @@ def worker(connection, recognition_batch=1, recognition_threads=1):
 
 
 class IsolatedOCR:
-    def __init__(self, timeout=15,startup_timeout=None,recognition_batch=1,recognition_threads=1):
+    def __init__(self, timeout=15,startup_timeout=None,recognition_batch=1,recognition_threads=None):
         self.timeout = timeout
         self.startup_timeout=startup_timeout
         self.recognition_batch=recognition_batch
-        self.recognition_threads=recognition_threads
+        # Recovery and timer workers use the same bounded CPU configuration
+        # as the shared reader; explicit single-thread callers remain supported.
+        import os
+        self.recognition_threads=(min(4,os.cpu_count() or 1) if recognition_threads is None else recognition_threads)
         self.lock = threading.RLock()
         self.process = self.connection = None
         atexit.register(self.close)
@@ -125,8 +129,12 @@ class IsolatedOCR:
                                     and type(value.get('items')) is int and 0<=value['items']<=4096):
                                 # Only measured short-label work can extend the
                                 # receive budget; repeated progress cannot renew it.
-                                budget=min(30,5+.5*value['items'])
-                                deadline=max(deadline,started+budget)
+                                import math
+                                units=value.get('work_units')
+                                cost=(max(value['items'],units) if type(units) in (int,float)
+                                      and math.isfinite(units) and 0<=units<=65536 else value['items'])
+                                budget=min(30,5+.5*cost)
+                                deadline=min(started+cap,max(deadline,time.monotonic()+budget))
                                 pulse('ocr_recognizing_ui_labels')
                             continue
                         break

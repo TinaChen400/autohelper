@@ -14,6 +14,7 @@ from tkinter import filedialog
 from types import SimpleNamespace
 import tkinter as tk
 import cv2
+import numpy as np
 
 from dynamic_app import DynamicApp, grab, foreground
 from workflow import Workflow, Settings, PauseUnconfirmed
@@ -49,6 +50,7 @@ def verify_manual_next_question(previous, first, second):
 
 class RecordedWorkflow(Workflow):
     direct_result_fill=True
+    detailed_rationale_required=True
     tracker_type=ResilientTracker
     auto_submit=True
     # User policy: submit after dispatch, without rereading the chosen answers.
@@ -84,39 +86,24 @@ class RecordedWorkflow(Workflow):
         self.log('unlock_recheck_complete',seconds=round(time.monotonic()-began,3),method='verified_current_player_pixels')
 
     def opening_previews(self):
-        """Keep listening while models work, without relocking the webpage."""
+        """Use the guarded webpage controls only while this model is pending."""
         done=getattr(self,'analysis_done',None)
         if done is None or done.is_set():return
+        if getattr(self,'capture_verified',False) is not True:
+            self.log('short_listen_skipped',reason='current_capture_not_verified')
+            return
         self.prefetch_rating_form()
-        from local_short_listen import play
-        def stopped():
-            return done.is_set() or self.event.is_set() or getattr(self,'remote_submitted',False)
-        order=[name for name in self.settings.player_order if name in ('A','B')]
-        self.log('short_listen_start',source='saved_capture',webpage_reset=False)
-        try:
-            while not stopped():
-                played=False
-                for name in order:
-                    if stopped():break
-                    source=self.audio_folder/(name+'.wav')
-                    if not source.exists():continue
-                    seconds=self.rng.uniform(.6,1.2)
-                    self.status('模型分析中：短听本题已录音 '+name+'；结果出来立即填写。')
-                    try:completed=play(source,seconds,stopped,done.wait)
-                    except (OSError,RuntimeError) as exc:
-                        self.log('short_listen_unavailable',target=name,reason=str(exc))
-                        return
-                    self.log('short_listen_completed' if completed else 'short_listen_interrupted_by_model',
-                             target=name,source='saved_capture',webpage_reset=False)
-                    played=True
-                if not played:break
-                done.wait(.2)
-        finally:self.log('short_listen_end',source='saved_capture',webpage_reset=False)
+        if done.is_set():return
+        self.log('short_listen_source',source='webpage',local_audio=False)
+        return super().opening_previews()
 
     def prefetch_rating_form(self):
         """Read the form while models run; reuse only identical current pixels."""
         from rating_reader import read_rating_screen
-        if getattr(self,'rating_prefetch',None) is not None:return
+        if getattr(self,'rating_prefetch',None) is not None:
+            ready=getattr(self,'rationale_form_ready',None)
+            if ready is not None:ready.set()
+            return
         self.rating_prefetch={}
         try:
             image=self.snapshot()
@@ -132,6 +119,9 @@ class RecordedWorkflow(Workflow):
             self.log('rating_form_prefetched',required_keys=screen['form_schema']['required_keys'])
         except (OSError,RuntimeError,ValueError) as exc:
             self.log('rating_form_prefetch_unavailable',reason=str(exc))
+        finally:
+            ready=getattr(self,'rationale_form_ready',None)
+            if ready is not None:ready.set()
 
     def cached_rating_screen(self,image):
         saved=getattr(self,'rating_prefetch',{})
@@ -402,6 +392,19 @@ class RecordedWorkflow(Workflow):
                 last_reason=str(exc)
                 self.mouse.scroll(image.shape,down=False,notches=3)
         else:raise RuntimeError(last_reason)
+        if getattr(self,'five_level_task',None):
+            from reference_delivery import load_result
+            model=self.comparison_record.data.get('model') or {}
+            try:
+                load_result(self.audio_folder)
+                if model.get('state')!='draft_ready':raise ValueError('需重新分析')
+            except (OSError,ValueError):
+                self.analysis_done.clear()
+                self.analysis_thread=threading.Thread(target=self.finish_audio_and_analyze,daemon=True)
+                self.analysis_thread.start()
+                while not self.analysis_done.is_set():self.mouse.wait_observation(.2)
+            self.inspect_ratings()
+            return True
         model=self.comparison_record.data.get('model') or {}
         if (model.get('state') not in ('draft_ready','partial_ready') or
                 any(stage!='decisions' for stage in model.get('pipeline',{}).get('stage_errors',{})) or any(
@@ -458,6 +461,15 @@ class RecordedWorkflow(Workflow):
         if relation!='same':raise CaptureRepairPending('录音已保留，正在等待明确的本题身份；未重播。')
         try:source=recover_capture(self.audio_folder)
         except (OSError,ValueError) as exc:
+            # Startup can stop before await_chain writes the first timeline.
+            # This is an incomplete preparation, not proof every saved capture
+            # is irreparable. The same-question resume path preserves the old
+            # PCM and owns the one complete recapture budget.
+            if ((self.audio_folder/'whole.wav').exists()
+                    and not (self.audio_folder/'timeline.jsonl').exists()
+                    and getattr(self,'capture_replays_used',0)<1):
+                self.log('capture_preparation_recovery',reason=str(exc))
+                return self.resume_incomplete_question()
             if self.repair_failed_recorder_once(str(exc)):return True
             if 'B:' in str(exc) and self.repair_b_capture(str(exc)):
                 self.capture_validation_failure=None
@@ -860,6 +872,7 @@ class RecordedWorkflow(Workflow):
         self.audio_folder=None
         self.audio_log=None
         self.pipeline_process=None
+        self.five_level_task=None
         self.last_capture_at=None
         self.round_captured=False
         self.analysis_started_at=None
@@ -868,12 +881,14 @@ class RecordedWorkflow(Workflow):
         self.analysis_done=threading.Event()
         self.comparison_record=None
         self.analysis_thread=None
+        self.rationale_form_ready=threading.Event()
         self.finished=threading.Event()
         self.rating_observer=None
         self.remote_submitted=False
         self.remote_question_changed=False
-        self.remote_status='网页答案将在评价区自动识别并记录，理由默认留空。'
+        self.remote_status='本题评分和具体听感理由在后台准备，完成后填写评价区。'
         super().__init__(*args,**kwargs)
+        self.mouse.on_pause=self.input_pause_status
         self.fast_navigation=True
         # Playback sampling stays read-only. Text-guidance mouse movements
         # would invoke the blocking manual-input guard and miss autoplay.
@@ -881,6 +896,17 @@ class RecordedWorkflow(Workflow):
         self.automatic_recovery=True
         self.settings.replay_min=1
         self.settings.replay_max=2
+
+    def input_pause_status(self,text):
+        if text.startswith('远程窗口未获得焦点'):
+            model=(self.comparison_record.data.get('model') or {}) if self.comparison_record else {}
+            if self.analysis_done.is_set() and model.get('state')=='draft_ready':
+                text='本题模型分析已完成，结果已保存；当前仅等待填选焦点。请点击远程窗口标题栏或空白处后松开鼠标，已有文字会保留。'
+            elif getattr(self,'capture_active',False):
+                text='录音/播放观察继续；自动点击等待远程窗口焦点。请点击标题栏或空白处后松开鼠标。'
+            else:
+                text='尚未开始录音或分析，正在等待远程窗口焦点。请点击标题栏或空白处后松开鼠标；只移入鼠标不会激活窗口。'
+        self.status(text)
 
     def stop_replays(self):
         return (getattr(self,'remote_submitted',False) or self.analysis_done.is_set() and
@@ -894,11 +920,21 @@ class RecordedWorkflow(Workflow):
         return min(2,super().replay_count())
 
     def inspect_ratings(self):
+        if getattr(self,'five_level_task',None):
+            from reference_delivery import fill
+            from remote_ratings import JustificationBlocked
+            try:return fill(self)
+            except (ValueError,RuntimeError,OSError) as exc:
+                raise JustificationBlocked('五档听评题保留录音与结果：'+str(exc)) from exc
         from remote_ratings import RatingController
         self.status('模型结果已出，正在填写本题评价与理由。')
         RatingController(self).run()
 
     def verify_analysis_ready(self):
+        if getattr(self,'five_level_task',None):
+            from reference_delivery import load_result
+            load_result(self.audio_folder)
+            return
         from recovery_policy import ModelRecoveryNeeded
         model=(getattr(self,'comparison_record',None).data.get('model') or {})
         errors=model.get('pipeline',{}).get('stage_errors',{})
@@ -939,6 +975,9 @@ class RecordedWorkflow(Workflow):
         return point,zone
 
     def parked(self,image,target=None):
+        if target is None:
+            self.log('startup_pointer_kept',reason='recognition_before_any_decorative_mouse_move')
+            return
         point,zone=self.gaze_point(image)
         if target is None:self.mouse.move(point,image.shape,quick=True)
         else:self.mouse.observation_glide(point,image.shape)
@@ -1168,11 +1207,26 @@ class RecordedWorkflow(Workflow):
         if self.audio_folder and not self.round_captured and not getattr(self,'capture_repair_pending',False):
             from rating_reader import question_marker
             self.question_marker=self.capture_question_marker(image)
+            from reference_delivery import task_profile
+            self.five_level_task=task_profile(getattr(self.detector,'last_task_lines',[]))
+            if not self.five_level_task:
+                current_lines=self.detector.ui_lines(image,max_aspect=120)
+                self.five_level_task=task_profile(current_lines)
+                from reference_delivery import five_level_options_seen
+                if not self.five_level_task and five_level_options_seen(current_lines):
+                    raise RuntimeError('检测到五档题但未确认实际评分要求，保留截图；不套用旧评分管线。')
             metadata={'player_order':list(self.settings.player_order),
                 'segmentation_version':'observed-player-events-v1',
                 'task_type':'ab_only' if len(self.settings.player_order)==2 else 'reference_ab',
                 'mode_detection':'automatic','evidence':getattr(self.detector,'last_mode_evidence',[]),
                 'question_marker':self.question_marker,'task_tracking':getattr(self,'task_tracking',{})}
+            if self.five_level_task:
+                metadata['question_variant']=self.five_level_task
+                self.log('task_variant_identified',variant=self.five_level_task)
+                # Load local audio weights while reading context/listening;
+                # this starts no playback and waits for no mouse ownership.
+                from five_level_worker import get_worker
+                get_worker()
             write_json(self.audio_folder/'session.json',metadata)
             self.comparison_record.update(task_type=metadata['task_type'],player_order=metadata['player_order'],
                 mode_evidence=metadata['evidence'],question_marker=self.question_marker)
@@ -1184,8 +1238,12 @@ class RecordedWorkflow(Workflow):
                 x,y,w,h=self.identity
                 cv2.imwrite(str(self.audio_folder/'target_text_crop.png'),image[y:y+h,x:x+w])
             if not getattr(self,'context_saved',False):
-                from audio_lab.task_context import capture_context
-                context=capture_context(self.detector,image,self.identity,self.audio_folder)
+                if self.five_level_task in ('naturalness_five_level','scene_fit_five_level'):
+                    from reference_delivery import read_context
+                    context=read_context(self.detector,image,self.targets,self.five_level_task,self.audio_folder)
+                else:
+                    from audio_lab.task_context import capture_context
+                    context=capture_context(self.detector,image,self.identity,self.audio_folder)
                 self.transcript_context=context
                 self.context_saved=context.get('supported_english_text',False)
                 self.log('task_context',target_text=context.get('target_text',''),supported=context.get('supported_english_text',False))
@@ -1203,6 +1261,9 @@ class RecordedWorkflow(Workflow):
             # The form owner reads selections once results are ready.
             # Avoid concurrent full-form OCR while the model is running.
             self.rating_observer=None
+            # The UI owner prepares the form on every completed capture path,
+            # including same-question repairs and short-listening-disabled runs.
+            self.prefetch_rating_form()
 
     def validate_first_round(self):
         if not self.audio_folder:return
@@ -1338,7 +1399,62 @@ class RecordedWorkflow(Workflow):
         self.start_audio()
         self.log('recovery_recording_ready',attempt=attempt,archive=str(archive))
 
+    def prepare_pending_rationale(self):
+        """Prepare real listening detail before analysis_done releases the form."""
+        ready=getattr(self,'rationale_form_ready',None)
+        if ready is None:return
+        deadline=time.monotonic()+60
+        while not ready.wait(.05):
+            if self.event.is_set():return
+            if time.monotonic()>=deadline:
+                self.log('specific_rationale_unavailable',reason='form_prefetch_not_ready')
+                return
+        schema=(getattr(self,'rating_prefetch',None) or {}).get('screen',{}).get('form_schema') or {}
+        if (schema.get('required_keys')!=['overall'] or not schema.get('rationale_required')
+                or schema.get('basis')!='overall_preference_with_rationale'):return
+        decisions=json.loads((self.audio_folder/'evaluation_decisions.json').read_text(encoding='utf-8'))
+        winner=decisions['judgments'].get('naturalness',{}).get('judgment')
+        if winner not in ('A','B'):return
+        from audio_lab.original_rationale import load
+        if load(self.audio_folder):return
+        from preference_variety import recent_texts
+        recent_path=self.audio_folder/'original_rationale_recent.json'
+        write_json(recent_path,list(recent_texts(self)))
+        from resource_limits import limited_command,worker_environment
+        from model_process import wait_for_model
+        command=[str(AUDIO/'.venv_gpu/Scripts/python.exe'),'-m','audio_lab.original_rationale',
+                 str(self.audio_folder),winner,'--recent-file',str(recent_path)]
+        self.status('模型分析中：正在比较本题实际停顿、重音和语气，同时准备简短理由。')
+        status_path=self.audio_folder/'pipeline_status.json'
+        if status_path.exists():
+            status=json.loads(status_path.read_text(encoding='utf-8'))
+            status['scoring_state_before_rationale']=status.get('state','draft_ready')
+            status['state']='preparing_specific_rationale'
+            status.pop('completed_at',None)
+            write_json(status_path,status)
+        with (self.audio_folder/'original_rationale.log').open('w',encoding='utf-8') as log:
+            self.pipeline_process=subprocess.Popen(limited_command(command),cwd=ROOT,env=worker_environment(),
+                stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            wait_for_model(self.pipeline_process,self.event,timeout=300)
+        row=load(self.audio_folder)
+        if row is None:raise RuntimeError('本题具体听感理由未生成；保留录音与评分，不使用自然度套话。')
+        self.comparison_record.update(prepared_rationale={'text':row['text'],'winner':row['winner'],
+            'source':'current_audio_observations','audio_sha256':row['audio_sha256']})
+        self.log('specific_rationale_prepared',source='current_audio_observations',winner=row['winner'],previous_naturalness_vote=winner)
+        status_path=self.audio_folder/'pipeline_status.json'
+        if status_path.exists():
+            status=json.loads(status_path.read_text(encoding='utf-8'))
+            status['state']=status.pop('scoring_state_before_rationale',status.get('state','draft_ready'))
+            status.update(completed_at=datetime.now().astimezone().isoformat(),
+                rationale_source='current_complete_audio_observations',rationale_choice=row['winner'])
+            if isinstance(getattr(self,'analysis_started_at',None),(int,float)):
+                status['elapsed_seconds']=time.monotonic()-self.analysis_started_at
+            write_json(status_path,status)
+
     def finish_audio_and_analyze(self):
+        if getattr(self,'five_level_task',None):
+            from reference_delivery import analyze
+            return analyze(self)
         try:
             if self.event.is_set():return
             self.analysis_started_at=time.monotonic()
@@ -1354,6 +1470,7 @@ class RecordedWorkflow(Workflow):
                 from model_process import wait_for_model
                 wait_for_model(self.pipeline_process,self.event)
             finally: log.close()
+            self.prepare_pending_rationale()
         except Exception as exc:
             (self.audio_folder/'pipeline_status.json').write_text(json.dumps({'state':'needs_review','reason':str(exc)}),encoding='utf-8')
         finally:
@@ -1994,7 +2111,9 @@ class IntegratedApp(DynamicApp):
             elif getattr(flow,'analysis_started_at',None) is not None:
                 self.model_duration.set(f'{time.monotonic()-flow.analysis_started_at:.1f} 秒 · 生成中')
                 if hasattr(self,'rationale_preview'):
-                    self.rationale_preview.set('本题 rationale：模型分析中，结果出来立即填写。')
+                    prepared=record.data.get('prepared_rationale',{})
+                    self.rationale_preview.set('本题 rationale（已准备）：'+prepared['text'] if prepared.get('text') else
+                        '本题 rationale：正在分析本题听感并准备理由。')
             elif getattr(flow,'capture_repair_pending',False):self.model_duration.set('录音核验未通过')
             else:self.model_duration.set('首轮录音中' if getattr(flow,'audio_zero',None) is not None else '准备播放')
         if flow is not None and not running and not cleaning and not getattr(self,'task_failure',None):
@@ -2138,11 +2257,20 @@ class IntegratedApp(DynamicApp):
             elapsed=status.get('elapsed_seconds',0)
             status.setdefault('completed_at',datetime.fromtimestamp((Path(folder)/'pipeline_status.json').stat().st_mtime).astimezone().isoformat())
             first_finished=record.started+record.data.get('timings',{}).get('first_round_seconds',0)
-            record.save_model(status,first_finished,time.monotonic()-elapsed,recovered=True)
+            metadata=json.loads((Path(folder)/'session.json').read_text(encoding='utf-8'))
+            variant=metadata.get('question_variant')
+            if variant:
+                from reference_delivery import load_result
+                result=load_result(folder)
+                record.update(reference_delivery=result,model={'state':'draft_ready','elapsed_seconds':elapsed,
+                    'judgments':{variant:{'judgment':result['choice'],'reason':result['rationale']}}})
+            else:
+                record.save_model(status,first_finished,time.monotonic()-elapsed,recovered=True)
             done=threading.Event(); done.set()
             self.audio_workflow=SimpleNamespace(audio_folder=Path(folder),comparison_record=record,
                 finished=done,analysis_done=done,round_captured=True,analysis_started_at=None)
-            self.task_type.set('仅 A＋B（已保存题目）' if record.data['model']['judgments']['speaker']['judgment']=='不适用' else 'Input＋A＋B（已保存题目）')
+            self.task_type.set(('五档听评（已保存题目）：'+variant) if variant else
+                '仅 A＋B（已保存题目）' if record.data['model']['judgments']['speaker']['judgment']=='不适用' else 'Input＋A＋B（已保存题目）')
             self.refresh_task_labels()
             self.model_seen=True
             self.human_started_at=time.monotonic()
@@ -2155,6 +2283,9 @@ class IntegratedApp(DynamicApp):
 
     def save_human(self):
         flow=self.audio_workflow
+        if getattr(flow,'five_level_task',None) or (flow and flow.comparison_record and flow.comparison_record.data.get('reference_delivery')):
+            self.human_status.set('五档题请在网页按实际五档修改；旧五维评分栏不用于本题。')
+            return
         if not flow or not flow.comparison_record or self.human_started_at is None:
             self.human_status.set('请先启动本题联合流程。'); return
         try:
@@ -2216,6 +2347,7 @@ class IntegratedApp(DynamicApp):
             if has_model:flow.analysis_done.set()
             flow.capture_repair_pending=not has_model
             flow.audio_folder=folder;flow.comparison_record=record
+            flow.five_level_task=metadata.get('question_variant')
             from question_progress import QuestionProgress
             from submit_monitor import ManualSubmitMonitor
             flow.question_progress=QuestionProgress(record)
@@ -2282,7 +2414,7 @@ class IntegratedApp(DynamicApp):
             except (OSError,ValueError,KeyError): pass
             try:
                 data=json.loads(path.read_text(encoding='utf-8'))
-                labels={'segmenting':'正在切分本题录音','analyzing_quality_speaker_asr':'正在分析内容、音质、音色',
+                labels={'preparing_specific_rationale':'正在比较本题完整 A/B 听感并准备具体理由','segmenting':'正在切分本题录音','analyzing_quality_speaker_asr':'正在分析内容、音质、音色',
                         'analyzing_asr':'正在本地转写（PyTorch · 英语）','analyzing_quality':'正在分析音质','analyzing_speaker':'正在分析音色',
                         'analyzing_naturalness':'正在分析自然度','analyzing_parallel':'正在并行分析内容、自然度与音质',
                         'analyzing_sequential':'正在依次分析内容、自然度与音质（低负载）',
@@ -2331,10 +2463,14 @@ class IntegratedApp(DynamicApp):
                 from compact_ui import show_legacy_model_summary
                 show_legacy_model_summary(self,record.data,flow.audio_folder)
                 for key,item in model['judgments'].items():
+                    if key in ('reference_delivery_match','naturalness_five_level','scene_fit_five_level') and not self.rating_table.exists(key):
+                        self.rating_table.insert('', 'end', iid=key, values=(
+                            {'naturalness_five_level':'自然度五档','scene_fit_five_level':'场景语气适配',
+                             'reference_delivery_match':'参考表达还原'}[key],''))
                     title=self.rating_table.item(key,'values')[0]
                     human=record.data['human']
                     comparison=''
-                    if human and human['judgments'][key]['judgment']!='需复核':
+                    if human and human.get('judgments',{}).get(key,{}).get('judgment','需复核')!='需复核':
                         choice=human['judgments'][key]['judgment']
                         comparison=f'；你选 {choice}（'+('一致' if choice==item['judgment'] else '以你为准')+'）'
                     elif record.data.get('remote_ratings',{}).get(key,{}).get('source')=='model_auto':
@@ -2636,7 +2772,7 @@ class IntegratedApp(DynamicApp):
             self.activate(hwnd)
             if event.wait(.2): return
             if not foreground(hwnd):
-                send('status','等待返回所选远程窗口；恢复后自动开始。')
+                raise RuntimeError('启动时未能激活所选远程窗口；尚未开始识别、录音或播放。请点击远程窗口标题栏或空白处，再点击开始；仅移入鼠标不会获得焦点。')
             from dataclasses import replace
             from continuous_runner import ContinuousRunner
             from assistant import u
@@ -2644,18 +2780,24 @@ class IntegratedApp(DynamicApp):
                 if self.detector is None:
                     from vision import Detector
                     self.detector=Detector()
-                from conversation_reference import is_reference_task
+                from conversation_entry import read_entry_profile,save_entry_audit
+                entry_image=None
+                entry_began=time.monotonic()
                 try:
-                    lines=self.detector.ui_lines(grab(hwnd)[0],max_aspect=24)
-                except RuntimeError:
-                    # The normal workflow owns screenshot/OCR recovery.
-                    lines=[]
-                if (is_reference_task(lines) and any(
-                        score>=.75 and 'tts multiturn conversation elo' in text.lower()
-                        for _,text,score in lines)):
+                    entry_image=grab(hwnd,max_width=4096,max_height=2400)[0]
+                    profile=read_entry_profile(self.detector,entry_image)
+                except RuntimeError as exc:
+                    save_entry_audit(ROOT,entry_image,self.detector,None,time.monotonic()-entry_began,
+                                     error=type(exc).__name__+': '+str(exc))
+                    raise RuntimeError('启动入口识别失败，已保存原始画面和错误；未进入旧 Input/A/B 搜索。'+str(exc)) from exc
+                save_entry_audit(ROOT,entry_image,self.detector,profile,time.monotonic()-entry_began)
+                if profile=='unverified_conversation':
+                    raise RuntimeError('已看到对话任务线索，但完整说明或播放器尚未核验；已保存现场，不再用旧 Input/A/B 识别反复搜索。')
+                if profile is not None:
                     if event.is_set():return
                     from conversation_auto import conversation_work
-                    send('status','识别到参考声音双人对话，转入双人对话听评流程。')
+                    send('status','识别到参考声音双人对话，转入双人对话听评流程。' if profile=='reference_persona' else
+                         '已核验无参考对话说明，转入现有 A/B 完整听录流程；听完后再确认实际评分字段。')
                     return conversation_work(self,hwnd)(event,send)
             def factory():
                 nonlocal required_previous

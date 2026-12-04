@@ -7,17 +7,16 @@ from remote_ratings import RemoteRatingObserver
 
 
 class DirectModelToFormTests(unittest.TestCase):
-    def test_direct_reason_typing_removes_artificial_character_delays(self):
+    def test_reason_typing_keeps_slow_word_and_punctuation_pauses(self):
         import random
         from human_mouse import english_typing_plan
-        text='Compared with A, B has a more natural pace and smoother delivery overall.'
-        lead,plan=english_typing_plan(text,random.Random(1),quick=True)
-        slow_lead,slow_plan=english_typing_plan(text,random.Random(1))
-        self.assertEqual(lead,0)
+        text='A pauses more naturally. I would go with A here.'
+        lead,plan=english_typing_plan(text,random.Random(1))
+        self.assertGreater(lead,0)
         self.assertEqual(len(plan),len(text))
-        self.assertEqual(set(plan),{(.005,.010)})
-        self.assertLess(sum(a+b for a,b in plan),4)
-        self.assertGreater(slow_lead+sum(a+b for a,b in slow_plan),20)
+        self.assertGreater(lead+sum(a+b for a,b in plan),15)
+        self.assertGreater(plan[text.index('.')][1],.6)
+        self.assertGreater(len(set(plan)),10)
 
     def test_actual_completed_form_is_available_before_optional_replay_relocks_it(self):
         from pathlib import Path

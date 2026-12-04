@@ -25,6 +25,8 @@ class DirectOverallResolutionTests(unittest.TestCase):
         def call(path,data=None,**kwargs):
             if path=='/api/generate':return {}
             calls.append(data)
+            if 'supported_choice' in data.get('format',{}).get('properties',{}):
+                return {'message':{'content':json.dumps({'supported_choice':'A','grounded':True})}}
             return {'message':{'content':json.dumps({'text':"A keeps the joke light, while B's replies sound a bit stiff."})}}
         return result,reviewer,call,calls
 

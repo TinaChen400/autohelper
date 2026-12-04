@@ -1,0 +1,47 @@
+{
+  "text": "{\n  \"evidence\": \"Recording B has a slightly more natural rhythm and intonation, especially in the first sentence.\",\n  \"choice\": \"B\"\n}",
+  "seconds": 0.7970000000022992,
+  "finish_reason": "stop",
+  "reasoning_characters": 0,
+  "usage": {
+    "completion_tokens": 41,
+    "prompt_tokens": 1582,
+    "total_tokens": 1623,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1582,
+    "prompt_ms": 367.534,
+    "prompt_per_token_ms": 0.23232237673830594,
+    "prompt_per_second": 4304.363677918233,
+    "predicted_n": 41,
+    "predicted_ms": 345.23,
+    "predicted_per_token_ms": 8.63075,
+    "predicted_per_second": 115.86478579497725
+  },
+  "choice": "B",
+  "valid_answer": true,
+  "evidence": "Recording B has a slightly more natural rhythm and intonation, especially in the first sentence.",
+  "coverage": {
+    "A": [
+      [
+        0.0,
+        27.0
+      ],
+      [
+        27.0,
+        36.350625
+      ]
+    ],
+    "B": [
+      [
+        0.0,
+        17.950625
+      ]
+    ]
+  },
+  "original_recording_choice": "A"
+}

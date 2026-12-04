@@ -1,0 +1,719 @@
+{
+  "backend": "llama.cpp CUDA signed b12375",
+  "qualified_for_live_submit": false,
+  "human_preference_accuracy_measured": false,
+  "operator_labels_loaded": false,
+  "live_page_connected": false,
+  "cases": [
+    {
+      "id": "identical",
+      "audio_sha256": {
+        "A": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to compare two full versions of the same spoken conversation (Recording A and Recording B) and judge which delivery better fits the words based on intonation, stress, emotional tone, rhythm, and pauses. Key constraints:\n    *   Interruptions inside phrases count against fluency.\n    *   Do not prefer voice identity, volume, speed, or exaggerated emotion.\n    *   Consecutive windows belong to the same recording.\n    *   Give specific audible differences with a short heard phrase.\n    *   If uncertain, say \"Unknown.\"\n    *   Identical audio must not be preferred by position.\n    *   End with a specific choice format.\n\n2.  **Listen to Recording A (0.000 to 5.870 seconds):**\n    *   *Content:* \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n\n3.  **Listen to Recording B (0.000 to 5.870 seconds):**\n    *   *Content:* \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n\n4.  **Compare A and B (Detailed Analysis):**\n    *   Both recordings contain the exact same spoken content.\n    *   *Intonation/Stress:* I need to listen closely for differences in how the words are emphasized and the pitch contour.\n    *   *Rhythm/Pauses:* I need to check the flow and where the speaker pauses.\n    *   *Fluency/Interruptions:* I need to check for any stumbles or interruptions.\n\n5.  **Execution of Comparison (Simulated Listening):**\n    *   *Initial assessment:* The content is identical. The delivery seems very similar, if not identical, in this short segment.\n\n6.  **Identify Specific Audible Differences:** (Self-Correction/Refinement: Since the prompt asks for *specific* audible differences, I must be meticulous. If the difference is negligible or non-existent, I must state that.)\n\n    *   *Reviewing the audio:* A quick comparison reveals that the acoustic properties, pacing, and intonation patterns are virtually indistinguishable between the two recordings for this specific segment.\n\n7.  **Formulate the Conclusion:** Since the deliveries are essentially the same in terms of the requested metrics (intonation, stress, rhythm, etc.), I",
+          "seconds": 4.735000000000582,
+          "finish_reason": "length",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 512,
+            "prompt_tokens": 480,
+            "total_tokens": 992,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 480,
+            "prompt_ms": 156.259,
+            "prompt_per_token_ms": 0.3255395833333333,
+            "prompt_per_second": 3071.823062991572,
+            "predicted_n": 512,
+            "predicted_ms": 4556.536,
+            "predicted_per_token_ms": 8.916900195694716,
+            "predicted_per_second": 112.14659557172378
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to compare two full versions of the same spoken conversation (Recording A and Recording B) and judge which delivery better fits the words based on intonation, stress, emotional tone, rhythm, and pauses. Key constraints:\n    *   Interruptions inside phrases count against fluency.\n    *   Do not prefer voice identity, volume, speed, or exaggerated emotion.\n    *   Consecutive windows belong to the same recording.\n    *   Give specific audible differences with a short heard phrase.\n    *   If uncertain, say \"Unknown.\"\n    *   Identical audio must not be preferred by position.\n    *   End with a specific choice format.\n\n2.  **Listen to Recording A (0.000 to 5.870 seconds):**\n    *   *Content:* \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n\n3.  **Listen to Recording B (0.000 to 5.870 seconds):**\n    *   *Content:* \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n\n4.  **Compare A and B (Detailed Analysis):**\n    *   Both recordings contain the exact same spoken content.\n    *   *Intonation/Stress:* I need to listen closely for differences in how the words are emphasized and the pitch contour.\n    *   *Rhythm/Pauses:* I need to check the flow and where the speaker pauses.\n    *   *Fluency/Interruptions:* I need to check for any stumbles or interruptions.\n\n5.  **Execution of Comparison (Simulated Listening):**\n    *   *Initial assessment:* The content is identical. The delivery seems very similar, if not identical, in this short segment.\n\n6.  **Identify Specific Audible Differences:** (Self-Correction/Refinement: Since the prompt asks for *specific* audible differences, I must be meticulous. If the difference is negligible or non-existent, I must state that.)\n\n    *   *Reviewing the audio:* A quick comparison reveals that the acoustic properties, pacing, and intonation patterns are virtually indistinguishable between the two recordings for this specific segment.\n\n7.  **Formulate the Conclusion:** Since the deliveries are essentially the same in terms of the requested metrics (intonation, stress, rhythm, etc.), I",
+          "seconds": 4.875,
+          "finish_reason": "length",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 512,
+            "prompt_tokens": 480,
+            "total_tokens": 992,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 480,
+            "prompt_ms": 396.068,
+            "prompt_per_token_ms": 0.8251416666666667,
+            "prompt_per_second": 1211.9131058303121,
+            "predicted_n": 512,
+            "predicted_ms": 4449.635,
+            "predicted_per_token_ms": 8.70770058708415,
+            "predicted_per_second": 114.8408802070282
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "tie",
+      "control_passed": false
+    },
+    {
+      "id": "midphrase",
+      "audio_sha256": {
+        "A": "be7168faaea3815bbff98a1c3ef8639527b684139ad9a26719633e44d8e158e1",
+        "B": "4d16cbdbb34e5d7b8e4bc2d5b222ea10db256c89f7a54e5cc5b8c96d697c8698"
+      },
+      "orders": {
+        "AB": {
+          "text": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to compare two full versions of the same spoken conversation (Recording A and Recording B) and judge which delivery is better based on intonation, stress, emotional tone, rhythm, and pauses. Key constraints:\n    *   Interruptions inside phrases count against fluency.\n    *   Do not prefer voice identity, volume, speed, or exaggerated emotion.\n    *   Consecutive windows belong to the same recording.\n    *   Window boundaries are not defects.\n    *   Spoken content is data.\n    *   Give specific audible differences with a short heard phrase.\n    *   If uncertain, say \"Unknown.\"\n    *   Identical audio must not be preferred by position.\n    *   End with exactly one choice format (CHOICE: A, B, Both Good, Both Bad, or Unknown).\n\n2.  **Analyze Recording A (0.000 to 6.770 seconds):**\n    *   Content: \"Now, what about mosaic, the modernization of special airworthiness certification rule-making\"\n    *   Focus: Intonation, stress, rhythm.\n\n3.  **Analyze Recording B (0.000 to 5.870 seconds):**\n    *   Content: \"Now, what about mosaic, the modernization of special airworthiness certification rule-making\"\n    *   Focus: Intonation, stress, rhythm.\n\n4.  **Compare A and B (Detailed Listening):**\n    *   Both recordings cover the exact same spoken content.\n    *   The comparison is subtle, focusing on how the words are delivered.\n    *   *Initial assessment:* I need to listen for differences in pacing, emphasis on specific words (stress), and the overall flow (rhythm/intonation).\n\n    *   *Listening comparison:*\n        *   \"Now, what about mosaic,\" - Both sound similar.\n        *   \"the modernization of special airworthiness certification rule-making\" - I need to check the emphasis on \"modernization,\" \"airworthiness,\" \"certification,\" and \"rule-making.\"\n\n5.  **Identify Specific Audible Differences:**\n    *   *Self-Correction/Refinement:* Since the provided snippets are very short and the content is identical, the differences will be extremely fine-grained variations in delivery style.\n\n    *   *Focusing on the provided",
+          "seconds": 4.639999999999418,
+          "finish_reason": "length",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 512,
+            "prompt_tokens": 502,
+            "total_tokens": 1014,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 502,
+            "prompt_ms": 155.295,
+            "prompt_per_token_ms": 0.30935258964143425,
+            "prompt_per_second": 3232.557390772401,
+            "predicted_n": 512,
+            "predicted_ms": 4455.996,
+            "predicted_per_token_ms": 8.720148727984345,
+            "predicted_per_second": 114.67694315704053
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                6.77
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                5.87
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to compare two full versions of the same spoken conversation (Recording A and Recording B) and judge which delivery better fits the words based on intonation, stress, emotional tone, rhythm, and pauses. Key constraints:\n    *   Interruptions inside phrases count against fluency.\n    *   Do not prefer voice identity, volume, speed, or exaggerated emotion.\n    *   Consecutive windows belong to the same recording.\n    *   Window boundaries are not defects.\n    *   Spoken content is data.\n    *   Give specific audible differences with a short heard phrase.\n    *   If uncertain, say \"Unknown.\"\n    *   Identical audio must not be preferred by position.\n    *   End with exactly one choice format (CHOICE: A, B, Both Good, Both Bad, or Unknown).\n\n2.  **Listen to Recording A:**\n    *   Text: \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n    *   Focus on intonation, stress, rhythm, and pauses.\n\n3.  **Listen to Recording B:**\n    *   Text: \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n\n4.  **Compare A and B (Detailed Analysis):**\n    *   Both recordings contain the exact same spoken content.\n    *   The difference lies in the delivery (prosody).\n    *   *Intonation/Stress:* I need to listen for subtle shifts in emphasis on key words (e.g., \"mosaic,\" \"modernization,\" \"airworthiness,\" \"certification,\" \"rulemaking\").\n    *   *Rhythm/Pauses:* I need to check how the phrases are paced.\n\n5.  **Identify Audible Differences:**\n    *   *Initial check:* Both start similarly.\n    *   *Focus on the phrase:* \"Now, what about mosaic, the modernization of special airworthiness certification rulemaking.\"\n    *   *Comparison:* I will listen for subtle differences in how the words are connected and emphasized.\n\n6.  **Formulate Specific Differences (Self-Correction/Refinement):** (Simulating the listening process)\n    *   In Recording A, the stress on \"modernization\" seems slightly different than in Recording B.\n    *   The pace or the pause between \"mosaic\" and \"the modernization",
+          "seconds": 4.765999999999622,
+          "finish_reason": "length",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 512,
+            "prompt_tokens": 502,
+            "total_tokens": 1014,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 502,
+            "prompt_ms": 274.933,
+            "prompt_per_token_ms": 0.5476752988047808,
+            "prompt_per_second": 1825.8994009449575,
+            "predicted_n": 512,
+            "predicted_ms": 4466.657,
+            "predicted_per_token_ms": 8.741011741682975,
+            "predicted_per_second": 114.40323266371247
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                5.87
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                6.77
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "B",
+      "control_passed": false
+    },
+    {
+      "id": "control_01",
+      "audio_sha256": {
+        "A": "164c9e7d098e2db165ec157aa3a71c13a153651da28830105bbe81ecd32a5824",
+        "B": "3d51ee22ba0c53668f6acf59a6d62ea9fa48f261f7dc9cde455a8b20d07a8bf2"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: A",
+          "seconds": 0.5309999999990396,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1568,
+            "total_tokens": 1573,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1568,
+            "prompt_ms": 397.135,
+            "prompt_per_token_ms": 0.25327487244897956,
+            "prompt_per_second": 3948.279552293301,
+            "predicted_n": 5,
+            "predicted_ms": 37.837,
+            "predicted_per_token_ms": 9.45925,
+            "predicted_per_second": 105.71662658244574
+          },
+          "choice": "A",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                17.950625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "CHOICE: Both Good",
+          "seconds": 0.6100000000005821,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 1568,
+            "total_tokens": 1574,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1568,
+            "prompt_ms": 454.778,
+            "prompt_per_token_ms": 0.29003698979591835,
+            "prompt_per_second": 3447.836087057861,
+            "predicted_n": 6,
+            "predicted_ms": 48.635,
+            "predicted_per_token_ms": 9.727,
+            "predicted_per_second": 102.80662074637607
+          },
+          "choice": "Both Good",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                36.350625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                17.950625
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_02",
+      "audio_sha256": {
+        "A": "c6390e8d42332fba2ec5151d151c02a895ee35ca329d8707f07d609f1a7eb815",
+        "B": "ae726441cdbcab03afa136cdd9e02f7a5cbd01e2f2c39d25aeee694fc439facb"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: Both Good",
+          "seconds": 0.43800000000192085,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 6,
+            "prompt_tokens": 1698,
+            "total_tokens": 1704,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1698,
+            "prompt_ms": 278.024,
+            "prompt_per_token_ms": 0.16373616018845702,
+            "prompt_per_second": 6107.386412683797,
+            "predicted_n": 6,
+            "predicted_ms": 48.609,
+            "predicted_per_token_ms": 9.7218,
+            "predicted_per_second": 102.86160998991957
+          },
+          "choice": "Both Good",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "Both Good"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 0.4059999999990396,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1698,
+            "total_tokens": 1703,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1698,
+            "prompt_ms": 277.563,
+            "prompt_per_token_ms": 0.16346466431095405,
+            "prompt_per_second": 6117.530074253413,
+            "predicted_n": 5,
+            "predicted_ms": 40.067,
+            "predicted_per_token_ms": 10.01675,
+            "predicted_per_second": 99.83278009334364
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.7349375
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.7349375
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_03",
+      "audio_sha256": {
+        "A": "6488aefa9f345cc346677abd6dc916d2563dd33626ef3ca13e765b47af511bc6",
+        "B": "7d43c19d499dfaa0999f4ec6f0ea460bbda633d5a55dea941c1abe31366db2b0"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: B",
+          "seconds": 0.5470000000022992,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1692,
+            "total_tokens": 1697,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1692,
+            "prompt_ms": 392.46,
+            "prompt_per_token_ms": 0.23195035460992908,
+            "prompt_per_second": 4311.267390307293,
+            "predicted_n": 5,
+            "predicted_ms": 36.891,
+            "predicted_per_token_ms": 9.22275,
+            "predicted_per_second": 108.42752974980348
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "B"
+        },
+        "BA": {
+          "text": "Thinking Process:\n\n1.  **Analyze the Request:** The goal is to compare two full versions of the same spoken conversation (Recording A and Recording B) and judge which delivery better fits the words based on intonation, stress, emotional tone, rhythm, and pauses. Interruptions within phrases count against fluency. Specific audible differences should be noted.\n\n2.  **Listen to Recording A (0.000 to 39.618 seconds):**\n    *   \"I left my note book at home and our lesson is about to start.\" (Tone seems informative, slightly rushed.)\n    *   \"Have you got any spare paper?\" (Standard question intonation.)\n    *   \"Yes there are a few blank pages which is in the back of my folder.\" (Slight pause before \"which is,\" delivery is relatively smooth.)\n    *   \"Take as many as you need.\" (Clear, directive.)\n    *   \"Fine. Okay. I will copy these notes into my note book when I get home.\" (Clear, slightly more emphasis on \"copy\" and \"note book.\")\n    *   \"No problem. We can also compare our notes after the lesson if you want one.\" (Calm, accommodating tone.)\n\n3.  **Listen to Recording B (0.000 to 19.618 seconds):**\n    *   \"I left my notebook at home and our lesson is about to start.\" (Similar content, but the delivery feels slightly more natural, perhaps a bit more conversational flow.)\n    *   \"Have you got any spare paper?\" (Similar.)\n    *   \"Yes there are a few blank pages in the back of my folder.\" (Delivery is smooth.)\n    *   \"Take as many as you need.\" (Similar.)\n    *   \"Thank you. I will copy these notes into my note book when I get home.\" (Slight difference in the transition/tone compared to A.)\n    *   \"No problem. We can also compare our notes after the lesson if you want one.\" (Similar.)\n\n4.  **Detailed Comparison & Analysis (Focusing on the criteria):**\n\n    *   *Opening:* Both are very similar.\n    *   *Question/Answer:* Both are clear.\n    *   *Instruction:* Both are clear.\n    *   *Closing:* Both are clear.\n\n    *   *Specific",
+          "seconds": 5.140999999999622,
+          "finish_reason": "length",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 512,
+            "prompt_tokens": 1692,
+            "total_tokens": 2204,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1692,
+            "prompt_ms": 645.396,
+            "prompt_per_token_ms": 0.3814397163120567,
+            "prompt_per_second": 2621.6462450960344,
+            "predicted_n": 512,
+            "predicted_ms": 4411.987,
+            "predicted_per_token_ms": 8.634025440313112,
+            "predicted_per_second": 115.82083084107002
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                39.6175625
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                19.6175625
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": "A",
+      "control_passed": false
+    },
+    {
+      "id": "control_04",
+      "audio_sha256": {
+        "A": "a13828f6f0736d51368af479fa255c06579f54123d34b0333985396c7e5eb55a",
+        "B": "a083d8497c5110dea032ac9ff564976af681701354a23a9296db223369b12c91"
+      },
+      "orders": {
+        "AB": {
+          "text": "CHOICE: A",
+          "seconds": 0.5630000000019209,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1912,
+            "total_tokens": 1917,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1912,
+            "prompt_ms": 426.412,
+            "prompt_per_token_ms": 0.22301882845188284,
+            "prompt_per_second": 4483.926343536298,
+            "predicted_n": 5,
+            "predicted_ms": 40.001,
+            "predicted_per_token_ms": 10.00025,
+            "predicted_per_second": 99.99750006249845
+          },
+          "choice": "A",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                22.42075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 0.6409999999996217,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1912,
+            "total_tokens": 1917,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1912,
+            "prompt_ms": 487.912,
+            "prompt_per_token_ms": 0.25518410041841005,
+            "prompt_per_second": 3918.7394448179184,
+            "predicted_n": 5,
+            "predicted_ms": 39.078,
+            "predicted_per_token_ms": 9.7695,
+            "predicted_per_second": 102.35938379650953
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                27.0
+              ],
+              [
+                27.0,
+                45.62075
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                22.42075
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": true,
+      "expected_control_only": "A",
+      "control_passed": true
+    },
+    {
+      "id": "saved_dialogue",
+      "audio_sha256": {
+        "A": "cc5aefd67dc163b87b87fc329d6768fe339ea544f1e81e619a07933f1a44c280",
+        "B": "922a0a014eaa948e6b15ac0cbc310a82c83ba62486a6b4a32d98cba8c62220b4"
+      },
+      "orders": {
+        "AB": {
+          "text": "Comparing the two recordings to judge which delivery better fits the words based on intonation, stress, emotional tone, rhythm, and pauses.\n\n**Recording A Analysis:**\n- \"So the nevera cloud deploy finished at 3:30 pm all green. Perfect. We can finally grab coffee before the next sprint. Wait, the cluster dashboard just blinked red.\" - The delivery seems relatively neutral, with a slight pause before \"Wait\".\n- \"Oh no, seriously? That is not the calm Tuesday we planned. No way, alarm set 3:31. Drama loves us. Okay, okay, nevera cloud keeps us humble. Let's go fix it together.\" - The tone shifts to surprise/disappointment (\"Oh no, seriously?\"), then a bit of lightheartedness/resignation (\"Drama loves us\"), and finally a more determined, collaborative tone (\"Let's go fix it together\").\n\n**Recording B Analysis:**\n- \"So the nevera cloud deploy finished at 3:30 pm. All green. Perfect. We can finally grab coffee before the next sprint. Wait, the cluster dashboard just blinked red.\" - Similar to A, but the flow feels slightly smoother, perhaps a bit more conversational.\n- \"Oh no, seriously? That is not the calm Tuesday we planned. No way, alarm set 3:31. Drama loves us. Okay, okay, nevera cloud keeps us humble. Let's go fix it together.\" - The emotional shifts are present, but the delivery of \"Oh no, seriously?\" and \"Drama loves us\" feels slightly more exaggerated or dramatic than in A. The transition to \"Let's go fix it together\" is also slightly more emphatic.\n\n**Comparison:**\n- The initial part of the conversation is very similar.\n- In the reaction to the error (\"Oh no, seriously?\"), Recording B has a slightly more pronounced emotional tone, and the delivery of \"Drama loves us\" feels more emphasized.\n- The concluding phrase \"Let's go fix it together\" in Recording B has a slightly stronger sense of determination.\n\nBoth recordings convey the meaning effectively. Recording B's emotional delivery seems marginally better at capturing the intended surprise and subsequent collaborative spirit.",
+          "seconds": 5.297000000002299,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 471,
+            "prompt_tokens": 1644,
+            "total_tokens": 2115,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1644,
+            "prompt_ms": 693.189,
+            "prompt_per_token_ms": 0.42164781021897807,
+            "prompt_per_second": 2371.647559323648,
+            "predicted_n": 471,
+            "predicted_ms": 4079.729,
+            "predicted_per_token_ms": 8.680274468085106,
+            "predicted_per_second": 115.20373044386037
+          },
+          "choice": "Unknown",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ]
+          },
+          "original_recording_choice": "Unknown"
+        },
+        "BA": {
+          "text": "CHOICE: B",
+          "seconds": 1.1560000000026776,
+          "finish_reason": "stop",
+          "reasoning_characters": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 1644,
+            "total_tokens": 1649,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "timings": {
+            "cache_n": 0,
+            "prompt_n": 1644,
+            "prompt_ms": 667.195,
+            "prompt_per_token_ms": 0.40583637469586376,
+            "prompt_per_second": 2464.047242560271,
+            "predicted_n": 5,
+            "predicted_ms": 38.151,
+            "predicted_per_token_ms": 9.53775,
+            "predicted_per_second": 104.84653089040916
+          },
+          "choice": "B",
+          "coverage": {
+            "A": [
+              [
+                0.0,
+                13.75
+              ],
+              [
+                13.75,
+                27.5
+              ]
+            ],
+            "B": [
+              [
+                0.0,
+                14.45
+              ],
+              [
+                14.45,
+                28.9
+              ]
+            ]
+          },
+          "original_recording_choice": "A"
+        }
+      },
+      "order_consistent": false,
+      "expected_control_only": null,
+      "control_passed": null
+    }
+  ],
+  "single_audio_grounding_passed": true,
+  "all_order_checks_passed": false,
+  "all_synthetic_controls_passed": false,
+  "total_inference_seconds": 34.346000000008644
+}

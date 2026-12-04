@@ -8,6 +8,59 @@ from conversation_listening import background_replays
 from tests.conversation_replay_fake import VirtualPlayers
 
 class RationaleBackgroundListeningTests(unittest.TestCase):
+    def retry_flow(self,tmp):
+        flow=self.flow(tmp);flow.configure_rationale_short_listening()
+        flow.mouse=Mock(interference_count=0);flow.mouse.check_observation.return_value=False
+        flow.replay_interrupted=True;flow.listening_retry_at=0
+        flow.analysis_process=Mock();flow.analysis_process.poll.return_value=None
+        flow.verify_replay_identity=Mock();flow.grab=Mock()
+        return flow
+
+    def test_saved_failure_did_not_complete_any_short_listen(self):
+        root=Path('tests/fixtures/dec02_analysis_listening_stopped')
+        self.assertEqual(json.loads((root/'replay_progress.json').read_text())['completed'],[])
+        self.assertTrue(json.loads((root/'listening_plan.json').read_text())['actions'])
+        receipt=json.loads((root/'receipt.json').read_text())
+        self.assertFalse(receipt['exception_detail_recorded'])
+
+    def test_unchanged_bound_page_does_not_repeat_full_page_identity_ocr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            flow=self.flow(tmp);flow.grab=Mock(return_value=(object(),None));flow.hwnd=1
+            flow.same_identity_pixels=Mock(return_value=True);flow.mouse=Mock(interference_count=3)
+            flow.top=Mock(side_effect=AssertionError('No whole-page rescan'))
+            flow.verify_replay_identity()
+            self.assertEqual(flow.replay_revision,3);flow.top.assert_not_called()
+
+    def test_interrupted_listening_resumes_after_context_returns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            flow=self.retry_flow(tmp)
+            self.assertTrue(flow.resume_analysis_listening())
+            self.assertFalse(flow.replay_interrupted)
+            self.assertEqual([a.player for a in flow.replay_driver.queue],['A','B'])
+            flow.verify_replay_identity.assert_called_once()
+
+    def test_running_interrupted_segment_must_pause_before_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            flow=self.retry_flow(tmp);driver=flow.replay_driver
+            action=driver.queue.pop(0);driver.active={'action':action}
+            driver.stop=Mock(side_effect=RuntimeError('pause not confirmed'))
+            flow.suspend_analysis_listening=Mock(side_effect=lambda exc:setattr(flow,'replay_interrupted',True))
+            self.assertFalse(flow.resume_analysis_listening())
+            self.assertTrue(flow.replay_interrupted)
+            self.assertEqual([a.player for a in driver.queue],['B'])
+            self.assertIs(driver.active['action'],action)
+            flow.mouse.click_box.assert_not_called()
+
+    def test_no_retry_during_manual_input_or_after_model_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            flow=self.retry_flow(tmp);flow.mouse.check_observation.return_value=True
+            self.assertFalse(flow.resume_analysis_listening())
+            flow.verify_replay_identity.assert_not_called()
+            flow.listening_retry_at=0;flow.mouse.check_observation.return_value=False
+            flow.analysis_process.poll.return_value=0
+            self.assertFalse(flow.resume_analysis_listening())
+            flow.verify_replay_identity.assert_not_called();flow.mouse.click_box.assert_not_called()
+
     def test_random_positions_and_lengths_stay_inside_both_recordings(self):
         rng=random.Random(19);actions=[]
         for index in range(20):
@@ -54,6 +107,7 @@ class RationaleBackgroundListeningTests(unittest.TestCase):
                 self.assertIs(flow.configure_rationale_short_listening(),expected)
                 self.assertEqual(flow.background_listening,expected)
                 if expected:self.assertEqual([a.player for a in flow.replay_driver.queue],['A','B'])
+                if expected:self.assertTrue(all(a.start==0 for a in flow.replay_driver.queue))
 
     def test_repeats_pairs_until_ready_then_stops_without_finishing_queue(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,10 +120,16 @@ class RationaleBackgroundListeningTests(unittest.TestCase):
                 lambda:backend.now,short_pause_rng=flow.rationale_listening_rng)
             driver.stop_fast=driver.stop;flow.replay_driver=driver
             flow.web_replays=True  # Exercise the legacy virtual webpage driver explicitly.
+            recovered=False
             with patch('conversation_form_prefetch.prepare',side_effect=AssertionError('must not scroll between short listens')):
                 for _ in range(300):
+                    if len(driver.completed)>=2 and not recovered:
+                        flow.replay_interrupted=True;flow.listening_retry_at=0
+                        flow.verify_replay_identity=Mock();backend.mouse.check=Mock()
+                        recovered=True
                     flow.analysis_tick();backend.advance(.5)
                     if len(driver.completed)>=4:break
+            self.assertTrue(recovered)
             self.assertEqual([a['player'] for a in driver.completed],['A','B','A','B'])
             self.assertTrue(all(2.99<=a['end']-a['start']<=7.01 for a in driver.completed))
             self.assertTrue(any(a['start']>0 for a in driver.completed))

@@ -34,7 +34,21 @@ class OCRStartupTests(unittest.TestCase):
   progress=(None,{'phase':'ui_recognize','items':80})
   parent.recv.side_effect=[('ready',True),progress,progress,(True,'done')]
   engine=IsolatedOCR();self.addCleanup(engine.close)
-  with patch('isolated_ocr.mp.get_context',return_value=context),patch('isolated_ocr.time.monotonic',side_effect=[100,100,120,121]):
+  with patch('isolated_ocr.mp.get_context',return_value=context),patch('isolated_ocr.time.monotonic',side_effect=[100,100,120,120,121,121]):
    self.assertEqual(engine.request('ui_lines','image'),'done')
   self.assertEqual([call.args[0] for call in parent.poll.call_args_list],[45,15,10,9])
+ def test_detection_does_not_consume_recognition_allowance(self):
+  context=Mock();parent=Mock();context.Pipe.return_value=(parent,Mock());parent.poll.return_value=True
+  parent.recv.side_effect=[('ready',True),(None,{'phase':'ui_recognize','items':7}),(True,'done')]
+  engine=IsolatedOCR();self.addCleanup(engine.close)
+  with patch('isolated_ocr.mp.get_context',return_value=context),patch('isolated_ocr.time.monotonic',side_effect=[100,100,110,110]):
+   self.assertEqual(engine.request('ui_lines','image'),'done')
+  self.assertEqual([c.args[0] for c in parent.poll.call_args_list],[45,15,8.5])
+ def test_long_lines_receive_measured_work_budget_with_same_absolute_cap(self):
+  context=Mock();parent=Mock();context.Pipe.return_value=(parent,Mock());parent.poll.return_value=True
+  parent.recv.side_effect=[('ready',True),(None,{'phase':'ui_recognize','items':2,'work_units':40.}),(True,'done')]
+  engine=IsolatedOCR();self.addCleanup(engine.close)
+  with patch('isolated_ocr.mp.get_context',return_value=context),patch('isolated_ocr.time.monotonic',side_effect=[100,100,110,110]):
+   self.assertEqual(engine.request('ui_lines','image'),'done')
+  self.assertEqual([c.args[0] for c in parent.poll.call_args_list],[45,15,20])
 if __name__=='__main__':unittest.main()

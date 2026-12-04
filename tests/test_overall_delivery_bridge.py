@@ -6,6 +6,27 @@ from audio_lab.overall_delivery_review import evaluate,load_review,packet_for,pa
 
 
 class OverallDeliveryBridgeTests(unittest.TestCase):
+    def test_ready_tie_is_not_sent_through_a_second_full_audio_model(self):
+        from audio_lab.overall_delivery_review import finalize
+        for choice in ('Both Good','Both Bad'):
+            with self.subTest(choice=choice),tempfile.TemporaryDirectory() as tmp:
+                folder=Path(tmp);result=self.fixture(folder)
+                result['inference_device']='cuda'
+                row={'state':'ready','choice':choice,'text':'Both keep a steady tone, and the pauses fit the words.'}
+                with patch('audio_lab.overall_delivery_review.evaluate',return_value=row),patch('audio_lab.direct_overall_resolution.resolve') as fallback:
+                    finished=finalize(folder,result)
+                fallback.assert_not_called()
+                self.assertEqual(finished['judgments']['overall']['judgment'],choice)
+
+    def test_unresolved_audio_still_requires_the_existing_fallback(self):
+        from audio_lab.overall_delivery_review import finalize
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);result=self.fixture(folder);result['inference_device']='cuda'
+            unresolved={'state':'unresolved','choice':'Unknown','text':None,'error':'insufficient evidence'}
+            with patch('audio_lab.overall_delivery_review.evaluate',return_value=unresolved),patch('audio_lab.direct_overall_resolution.resolve',return_value=unresolved) as fallback:
+                finished=finalize(folder,result)
+            fallback.assert_called_once()
+            self.assertEqual(finished['state'],'uncertain')
     def test_reasoner_is_not_unloaded_between_rating_and_rationale(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp);result=self.fixture(folder);events=[];choices=iter(('A','B'))

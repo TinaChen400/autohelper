@@ -8,7 +8,7 @@ from same_rating_dialog import empty_field_press
 
 def is_placeholder(contents):
     normalized=''.join(c for c in contents.lower() if c.isalnum())
-    return normalized.startswith(('requiredin12sentences','requiredln12sentences','requiredinl2sentences'))
+    return normalized.startswith(('requiredin12sentences','requiredln12sentences','requiredinl2sentences','reguiredin12sentences'))
 
 
 def prepare_field(flow,image,screen):
@@ -42,7 +42,7 @@ def complete(controller,image,screen,judgments):
     rows=screen['rows']
     if len(rows)!=1 or rows[0].get('selection_state')!='selected':
         raise RuntimeError('整体偏好尚未确认选中，未填写理由。')
-    from rating_reader import judgment_name,refresh_selections,submit_enabled
+    from rating_reader import judgment_name,refresh_selections,submit_enabled,refresh_submit_boxes
     winner=judgment_name(rows[0]['selected'])
     fast=getattr(flow,'direct_result_fill',False) is True
     prepared=cached_field(flow,image) if fast else None
@@ -59,7 +59,8 @@ def complete(controller,image,screen,judgments):
     placeholder=is_placeholder(contents)
     if contents and not placeholder:
         if saved and saved.get('winner')==winner and readback_matches(saved['text'],contents):
-            return image,{**screen,'submit_enabled':submit_enabled(image,screen['submit_boxes'])}
+            boxes=refresh_submit_boxes(flow.detector,image,screen['submit_boxes'])
+            return image,{**screen,'submit_boxes':boxes,'submit_enabled':submit_enabled(image,boxes)}
         raise RuntimeError('理由框已有文字，保留原文；尚未确认是助手输入的内容。')
     from localized_justification import load_localized_evidence
     from preference_variety import remember,recent_texts
@@ -76,8 +77,19 @@ def complete(controller,image,screen,judgments):
     evidence=dict((controller.record.data.get('model') or {}).get('judgments',judgments))
     evidence={key:value for key,value in evidence.items() if key not in ('quality','speaker')}
     evidence['overall']=judgments['overall']
-    from rationale_style import evidence_reason
-    text=keyboard_safe_comment(evidence_reason(winner,evidence,localized,context,recent=recent_texts(flow)))
+    current_observations=judgments['overall'].get('evidence',{}).get('delivery_observations',[])
+    if current_observations:
+        localized={**localized,'delivery_observations':[*localized.get('delivery_observations',[]),*current_observations]}
+    from audio_lab.original_rationale import load as load_prepared_rationale
+    prepared_reason=load_prepared_rationale(folder,winner)
+    if prepared_reason is not None:
+        text=keyboard_safe_comment(prepared_reason['text'])
+    elif getattr(flow,'detailed_rationale_required',False) is True:
+        raise RuntimeError('本题缺少已绑定的具体听感理由；保留评分，不再用 more natural 固定模板回填。')
+    else:
+        # Compatibility for saved historical replays/older forms only.
+        from rationale_style import evidence_reason
+        text=keyboard_safe_comment(evidence_reason(winner,evidence,localized,context,recent=recent_texts(flow)))
     fresh=flow.snapshot();controller.guard_question()
     if fast:
         if cached_field(flow,fresh) is None:raise RuntimeError('理由框内容或布局已变化，未覆盖。')
@@ -88,10 +100,11 @@ def complete(controller,image,screen,judgments):
     if press is None:raise RuntimeError('未确认理由框内空白位置。')
     def before_press():
         controller.guard_question()
+        # The current blank field was checked immediately above. Moving our
+        # pointer over it must not trigger another pixel/OCR validation.
+        if fast:return
         current=flow.snapshot()
-        if fast:
-            if cached_field(flow,current,ignore=press) is None:raise RuntimeError('理由输入前文字已变化，未覆盖。')
-        else:
+        if not fast:
             reading=field_text(flow.detector,current,field)
             if reading and not is_placeholder(reading):
                 raise RuntimeError('理由输入前文字已变化，未覆盖。')
@@ -101,15 +114,17 @@ def complete(controller,image,screen,judgments):
     path.write_text(json.dumps({'winner':winner,'text':text,'state':'typing'},ensure_ascii=False),encoding='utf-8')
     flow.mouse.click_box(press,fresh.shape,before_press=before_press,quick=True)
     previous_speed=getattr(flow.mouse,'fast_reason_typing',False)
-    if fast:flow.mouse.fast_reason_typing=True
+    # Direct dispatch means start now, not instant keyboard input.
+    flow.mouse.fast_reason_typing=False
     try:flow.mouse.type_ascii(text)
     finally:
-        if fast:flow.mouse.fast_reason_typing=previous_speed
+        flow.mouse.fast_reason_typing=previous_speed
     for _ in range(3):
         flow.mouse.wait_observation(.4);fresh=flow.snapshot()
         if readback_matches(text,field_text(flow.detector,fresh,field,expected=text)):
             path.write_text(json.dumps({'winner':winner,'text':text,'state':'verified'},ensure_ascii=False),encoding='utf-8')
             remember(flow,winner,text)
-            return fresh,{**screen,'rows':refresh_selections(fresh,rows),
-                'submit_enabled':submit_enabled(fresh,screen['submit_boxes'])}
+            boxes=refresh_submit_boxes(flow.detector,fresh,screen['submit_boxes'])
+            return fresh,{**screen,'rows':refresh_selections(fresh,rows),'submit_boxes':boxes,
+                'submit_enabled':submit_enabled(fresh,boxes)}
     raise RuntimeError('理由已输入但读回未匹配，保留文字，不重复输入。')

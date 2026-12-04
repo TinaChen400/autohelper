@@ -1,4 +1,6 @@
 import threading
+import tempfile
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock,patch
@@ -16,6 +18,7 @@ class IntegratedStartTests(unittest.TestCase):
         checkpoint.start();self.addCleanup(checkpoint.stop)
 
     def test_original_mode_routes_reference_conversation_using_same_worker(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
         app=Mock(task_mode=None,audio_workflow=None,task_future=None,
                  required_previous_marker=None,human_fields={})
         app.local_work_pending.return_value=False
@@ -31,9 +34,10 @@ class IntegratedStartTests(unittest.TestCase):
         event,send=threading.Event(),Mock()
         app.start_task.side_effect=lambda work:work(event,send)
         with patch('integrated_app.Settings'), \
+             patch('integrated_app.ROOT',Path(temporary.name)), \
              patch.object(IntegratedApp,'timer_restart_allowed',return_value=True), \
              patch('integrated_app.foreground',return_value=True), \
-             patch('integrated_app.grab',return_value=(object(),None)), \
+             patch('integrated_app.grab',return_value=(np.zeros((100,100,3),np.uint8),None)), \
              patch('conversation_auto.conversation_work') as conversation, \
              patch('continuous_runner.ContinuousRunner') as legacy:
             IntegratedApp._run_integrated_now(app)
@@ -159,8 +163,9 @@ class IntegratedStartTests(unittest.TestCase):
         with patch('integrated_app.foreground',return_value=False),patch('integrated_app.RecordedWorkflow') as flow, \
                 patch('integrated_app.grab',return_value=(None,None)), \
                 patch('continuous_runner.ContinuousRunner') as runner:
-            app.start_task.call_args.args[0](event,Mock())
-            self.assertTrue(runner.call_args.args[3]())
+            with self.assertRaisesRegex(RuntimeError,'尚未开始识别、录音或播放'):
+                app.start_task.call_args.args[0](event,Mock())
+            runner.assert_not_called()
             flow.assert_not_called()
 
 
