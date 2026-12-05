@@ -35,6 +35,10 @@ def try_start_view(flow):
         'lines':[{'text':t,'score':float(s),'box':np.asarray(q).tolist()} for q,t,s in lines],
         'schema_guard_complete':False},ensure_ascii=False),encoding='utf-8')
     flow.v2_scan_report=report;flow.expected_start_identity=tuple(identity)
+    points=np.concatenate([np.asarray(q) for q,t,s in proof]);x,y=np.floor(points.min(axis=0)).astype(int);r,b=np.ceil(points.max(axis=0)).astype(int)
+    x,y=max(0,x),max(0,y);r,b=min(image.shape[1],r),min(image.shape[0],b)
+    flow.v2_fast_identity_reference={'identity':tuple(identity),'box':(x,y,r,b),
+        'pixels':image[y:b,x:r].copy(),'shape':image.shape}
     flow.log('fast_start_structure_bound',identity_scanned=dict(identity),seconds=report['seconds'],
              form_confirmation_pending=True,unique_start_verified=True,A_zero_verified=True)
     return image,lines,players

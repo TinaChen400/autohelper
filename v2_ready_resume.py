@@ -24,7 +24,7 @@ def restore(source,destination,identity,durations):
         'rationale_passage_review','grounded_comment','rating_form_cache','user_rationale',
         'direct_audio_sections','overall_delivery_review','direct_overall_resolution',
         'phrase_interruption_check','paired_audio_tie_check','task_profile','audio_model_runtime',
-        'reasoner_runtime','model_timing','audio_notes_checkpoint')
+        'reasoner_runtime','model_timing','audio_notes_checkpoint','joint_audio_observations','joint_audio_raw','v2_audio_stage_exit')
  for name in names:
   for suffix in ('.json','.png'):
    p=source/(name+suffix)

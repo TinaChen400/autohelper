@@ -8,7 +8,13 @@ def validate(flow,fresh,box,player,identity_scope=None):
     def reject(reason,**fields):
         flow.log('start_gate_rejected',reason=reason,**fields)
         return False
-    marker=flow.detector.read_question_marker(fresh,fresh=True)
+    reference=getattr(flow,'v2_fast_identity_reference',None)
+    unchanged=False
+    if reference and dict(reference['identity'])==dict(flow.identity) and reference['shape']==fresh.shape:
+        x,y,r,b=reference['box'];unchanged=np.array_equal(reference['pixels'],fresh[y:b,x:r])
+    if unchanged:
+        marker=tuple(flow.identity);flow.log('start_identity_pixels_reused',same_question=True,exact_badge_pixels=True)
+    else:marker=flow.detector.read_question_marker(fresh,fresh=True)
     if dict(marker)!=dict(flow.identity):
         import time
         scoped=(isinstance(identity_scope,dict) and identity_scope.get('identity')==dict(flow.identity)

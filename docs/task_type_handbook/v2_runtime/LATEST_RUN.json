@@ -1,39 +1,62 @@
 {
   "branch": "codex/overall-v2-20261204",
-  "state": "online_stopped_after_stop_or_escape_waiting_for_user",
+  "state": "offline_acceptance_passed",
   "question": {
     "prompt": "16453481",
     "run": "34150"
   },
-  "last_online_attempt": "artifacts/conversation_auto/20261205_212002_233634",
+  "last_online_attempt": "artifacts/conversation_auto/20261205_215453_635718",
   "fresh_new_question_end_to_end_passed": false,
   "live_start_under_ten_seconds_verified": false,
   "fast_header_real_gpu_ocr_seconds": [
-    3.36,
-    1.344
+    6.436999999998079,
+    1.1719999999986612
   ],
-  "latest_ordered_comparison_real_inference_verified": false,
-  "unit_tests_passed": 64,
+  "latest_ordered_comparison_real_inference_verified": true,
+  "unit_tests_passed": 69,
   "original_baseline_files_checked": 871,
   "original_baseline_changed": [],
-  "latest_full_regression_log": "artifacts/v2_ordered_decision_original_regressions.log",
+  "latest_full_regression_log": "artifacts/v2_offline_final_regressions.log",
   "last_fresh_model_internal_seconds": {
     "audio": 90.344,
     "text_wrapper": 43.047,
     "sum": 133.391
   },
-  "latest_candidate_quality": "Saved Both Good explanation insufficiently accounts for strongest contrast; do not claim equal quality verified.",
-  "next_action": "Wait for explicit return to online testing; revalidate current choice using ordered comparison, then test a NEW question from zero with fast-start and full raw recordings, analysis, fill and one submission.",
+  "latest_candidate_quality": "Four retained questions ready: A, B, A, Both Good. Six synthetic policy controls passed; independent real-audio accuracy not measured.",
+  "next_action": "Offline only. Latest code saved on V2 branch; online fresh end-to-end acceptance remains unverified.",
   "source_sha256": {
-    "v2_fast_start.py": "8ffab0c1c1419b947477b9b47097cdcdde5aff5efbe39e38cf1139d23c544f0e",
-    "v2_single_comparison.py": "9376535fe16afb8aefa294c1387ca7ed7a256d4be67fdd34d863c7c7f3d3cf13",
-    "v2_reason_style.py": "7a75d640b395a2b25c062967416253cc5612645dfea8fbe95183973a5306138c",
-    "v2_gpu_handoff.py": "7590cd86ecb4f915d04185e690b6cdbc21a179b0e50175d1dc2c449612083f90",
-    "v2_audio_policy.py": "272c027fdc0ab459b204ad171a77a989d72602d51e454c5a69a079118134042f",
-    "conversation_v2.py": "0562fed3f85907b30331e9888390dcd5dc64e4af66376ebe0624474dbbe0d9e6",
-    "conversation_form_prefetch.py": "bdf0f03f8f1cd9f3cfad828cde86adaf4e558eb46dc9fab199ab31c063305c0a",
-    "audio_lab/direct_delivery_notes.py": "7319111a971ecc8ec465865d15231106d67b579f10ffb240d1799cd78d14c991"
+    "v2_fast_start.py": "f1303f2d31f409e7116a8e57baa0a3df1e50354367d1b52d32c0a27a64b2de7c",
+    "v2_gate_guard.py": "78310e93d320ab3efb12ac93029e442170c676e583b4a4fd2a030708dc699b0c",
+    "v2_single_worker.py": "b08d7c619b2e2510fd02e54a062da5c6bebc7efd6fddfb9a3d6ab6757e453b62",
+    "v2_joint_audio_notes.py": "0acc0727466a81e2ade9871463ea00a5c5fff9ee0234bf296d36e7ee68dfd24b",
+    "v2_single_comparison.py": "ee2ece773f062373fd4d44aa304e716c7856484ba06b569f50c7bcf4f71a0a2c",
+    "v2_reason_style.py": "4575318b40d886af24165156f5a3a517bf0b3359659402241ab395dd8f1ebc2e",
+    "v2_preference_policy.py": "e4addb110a93bf0711e25b81c6e7fcda9000e9de6120d321d3a21155b43452f2",
+    "v2_fill.py": "5ac89c405b9fea20139fcaaa55796761d4b71bef395375557b6c67ad7dd54e7d"
   },
   "full_original_regression_passed": true,
-  "full_original_regression_seconds": 154.62
+  "full_original_regression_seconds": 309.3,
+  "last_completed_question": {
+    "prompt": "16453481",
+    "run": "34150"
+  },
+  "unstarted_question": {
+    "prompt": "16453672",
+    "run": "35387"
+  },
+  "offline_joint_audio_child_seconds": 35.891,
+  "offline_text_call_seconds": 7.641,
+  "candidate_quality_status": "Four saved questions replayed; synthetic directional/tie controls passed; no independent audio accuracy claim.",
+  "offline_acceptance_report": "artifacts\\v2_offline_acceptance_2026-12-05.json",
+  "offline_checks_passed": true,
+  "real_gpu_start_and_prepress_seconds": [
+    6.593000000000757,
+    1.2969999999986612
+  ],
+  "recent_ties_new_choices": [
+    "A",
+    "B",
+    "A",
+    "Both Good"
+  ]
 }

@@ -62,7 +62,7 @@ def describe_window(reviewer,audio,prompt,*,device,folder,name,start,end):
     raise RuntimeError(f'Audio observation empty after two attempts: {name} {start:.1f}-{end:.1f}s; recordings and completed notes retained')
 
 
-def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preference=False):
+def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preference=False,notes_only=False):
     from model_process import configure_headless_model_errors
     configure_headless_model_errors()
     if device not in ('cuda','cpu'):raise ValueError('Unsupported audio device')
@@ -221,6 +221,10 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
             'limitations':['Notes are model observations, not verified hearing or independent model qualification.']}
     write_json(folder/('supplementary_audio_review.json' if supplementary else 'conversation_review.json'),result)
     write_json(folder/'analysis_progress.json',{'phase':'complete','state':'audio_notes_need_agent_review'})
+    if notes_only:
+        if not enabled() or profile.get('required_answers')!=['overall']:
+            raise RuntimeError('notes_only只允许V2单项整体偏好分支')
+        return result
     if not supplementary:
         from audio_lab.paired_preference_check import applicable,build
         if applicable(profile) and device=='cuda' and not profile.get('allow_low_confidence_preference'):

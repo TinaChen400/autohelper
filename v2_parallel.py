@@ -30,7 +30,9 @@ def prestart(flow,cached=False):
     log=(flow.folder/'judge.log').open('w',encoding='utf-8')
     command=[str(root/'audio_lab/.venv_gpu/Scripts/python.exe'),'-m','v2_single_worker',str(flow.folder)]
     if cached:command.append('--cached')
-    try:flow.v2_prestarted_process=subprocess.Popen(limited_command(command),cwd=root,env=worker_environment(),stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    # The coordinator must not initialize Torch/CUDA. Only its audio child
+    # uses the resource wrapper, then exits before the text model is loaded.
+    try:flow.v2_prestarted_process=subprocess.Popen(command,cwd=root,env=worker_environment(),stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     finally:log.close()
     flow.v2_model_started=time.monotonic()
     flow.log('parallel_analysis_started',pid=flow.v2_prestarted_process.pid,form_confirmation_pending=True)
