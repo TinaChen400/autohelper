@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "image": "v2_stop.png",
+      "sha256": "c020300d5478f335c81ca9b72b46ce515fa0e8a1f8df680ac45edafe11b9c5ad",
+      "options": {
+        "Both Good": [
+          1561,
+          917,
+          70,
+          25
+        ],
+        "Response B": [
+          1447,
+          918,
+          95,
+          20
+        ],
+        "Response A": [
+          1330,
+          919,
+          93,
+          20
+        ],
+        "Both Bad": [
+          1647,
+          919,
+          59,
+          20
+        ]
+      },
+      "expected": "Both Good"
+    },
+    {
+      "image": "before_fill.png",
+      "sha256": "4418937f35066f6fad77148cf6b698c091e0f1a868c926e7d787b0d7d9e8fd41",
+      "options": {
+        "Response A": [
+          1330,
+          919,
+          93,
+          20
+        ],
+        "Response B": [
+          1448,
+          919,
+          95,
+          20
+        ],
+        "Both Good": [
+          1563,
+          919,
+          68,
+          20
+        ],
+        "Both Bad": [
+          1645,
+          919,
+          60,
+          20
+        ]
+      },
+      "expected": null
+    }
+  ]
+}

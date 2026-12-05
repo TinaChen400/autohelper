@@ -7,6 +7,38 @@ from v2_policy import recognize,coverage
 from conversation_v2 import ConversationV2
 
 class V2PolicyTests(unittest.TestCase):
+    def test_real_neutral_option_pixels_are_selected_only_after_click(self):
+        import cv2,hashlib
+        from v2_selection import refresh
+        folder=Path(__file__).parent/'fixtures/dec05_v2_tie_selection'
+        for case in json.loads((folder/'expected.json').read_text())['cases']:
+            path=folder/case['image'];self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),case['sha256'])
+            row=refresh(cv2.imread(str(path)),[{'key':'overall','options':case['options']}])[0]
+            self.assertEqual(row['selected'],case['expected'])
+            self.assertEqual(row['selection_state'],'selected' if case['expected'] else 'none')
+    def test_prefetched_form_cannot_survive_return_to_header_by_white_pixel_match(self):
+        from v2_form_binding import reuse_current
+        image=np.full((100,200,3),255,dtype=np.uint8)
+        old={'overall_only':True,'rows':[{'key':'overall'}]}
+        flow=SimpleNamespace(detector=Mock(),log=Mock(),prefetched_form=('old',old))
+        with patch('v2_form_binding.read',side_effect=RuntimeError('Current page shows header, not form')):
+            self.assertIsNone(reuse_current(flow,('old',old),image,0))
+        self.assertEqual(flow.prefetched_form,('old',old))
+        self.assertFalse(flow.log.call_args.kwargs['cached_coordinates_used'])
+    def test_unreadable_half_size_form_retries_native_anchors_before_direction(self):
+        from v2_form_reader import attach
+        q=np.array([[20,20],[200,20],[200,40],[20,40]])
+        image=np.full((1000,2000,3),255,dtype=np.uint8)
+        def read(pixels,**kwargs):return [(q,'soft unreadable text',.9)] if pixels.shape[1]==1000 else [(q,'Overall Preference',.99)]
+        detector=SimpleNamespace(rating_lines=Mock(),ui_lines=Mock(side_effect=read))
+        attach(detector);lines=detector.rating_lines(image)
+        self.assertIn('Overall Preference',[t for _,t,s in lines])
+        self.assertEqual(detector.ui_lines.call_count,2)
+    def test_navigation_missing_or_codec_softened_anchors_never_implies_top_overscroll(self):
+        from v2_form_navigation import action
+        self.assertEqual(action([],default=False),'down')
+        self.assertEqual(action([(None,'Overal Preferenee',.95)],default=False),'down')
+        self.assertEqual(action([(None,'Cannot evaluate this pair?',.95)],default=False),'up')
     def test_resume_uses_actual_two_full_percentages_but_never_unheard_zero(self):
         ident=(('prompt','16454186'),('run','34150'));image=np.full((200,500,3),255,dtype=np.uint8)
         with tempfile.TemporaryDirectory() as root:
@@ -217,7 +249,7 @@ class V2PolicyTests(unittest.TestCase):
                     else:
                         scan(flow)
                         report=json.loads((Path(d)/'v2_page_scan.json').read_text(encoding='utf-8'))
-                        self.assertTrue(report['bottom_reached']);self.assertEqual(len(report['views']),4)
+                        self.assertTrue(report['bottom_reached']);self.assertEqual(len(report['views']),3)
                         self.assertTrue((Path(d)/'v2_page_bottom.png').exists())
     def test_page_scan_does_not_call_unresponsive_scroll_bottom(self):
         from v2_page_scan import scan

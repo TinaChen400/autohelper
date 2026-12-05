@@ -144,6 +144,10 @@ def bind_overall_form(screen, lines):
 
 def automatic_submission_allowed(result,answers,screen,*,allow_candidates=False):
     """Judge completeness against the verified webpage, not a fixed five keys."""
+    from v2_policy import enabled
+    if enabled():
+        from v2_submission import allowed
+        if allowed(result,answers,screen,allow_candidates):return True
     if screen.get('overall_only') is True:
         if result.get('delivery_reviewed_overall') and not result.get('delivery_review_validation',{}).get('qualified'):
             reviewed=result.get('overall_delivery_review',{})

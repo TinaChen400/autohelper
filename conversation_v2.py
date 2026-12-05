@@ -47,14 +47,15 @@ class ConversationV2(ConversationAuto):
         # A sent wheel event does not mean the remote rendered frame moved.
         from v2_page_scan import body_same
         began=time.monotonic();moved=False;stable=0;previous=image;last_change=began
-        while time.monotonic()-began<7:
+        budget=4 if getattr(self,'v2_bottom_probe',False) else 7
+        while time.monotonic()-began<budget:
             self.mouse.wait_observation(.2)
             fresh=self.grab(self.hwnd)[0]
             moved=moved or not body_same(image,fresh)
             if body_same(previous,fresh):stable+=1
             else:stable=0;last_change=time.monotonic()
             previous=fresh
-            if moved and stable>=3 and time.monotonic()-began>=4 and time.monotonic()-last_change>=1.2:break
+            if moved and stable>=3 and time.monotonic()-last_change>=1.2:break
         self.log('scroll_render_observed',down=down,requested_notches=requested_notches,notches=notches,moved=moved,settled=stable>=2,seconds=time.monotonic()-began)
         if stable<2:self.log('scroll_codec_noise_retained',clicks_still_require_fresh_control_validation=True)
     def log(self,event,**fields):

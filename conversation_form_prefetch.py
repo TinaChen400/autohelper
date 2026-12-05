@@ -214,6 +214,11 @@ def reuse(flow):
     if not isinstance(bound,tuple) or len(bound)!=2:return None
     if not isinstance(getattr(flow,'prefetch_template',None),tuple):flow.prefetch_template=bound
     image=flow.grab(flow.hwnd)[0]
+    if getattr(flow,'v2_enabled',False):
+        # Badge verification can have scrolled back to the top. Similar white
+        # pixels at old row positions do not prove the form is still visible.
+        from v2_form_binding import reuse_current
+        return reuse_current(flow,bound,image,began)
     try:
         previous=bound[1]
         screen={**previous,'rows':refresh_selections(image,previous['rows']),

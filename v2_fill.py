@@ -1,7 +1,8 @@
 """Single-overall v2 filling: protect existing text, no final OCR readback."""
 from pathlib import Path
 import json,time
-from rating_reader import refresh_selections,judgment_name
+from rating_reader import judgment_name
+from v2_selection import refresh as refresh_selections
 from v2_handbook import record
 
 def fresh_form(detector,image,previous=None):
@@ -11,7 +12,7 @@ def fresh_form(detector,image,previous=None):
 def current_row(detector,image):
     from rating_reader import dimensions_from_lines
     rows=dimensions_from_lines(detector.rating_lines(image),image.shape)
-    if len(rows)!=1 or rows[0]['key']!='overall':raise RuntimeError('v2 当前实际选项行不唯一，未点击。')
+    if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:raise RuntimeError('v2 当前实际四选项未读全，未猜测为空或重复点击。')
     return refresh_selections(image,rows)[0]
 
 class FormMoved(RuntimeError):pass

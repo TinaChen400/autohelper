@@ -3,6 +3,21 @@ from conversation_form import checked_screen,rationale_minimum
 from rating_reader import is_overall_rationale_heading,judgment_name
 from v2_policy import phrase_match
 
+def reuse_current(flow,bound,image,began):
+ import time
+ from audio_lab.durable_io import write_json
+ try:screen=read(flow.detector,image,bound[1])
+ except RuntimeError as exc:
+  # Retain the verified schema as context for discovery, never its geometry.
+  flow.log('prefetch_geometry_rejected_after_navigation',error=str(exc),cached_coordinates_used=False)
+  return None
+ flow.prefetched_form=(image,screen)
+ flow.prefetch_template=(image,screen)
+ write_json(flow.folder/'form_prefetch_reuse.json',{'reuse_seconds':time.monotonic()-began,
+     'fresh_header_verified_by_caller':True,'layout_verified':True,'ocr_repeated':True,
+     'fresh_semantic_controls_verified':True,'cached_coordinates_used':False})
+ return image,screen
+
 def read(detector,image,previous=None,*,recognized_type=False,scope='conversation_overall'):
  try:return checked_screen(detector,image)
  except RuntimeError as original:

@@ -5,7 +5,7 @@
     "prompt": "16453612",
     "run": "34150"
   },
-  "state": "fixed_ab_single_pass_candidate_ready_not_submitted",
+  "state": "online_recovery_submitted_one_question",
   "automatic_end_to_end_passed": false,
   "previous_question": {
     "prompt": "16454186",
@@ -15,25 +15,25 @@
   },
   "capture_folder": "artifacts/conversation_auto/20261205_121021_065723",
   "timing_report": "artifacts/v2_field_test_pending_2026-12-05.json",
-  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_single_pass.pdf",
-  "pdf_sha256": "f92c2cb8bd92f9ef0d9f4ac44dee05a2ef09d5172b0ac2c5115cd62c4d795cd8",
-  "pdf_pages": 6,
+  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_online_update.pdf",
+  "pdf_sha256": "6681baf94e2ca5b6c517bd317e863914fe2f778ddf7fe4c867d61abcb6cca423",
+  "pdf_pages": 8,
   "rendered_and_visually_reviewed_pages": [
     1,
     2,
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8
   ],
-  "v2_tests_passed": 44,
+  "v2_tests_passed": 51,
   "original_regression_receipt_completion": "artifacts/v2_regression_receipt_completion.json",
   "original_isolation": {
     "checked_files": 871,
     "changed_original_files": [],
-    "passed": true,
-    "original_branch": "main",
-    "original_head": "00b3db42abb82d7a614d552d377dac80b97f61d9"
+    "passed": true
   },
   "no_online_restart_without_current_identity_and_existing_text_checks": true,
   "single_pass_measurement": "artifacts/v2_single_comparison_20261205_final/single_comparison_receipt.json",
@@ -45,5 +45,13 @@
     "rationale_style_passed": true,
     "source_unchanged_during_check": true
   },
-  "preloading_implemented": false
+  "preloading_implemented": false,
+  "next_question": {
+    "prompt": "16453547",
+    "run": "35387"
+  },
+  "automatic_recovery_submission_passed": true,
+  "fresh_single_attempt_end_to_end_passed": false,
+  "online_update_report": "artifacts\\v2_online_update_2026-12-05.json",
+  "current_original_regression_passed": true
 }

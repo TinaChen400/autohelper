@@ -1,0 +1,21 @@
+{
+  "name": "单项整体偏好＋理由题",
+  "version_date": "2026-12-05",
+  "scope": "isolated v2 worktree only; no new GUI mode",
+  "actual_fields": ["Overall Preference: A / B / Both Good / Both Bad", "Rationale: 1-2 sentences, at least 50 characters"],
+  "models": {
+    "audio_notes": "Gemma-4 E2B, CUDA",
+    "phrase_cue": "AnyAudio-Judge 7B, CUDA, not a preference vote",
+    "decision_and_reason": "Qwen2.5 14B, one fixed original A then B call, fully GPU resident"
+  },
+  "reason_topics_if_observed": ["pauses and rhythm", "turn-taking and responses", "stress and voice rises/falls", "pacing", "emotion fitting the words", "pronunciation", "skipped, garbled or cut-off words"],
+  "reason_policy": "Use one or two concrete current observations in casual English. No generic natural-and-consistent reason, no invented contrast, no voice preference or audio quality. Conditional examples are wording hints only.",
+  "outcome_policy": "No quotas, rotation, default ties or automatic swap audit. Both Good and Both Bad need evidence for both recordings with no clear edge.",
+  "startup": "Actual top/bottom screenshots and current identity; use layout memory for search and scroll span, never cached IDs or click coordinates. Stable actual movement can end the wait; one evidenced bottom-boundary probe.",
+  "recovery": "Return-to-header invalidates old form geometry. Read current controls again. Missing selected neutral label is not proof of no selection. Preserve same-question recordings, results and human text.",
+  "handbook": "docs/task_type_handbook/v2_runtime/DEC05_ONLINE_FLOW_UPDATE.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_online_update.pdf",
+  "evidence_report": "artifacts/v2_online_update_2026-12-05.json",
+  "verified_scope": "automatic recovery submission on 16453612/34150 confirmed next question 16453547/35387; not fresh single-attempt full first-listen end-to-end",
+  "preload_implemented": false
+}

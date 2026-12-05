@@ -18,8 +18,13 @@ def body_same(before,after):
 def scan(flow,max_views=24):
     began=time.monotonic();flow.mouse.check()
     image=flow.grab(flow.hwnd)[0]
-    flow.scroll_page(image,down=False,notches=24)
-    flow.mouse.wait_observation(.2)
+    reader=getattr(getattr(flow,'detector',None),'read_question_marker',None)
+    visible=reader(image,fresh=True) if callable(reader) else ()
+    already_top=isinstance(visible,(tuple,list)) and {'prompt','run'}<=dict(visible).keys()
+    if not already_top:
+        flow.scroll_page(image,down=False,notches=24)
+        flow.mouse.wait_observation(.2)
+    else:flow.log('initial_header_visible_no_redundant_scroll',identity_read=dict(visible))
     view=header_view(flow)
     for _ in range(3):
         if {'prompt','run'}<=dict(question_marker(view[1])).keys():break
@@ -40,7 +45,10 @@ def scan(flow,max_views=24):
                       'anchors':anchors,'dimensions':keys,'observed_lines':[{'text':t,'score':float(s)} for _,t,s in lines],'text':[t for _,t,s in lines if s>=.6]})
     save(view,'top');previous=view[0];previous_lines=view[1]
     while len(views)<max_views:
-        flow.mouse.check();flow.scroll_page(previous,down=True,notches=4);down_notches+=4
+        flow.mouse.check();flow.v2_bottom_probe=bool(views and phrase_match(' '.join(views[-1]['text']),'cannot evaluate this pair')>=.8)
+        try:flow.scroll_page(previous,down=True,notches=6)
+        finally:flow.v2_bottom_probe=False
+        down_notches+=6
         flow.mouse.wait_observation(.2)
         current=read_view(flow)
         marker=question_marker(current[1])
@@ -57,7 +65,7 @@ def scan(flow,max_views=24):
         save(current,'middle')
         footer_text=' '.join(t for _,t,score in current[1] if score>=.6)
         footer_seen=phrase_match(footer_text,'cannot evaluate this pair')>=.8 and phrase_match(footer_text,'submit ratings')>=.8
-        if stable>=2 and scroll_moved and footer_seen:
+        if stable>=1 and unchanged and scroll_moved and footer_seen:
             bottom=True;views[-1]['position']='bottom'
             shutil.copy2(flow.folder/views[-1]['image'],flow.folder/'v2_page_bottom.png')
             break
@@ -105,8 +113,13 @@ def header_view(flow,expected_identity=None):
     if expected is None and isinstance(source,(str,Path)):
         path=Path(source)/'identity.json'
         if path.exists():expected=dict(json.loads(path.read_text(encoding='utf-8')))
+    previous=None
     for attempt in range(5 if callable(reader) else 2):
-        image,lines,players=read_view(flow)
+        if previous is not None and callable(getattr(flow,'grab',None)) and isinstance(previous[0],np.ndarray):
+            fresh=flow.grab(flow.hwnd)[0]
+            image,lines,players=(fresh,previous[1],previous[2]) if body_same(previous[0],fresh) else read_view(flow)
+        else:image,lines,players=read_view(flow)
+        previous=(image,lines,players)
         if callable(reader):
             marker=reader(image,fresh=True)
             if isinstance(marker,(tuple,list)) and {'prompt','run'}<=dict(marker).keys():

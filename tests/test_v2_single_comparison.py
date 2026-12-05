@@ -5,6 +5,30 @@ from v2_single_comparison import evaluate,install,uninstall,load
 from audio_lab import overall_delivery_review as base
 
 class SingleComparisonTests(unittest.TestCase):
+    def test_single_pass_submission_needs_explicit_authorization_and_valid_binding(self):
+        from copy import deepcopy
+        from v2_single_comparison import PROTOCOL,fingerprint
+        from v2_submission import allowed
+        r=deepcopy(self.result);r.update(state='candidate_ready',question_identity={'prompt':'12345678','run':'12345'},
+            audio_sha256={'A':'aa','B':'bb'},delivery_reviewed_overall='A')
+        row={'protocol':PROTOCOL,'state':'ready','comparison_count':1,'order':['A','B'],'swap_check_performed':False,
+            'implementation_sha256':fingerprint(),'audio_sha256':r['audio_sha256'],'question_identity':r['question_identity'],
+            'choice':'A','text':self.candidate['text'],'candidate':self.candidate,'runtime':{'size':10,'size_vram':10}}
+        r['overall_delivery_review']=row;screen={'overall_only':True,'rows':[{'key':'overall'}]}
+        self.assertTrue(allowed(r,{'overall':'A'},screen,True))
+        self.assertFalse(allowed(r,{'overall':'A'},screen,False))
+        row['order']=['B','A'];self.assertFalse(allowed(r,{'overall':'A'},screen,True))
+    def test_specific_spoken_reasons_include_ties_without_generic_natural_consistent(self):
+        from v2_reason_style import valid
+        self.assertFalse(valid('I prefer A because it sounds more natural and consistent.'))
+        self.assertTrue(valid('Both keep a steady pace, and the replies come in at the right time.'))
+        self.assertTrue(valid('Both rush the words and leave odd gaps, so neither works well here.'))
+    def test_compact_prompt_preserves_every_fact_and_original_id_without_window_overhead(self):
+        from v2_reason_style import compact_packet
+        row={'recordings':{n:{'facts':[{'id':3,'text':'calm tone','start':0,'end':27,'source':'direct_audio_note'}]} for n in 'AB'}}
+        result=compact_packet(row)
+        self.assertEqual(list(result['recordings']),['A','B'])
+        self.assertEqual(result['recordings']['A']['facts'],[{'id':3,'text':'calm tone'}])
     def setUp(self):
         self.env=patch.dict(os.environ,{'AUTOHELPER_WORKFLOW_V2':'1'});self.env.start()
         self.result={'inference_device':'cuda','task_profile':{'id':'multiturn_conversation_elo_delivery','required_answers':['overall'],'scope':'spoken_delivery'}}
