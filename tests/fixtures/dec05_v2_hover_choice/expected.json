@@ -1,0 +1,18 @@
+{
+  "identity": {
+    "prompt": "16453547",
+    "run": "35387"
+  },
+  "input_sent_before_failure": false,
+  "expected_options": [
+    "Response A",
+    "Response B",
+    "Both Good",
+    "Both Bad"
+  ],
+  "sha256": {
+    "v2_stop.png": "9ea21d551c85b3fc4ee73bdc44e297dbf208a1fd8326e20d48069a5d0ac10111",
+    "before_fill.png": "937fcd6aad6e2e7729937519cb4cf84dbdc87e54d98fa20722fbb0caa2b79399"
+  },
+  "cause": "cursor obscured Both prefix; literal Good intact in two bounded control reads"
+}

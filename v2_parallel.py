@@ -17,8 +17,9 @@ def prestart(flow,cached=False):
     scan=getattr(flow,'v2_scan_report',None)
     if scan and scan['recognition']['accepted']:
         observed['lines']=[line for view in scan['views'] for line in view['observed_lines']]
+    from v2_legacy_capture import measured_coverage
     observed.update(identity=list(flow.identity),v2_provisional_profile=True,
-                    coverage={name:json.loads((flow.folder/(name+'_playback.json')).read_text())['coverage'] for name in 'AB'})
+                    coverage={name:measured_coverage(flow.folder,name,flow.identity) for name in 'AB'})
     # This is actual observed text, never fabricated completed form evidence.
     (flow.folder/'v2_analysis_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')
     (flow.folder/'rationale_transcript_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')

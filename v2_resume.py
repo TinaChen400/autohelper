@@ -11,7 +11,9 @@ def restore(source,destination,identity,name,total,_seen=None):
     path=source/(name+'.wav');proof=source/(name+'_playback.json')
     if not path.exists() or not proof.exists():return False
     row=json.loads(proof.read_text(encoding='utf-8'))
-    if row.get('source')!='host_loopback_v2':return False
+    if row.get('source')!='host_loopback_v2':
+        from v2_legacy_capture import restore_chain
+        return restore_chain(source,destination,identity,name,total)
     if row.get('identity')!=dict(identity) or row.get('expected_seconds')!=total:return False
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
     if digest!=row.get('audio_sha256'):return False

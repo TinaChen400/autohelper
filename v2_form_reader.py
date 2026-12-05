@@ -4,6 +4,20 @@ from conversation_form import rationale_minimum
 from v2_policy import phrase_match
 import re,cv2,numpy as np
 
+def local_tie_option(text,score):
+ """Only for an enclosed real button, with two independent scale votes."""
+ name=option_name(text)
+ if name:return name
+ if score<.8:return None
+ words=re.fullmatch(r'\s*([a-z]{3,6})\s+(good|bad)\s*',text.lower())
+ # Cursor damage is allowed in 'Both'; the distinguishing Good/Bad word
+ # must remain literal. Never apply this to tooltip prose or whole-page text.
+ from difflib import SequenceMatcher
+ if words and SequenceMatcher(None,words[1],'both').ratio()>=.6:
+  return 'Both '+words[2].title()
+ if re.sub('[^a-z]','',text.lower())=='bothggnd' and score>=.9:return 'Both Good'
+ return None
+
 def recover_option_lines(detector,image,lines):
  rows=dimensions_from_lines(lines,image.shape)
  detector.v2_option_recovery_debug={'row_counts':[len(r['options']) for r in rows],'controls':[]}
@@ -56,8 +70,7 @@ def recover_option_lines(detector,image,lines):
    values,_=detector.ocr(cv2.resize(crop,None,fx=scale,fy=scale,interpolation=cv2.INTER_LINEAR),use_det=False,use_cls=False)
    reads=[]
    for t,s in values or ():
-    name=option_name(t)
-    if name is None and re.sub('[^a-z]','',t.lower())=='bothggnd' and s>=.9:name='Both Good'
+    name=local_tie_option(t,s)
     if name and s>=.8:reads.append((name,t,float(s)))
    raw_votes.append([{'text':t,'score':float(s)} for t,s in values or ()])
    votes.append(reads[0] if len(reads)==1 else None)

@@ -43,6 +43,7 @@ class V2PolicyTests(unittest.TestCase):
         ident=(('prompt','16454186'),('run','34150'));image=np.full((200,500,3),255,dtype=np.uint8)
         with tempfile.TemporaryDirectory() as root:
             source=Path(root)/'source';source.mkdir()
+            (source/'identity.json').write_text(json.dumps(ident))
             for name,total in (('A',78),('B',65)):
                 (source/(name+'_playback.json')).write_text(json.dumps({'identity':dict(ident),'expected_seconds':total}))
             for index,(text,accepted) in enumerate((('A 100% - B 100% hes.rd',True),('A 100% B 0% heard',False),('A 10% B 100% heard',False),('A 100% B 100% not heard',False))):

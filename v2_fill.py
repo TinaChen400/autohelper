@@ -9,9 +9,31 @@ def fresh_form(detector,image,previous=None):
     from v2_form_binding import read
     return read(detector,image,previous)
 
-def current_row(detector,image):
+def current_row(detector,image,reference=None):
     from rating_reader import dimensions_from_lines
     rows=dimensions_from_lines(detector.rating_lines(image),image.shape)
+    if len(rows)==1 and rows[0]['key']=='overall' and len(rows[0]['options'])==3 and reference:
+        import numpy as np
+        from rating_reader import button_region
+        old_image,old_row=reference
+        missing=set(old_row['options'])-set(rows[0]['options'])
+        anchors=all(label in old_row['options'] and max(abs(a-b) for a,b in zip(box,old_row['options'][label]))<=8
+                    for label,box in rows[0]['options'].items())
+        if len(old_row['options'])==4 and anchors and len(missing)==1 and next(iter(missing)) in ('Both Good','Both Bad'):
+            label=next(iter(missing));box=old_row['options'][label]
+            old_border=button_region(old_image,box);border=button_region(image,box)
+            if old_border and (border is None or max(abs(a-b) for a,b in zip(old_border,border))<=8):
+                x,y,w,h=old_border
+                a=old_image[y:y+h,x:x+w].astype(float);b=image[y:y+h,x:x+w].astype(float)
+                # Retain the already-read label only on the unchanged real
+                # control. Local cursor/hover damage is bounded; no blank or
+                # displaced page can recover a label from coordinates alone.
+                if a.shape==b.shape and a.size:
+                    stable=np.max(np.abs(a-b),axis=2)<35
+                    rim=np.concatenate((stable[:3].ravel(),stable[:,:3].ravel(),stable[:,-3:].ravel()))
+                    if np.mean(stable)>=.80 and np.mean(rim)>=.90:
+                        rows[0]['options'][label]=box
+                        detector.v2_hover_binding_reused={'label':label,'anchors':3,'same_control_pixels':True}
     if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:raise RuntimeError('v2 当前实际四选项未读全，未猜测为空或重复点击。')
     return refresh_selections(image,rows)[0]
 
@@ -23,6 +45,7 @@ def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_rea
     fresh=snapshot();screen=fresh_form(detector,fresh,screen);rows=refresh_selections(fresh,screen['rows'])
     if len(rows)!=1 or rows[0]['key']!='overall':raise RuntimeError('v2 表单不属于单项整体偏好')
     row=rows[0];wanted=answers['overall']
+    reference=(fresh,row)
     if row['selection_state']=='selected' and judgment_name(row['selected'])!=wanted:
         raise RuntimeError('v2 保留已有不同人工选项，不覆盖或提交。')
     if row['selection_state']=='none':
@@ -30,7 +53,7 @@ def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_rea
             name=next(n for n in row['options'] if judgment_name(n)==wanted)
             target=row['options'][name]
             def unchanged():
-                current=current_row(detector,snapshot())
+                current=current_row(detector,snapshot(),reference)
                 if current['selection_state']!='none':raise RuntimeError('v2 点击前人工选择变化，保留现场。')
                 actual=next(box for label,box in current['options'].items() if judgment_name(label)==wanted)
                 if max(abs(a-b) for a,b in zip(target,actual))>8:raise FormMoved('v2 按下前实际选项位置变化，取消旧坐标点击。')
@@ -41,16 +64,17 @@ def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_rea
                 record('choice_relocated_before_press',folder=diagnostics,attempt=attempt+1,error=str(exc),input_sent=False)
                 if attempt==4:raise
                 fresh=snapshot();screen=fresh_form(detector,fresh,screen);row=current_row(detector,fresh)
+                reference=(fresh,row)
                 if row['selection_state']!='none':raise RuntimeError('v2 重新定位时已有选择，保留现场。')
         deadline=time.monotonic()+5
         while True:
-            image=snapshot();row=current_row(detector,image)
+            image=snapshot();row=current_row(detector,image,reference)
             if row['selection_state']=='selected':break
             if time.monotonic()>=deadline:raise RuntimeError('v2 选项点击5秒后仍未确认，保留现场，不重复盲点。')
             mouse.wait_observation(.2)
     elif row['selection_state']!='selected':raise RuntimeError('v2 选项状态不明，不猜测覆盖。')
     # This acknowledgement precedes typing; there is no post-input answer scan.
-    image=snapshot();row=current_row(detector,image)
+    image=snapshot();row=current_row(detector,image,reference)
     if row['selection_state']!='selected' or judgment_name(row['selected'])!=wanted:
         raise RuntimeError('v2 选项点击未响应，记录现场后停止，不重复盲点。')
     screen={**screen,'rows':[row]}

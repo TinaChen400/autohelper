@@ -216,7 +216,8 @@ class ConversationV2(ConversationAuto):
                     totals={}
                     for name in 'AB':
                         proof=json.loads((Path(source)/(name+'_playback.json')).read_text(encoding='utf-8'))
-                        if proof.get('identity')!=dict(self.identity):raise RuntimeError('v2 恢复音频的本题号不一致')
+                        from v2_legacy_capture import playback_identity
+                        if playback_identity(source,proof)!=dict(self.identity):raise RuntimeError('v2 恢复音频的本题号不一致')
                         totals[name]=proof['expected_seconds']
                     self.durations.update(totals)
                     (self.folder/'resume_page_playback.json').write_text(json.dumps({'identity':self.identity,
