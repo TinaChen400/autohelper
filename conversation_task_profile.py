@@ -4,6 +4,13 @@ import hashlib,re
 def no_reference_start_profile(lines):
     """Authorize listening from explicit instructions, not an assumed form."""
     text=' '.join(t.lower() for _,t,s in lines if s>=.8)
+    from v2_policy import enabled,recognize
+    if enabled():
+        evidence=recognize(text)
+        if evidence['accepted']:
+            return {'id':'no_reference_conversation_listen_first_v2','capture_order':['A','B'],
+                    'form_confirmation':'parallel_with_analysis','expected_form':'overall_preference_with_rationale',
+                    'output_schema_confirmed':False,'recognition':evidence}
     compact=re.sub('[^a-z0-9]','',text)
     if any(s in compact for s in ('referencevoices','speaker1reference','whoisspeaking')):return None
     if any(s in compact for s in ('conversationalresponsiveness','conversationalnaturalness',
@@ -27,7 +34,9 @@ def delivery_profile(lines):
     delivery='notwhichvoicesyoulikeortheaudioquality' in compact
     narrator='singlenarratorvoice' in compact
     # A mode/task title alone cannot distinguish its different question types.
-    if legacy or not (layout and (title or delivery)):return None
+    from v2_policy import enabled,recognize
+    approximate=enabled() and recognize(text)['accepted']
+    if legacy or not ((layout and (title or delivery)) or approximate):return None
     minimum=re.search(r'minimum\s*(\d+)\s*characters',text,re.I)
     return {'id':'multiturn_conversation_elo_delivery' if delivery else 'multiturn_conversation_elo_overall','version':2,
             'task_mode':'conversation_ab','question_variant':'overall_preference_with_delivery_rationale' if delivery else 'overall_preference_with_rationale',

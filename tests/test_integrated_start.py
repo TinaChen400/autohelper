@@ -150,7 +150,9 @@ class IntegratedStartTests(unittest.TestCase):
         app=self.app();app.run_integrated()
         event=Mock(wait=Mock(return_value=False))
         with patch('integrated_app.foreground',return_value=True),patch('integrated_app.RecordedWorkflow') as flow, \
-                patch('continuous_runner.ContinuousRunner') as runner:
+                patch('continuous_runner.ContinuousRunner') as runner, \
+                patch('integrated_app.grab',return_value=(np.zeros((80,80,3),np.uint8),None)), \
+                patch('conversation_entry.read_entry_profile',return_value=None):
             app.start_task.call_args.args[0](event,Mock())
             runner.return_value.run.assert_called_once()
             runner.call_args.args[2]()

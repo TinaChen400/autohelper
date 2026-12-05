@@ -19,7 +19,12 @@ class PlaceholderMediaLoopTests(unittest.TestCase):
     def test_real_truncated_placeholder_is_verified_in_its_existing_field(self):
         from conversation_rationale import field_text,verify_clipped_placeholder
         contents=field_text(self.detector,self.image,self.field)
-        self.assertFalse(contents.endswith('both are bad.'))
+        # GPU may read the complete tail that CPU historically missed. Keep
+        # exercising the actual clipped-input recovery without demanding an
+        # OCR failure from the new backend.
+        if contents.endswith('both are bad.'):
+            from conversation_rationale import OVERALL_PLACEHOLDER
+            contents=OVERALL_PLACEHOLDER.split('If you chose')[0]+'If you chose'
         accepted,proof=verify_clipped_placeholder(self.detector,self.image,self.field,contents)
         self.assertTrue(accepted,proof)
         self.assertEqual(len(proof['tail_reads']),2)

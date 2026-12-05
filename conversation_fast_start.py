@@ -296,11 +296,14 @@ def prewarm(app):
             report['ocr_ready']=True
         except Exception as exc:report['ocr_error']=str(exc)
         try:
-            probe=subprocess.run([str(root/'audio_lab/.venv/Scripts/python.exe'),'-c',
-                'import soundcard as sc; assert sc.default_speaker() is not None'],
-                cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=15,
-                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-            report['audio_import_ready']=probe.returncode==0
+            from v2_policy import enabled
+            if enabled():report['audio_preflight_skipped_by_v2']=True
+            else:
+                probe=subprocess.run([str(root/'audio_lab/.venv/Scripts/python.exe'),'-c',
+                      'import soundcard as sc; assert sc.default_speaker() is not None'],
+                      cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=15,
+                      creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                report['audio_import_ready']=probe.returncode==0
         except Exception as exc:report['audio_error']=str(exc)
         report['elapsed_seconds']=round(time.monotonic()-began,3)
         write_json(root/'artifacts/conversation_prewarm.json',report)
@@ -309,7 +312,7 @@ def prewarm(app):
             from task_modes import CONVERSATION
             mode=getattr(app,'task_mode',None)
             if mode is not None and mode.get()==CONVERSATION and not getattr(app,'task_future',None):
-                app.status.set('识别资源已预热，音频环境预检完成；可以开始新一轮。'
+                app.status.set('GPU OCR 已预热；v2 不执行音频环境预检。' if report.get('audio_preflight_skipped_by_v2') else '识别资源已预热，音频环境预检完成；可以开始新一轮。'
                     if report.get('ocr_ready') and report.get('audio_import_ready') else
                     '资源预热未全部完成；开始时会重新核验。')
         try:app.root.after(0,notify)

@@ -1,0 +1,31 @@
+"""Launch audio analysis before cooperative foreground form discovery."""
+import json,subprocess,time,hashlib
+from pathlib import Path
+from v2_policy import recognize
+
+def prestart(flow):
+    root=Path(__file__).resolve().parent
+    saved=flow.folder/'last_observation.json'
+    if not saved.exists():saved=flow.folder/'v2_initial_observation.json'
+    observed=json.loads(saved.read_text(encoding='utf-8'))
+    lines=observed.get('lines',[])
+    if not recognize(' '.join(row.get('text','') for row in lines))['accepted']:
+        initial=flow.folder/'v2_initial_observation.json'
+        if initial.exists():observed=json.loads(initial.read_text(encoding='utf-8'));lines=observed.get('lines',[])
+        if not recognize(' '.join(row.get('text','') for row in lines))['accepted']:
+            raise RuntimeError('v2 听评启动前未达到 60% 题型组合匹配，保留现场。')
+    scan=getattr(flow,'v2_scan_report',None)
+    if scan and scan['recognition']['accepted']:
+        observed['lines']=[line for view in scan['views'] for line in view['observed_lines']]
+    observed.update(identity=list(flow.identity),v2_provisional_profile=True,
+                    coverage={name:json.loads((flow.folder/(name+'_playback.json')).read_text())['coverage'] for name in 'AB'})
+    # This is actual observed text, never fabricated completed form evidence.
+    (flow.folder/'v2_analysis_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')
+    (flow.folder/'rationale_transcript_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')
+    from resource_limits import worker_environment,limited_command
+    log=(flow.folder/'judge.log').open('w',encoding='utf-8')
+    command=[str(root/'audio_lab/.venv_gpu/Scripts/python.exe'),'-m','audio_lab.direct_delivery_notes',str(flow.folder)]
+    try:flow.v2_prestarted_process=subprocess.Popen(limited_command(command),cwd=root,env=worker_environment(),stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    finally:log.close()
+    flow.v2_model_started=time.monotonic()
+    flow.log('parallel_analysis_started',pid=flow.v2_prestarted_process.pid,form_confirmation_pending=True)

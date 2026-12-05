@@ -1745,6 +1745,8 @@ class ConversationAuto:
         prepare(self,KEYS)
         if not isinstance(getattr(self,'prefetched_form',None),tuple):
             raise RuntimeError('完整评分表尚未核验，保留录音；未启动旧题型分析或套用旧答案。')
+        if getattr(self,'v2_enabled',False) and [r['key'] for r in self.prefetched_form[1]['rows']]!=['overall']:
+            raise RuntimeError('v2 实际表单包含其他独立维度，与候选题型冲突；保留录音，不套用单项答案。')
         self.mark_phase('analysis')
         # Freeze the already observed transcript before optional UI replay
         # or form-prefetch observations replace last_observation.json.
@@ -1800,7 +1802,7 @@ class ConversationAuto:
           except RuntimeError:
               if self.event.is_set():raise
           self.configure_rationale_short_listening()
-          with (self.folder/'judge.log').open('w',encoding='utf-8') as log:
+          with (self.folder/'judge.log').open('a' if getattr(self,'v2_enabled',False) else 'w',encoding='utf-8') as log:
             command=[str(ROOT/'audio_lab/.venv_gpu/Scripts/python.exe'),str(ROOT/'audio_lab/conversation_pipeline.py'),str(self.folder)]
             inference_seconds=900  # Sequential, resource-limited inference.
             if getattr(self,'cpu_audio_review',False) is True:
@@ -1816,10 +1818,12 @@ class ConversationAuto:
                 command=[str(runtime),'-m','audio_lab.overall_delivery_review',str(self.folder),'--device',
                          'cpu' if getattr(self,'cpu_audio_review',False) else 'cuda']
                 self.status('同题录音和听评笔记已恢复，仅补齐总体选择、理由及必要检查，不重新录音。')
-            model_started=time.monotonic()
+            model_started=getattr(self,'v2_model_started',time.monotonic())
             from resource_limits import limited_command,worker_environment
-            process=subprocess.Popen(limited_command(command),env=worker_environment(),
-                                     cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            process=getattr(self,'v2_prestarted_process',None)
+            if process is None:
+                process=subprocess.Popen(limited_command(command),env=worker_environment(),
+                                         cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             self.analysis_process=process
             self.send('conversation_model',getattr(process,'pid',None))
             from worker_watch import bounded_wait
@@ -1836,7 +1840,8 @@ class ConversationAuto:
                     try:
                         if getattr(self,'rationale_short_listening',False):
                             self.replay_driver.queue.clear()
-                            self.replay_driver.stop_fast()
+                            if getattr(self,'v2_enabled',False):self.replay_driver.active=None
+                            else:self.replay_driver.stop_fast()
                     finally:self.analysis_process=None
                 self.model_elapsed_seconds=time.monotonic()-model_started
                 write_json(self.folder/'model_timing.json',{'total_seconds':self.model_elapsed_seconds,
@@ -1895,7 +1900,7 @@ class ConversationAuto:
         # On this task the complete rating card precedes the short
         # "Cannot evaluate" footer. Move there once, then verify every
         # row from pixels instead of re-OCRing several partial views.
-        self.scroll_page(identity_image,down=True,notches=18)
+        if not getattr(self,'v2_enabled',False):self.scroll_page(identity_image,down=True,notches=18)
         self.mouse.wait(.25)
         from conversation_form_prefetch import reuse
         bound=reuse(self)
@@ -2123,7 +2128,8 @@ class ConversationAuto:
                     raise RuntimeError('CPU 听评当前仅支持逐题在线复核模式。')
                 require_cpu_audio(ROOT)
             else:
-                require_cuda(ROOT)  # Fail before replay if DLL/CUDA is unavailable.
+                from v2_policy import enabled
+                if not enabled():require_cuda(ROOT)  # v2 reports actual invocation errors, no preflight.
             self.mark_phase('dialogue_capture')
             resume=getattr(self,'resume_source',None)
             if not resume:
@@ -2331,7 +2337,8 @@ def conversation_work(app,hwnd):
         # Resolve the installed audio backend before page OCR or activation.
         # CPU recovery keeps the agent-reviewed submission contract.
         cpu_audio=getattr(app,'conversation_cpu_audio_review',False) is True
-        if (cpu_audio or getattr(app,'conversation_direct_audio_review',False) is True or
+        from v2_policy import enabled
+        if not enabled() and (cpu_audio or getattr(app,'conversation_direct_audio_review',False) is True or
                 getattr(app,'conversation_agent_assisted_submit',False) is True):
             from conversation_startup import prepare_runtime
             send('status','先检查音频模型运行环境，再识别页面…')
@@ -2342,7 +2349,7 @@ def conversation_work(app,hwnd):
             cpu_audio=runtime['device']=='cpu'
             send('conversation_startup',{'state':'ready',**runtime})
             send('status',runtime['notice'])
-        if not cpu_audio:
+        if not cpu_audio and not enabled():
             from audio_lab.local_service import ensure_service
             send('status','正在核对本机听评服务…')
             ensure_service(Path(__file__).resolve().parent,event,
@@ -2366,7 +2373,12 @@ def conversation_work(app,hwnd):
         while not event.is_set():
             auto=getattr(app,'conversation_auto_submit',False) is True
             if pending_submission is None:
-                flow=ConversationAuto(hwnd,app.detector,event,send,
+                from v2_policy import enabled
+                if enabled():
+                    from conversation_v2 import ConversationV2
+                    flow_class=ConversationV2
+                else:flow_class=ConversationAuto
+                flow=flow_class(hwnd,app.detector,event,send,
                                   submit=auto and not getattr(app,'conversation_test_before_submit',False),
                                   recovery_backend=getattr(app,'conversation_recovery_backend',None),
                                   allow_candidate_auto_submit=auto,
@@ -2423,7 +2435,9 @@ def conversation_work(app,hwnd):
                 from conversation_rationale import RationaleBlocked
                 rationale_blocked=isinstance(exc,RationaleBlocked)
                 page_unavailable=isinstance(exc,TaskPageUnavailable)
-                permanent=environment_error or layout_limit or rationale_blocked or page_unavailable
+                from v2_policy import enabled
+                v2_nonrecoverable=enabled() and any(s in str(exc) for s in ('v2 无有效音频','不重复已失败点击','v2 已记录 5 次','不足 60%'))
+                permanent=environment_error or layout_limit or rationale_blocked or page_unavailable or v2_nonrecoverable
                 signature=re.sub(r'\b\d+\b','<n>',str(exc))
                 repeated_errors[signature]=repeated_errors.get(signature,0)+1
                 from audio_lab.durable_io import write_json

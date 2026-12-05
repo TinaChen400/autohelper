@@ -30,11 +30,23 @@ def worker(connection, recognition_batch=1, recognition_threads=1):
     with (folder / ('ocr_native_' + str(__import__('os').getpid()) + '.log')).open('a') as log:
         faulthandler.enable(file=log, all_threads=True)
         try:
+            from v2_policy import enabled
+            gpu_options={}
+            gpu_required=enabled() or __import__('os').environ.get('AUTOHELPER_GPU_OCR')=='1'
+            if gpu_required:
+                from v2_gpu_ocr import configure
+                gpu_options=configure()
             from rapidocr_onnxruntime import RapidOCR
             model = Path(__file__).resolve().parent / 'audio_lab/models/english-ocr/en_PP-OCRv4_rec_mobile.onnx'
             options = {'rec_model_path': str(model)} if model.exists() else {}
-            engine = RapidOCR(intra_op_num_threads=recognition_threads, inter_op_num_threads=1,
-                              rec_batch_num=recognition_batch, **options)
+            options.update(gpu_options)
+            options.setdefault('intra_op_num_threads',recognition_threads)
+            options.setdefault('inter_op_num_threads',1)
+            engine = RapidOCR(rec_batch_num=recognition_batch, **options)
+            if gpu_required:
+                from v2_gpu_ocr import evidence
+                from v2_handbook import record
+                record('gpu_ocr_ready',**evidence(engine))
             def diagnostic(event,**fields):
                 log.write(json.dumps({'at':time.monotonic(),'event':event,**fields})+'\n');log.flush()
                 if event=='ui_recognize_start':
@@ -57,9 +69,19 @@ def worker(connection, recognition_batch=1, recognition_threads=1):
                     connection.send((True, value))
                     diagnostic('request_complete',method=method)
                 except Exception as exc:
-                    connection.send((False, type(exc).__name__ + ': ' + str(exc)[:300]))
+                    import traceback
+                    diagnostic('request_failed',method=method,error=str(exc),traceback=traceback.format_exc())
+                    from v2_handbook import exception
+                    exception('ocr_request_failed',exc,stage=method)
+                    connection.send((False, type(exc).__name__ + ': ' + str(exc)[:5000]))
         except EOFError:
             pass
+        except Exception as exc:
+            from v2_handbook import exception
+            exception('ocr_worker_failed',exc,stage='ocr_initialization_or_ipc')
+            try:connection.send(('error',str(exc)))
+            except (BrokenPipeError,EOFError,OSError):pass
+            raise
         finally:
             connection.close()
 

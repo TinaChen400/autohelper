@@ -1,0 +1,50 @@
+{
+  "audio_backend": [
+    {
+      "name": "PyAudioWPatch",
+      "version": "0.2.12.9"
+    }
+  ],
+  "audio_diagnostics": [
+    {
+      "name": "comtypes",
+      "version": "1.5.0"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2"
+    },
+    {
+      "name": "pycaw",
+      "version": "20260927"
+    }
+  ],
+  "ocr_cuda": [
+    {
+      "name": "nvidia-cublas-cu12",
+      "version": "12.9.2.10"
+    },
+    {
+      "name": "nvidia-cuda-runtime-cu12",
+      "version": "12.9.79"
+    }
+  ],
+  "ocr_cudnn": [
+    {
+      "name": "nvidia-cudnn-cu12",
+      "version": "9.29.0.40"
+    }
+  ],
+  "ocr_cufft": [
+    {
+      "name": "nvidia-cufft-cu12",
+      "version": "11.4.1.4"
+    }
+  ],
+  "ocr_gpu": [
+    {
+      "name": "onnxruntime-gpu",
+      "version": "1.23.2"
+    }
+  ]
+}

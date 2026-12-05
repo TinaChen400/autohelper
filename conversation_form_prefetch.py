@@ -173,6 +173,11 @@ def _prepare(flow,keys):
             # below the conversation. Do not mistake that for overscrolling.
             native=flow.detector.rating_lines(image)
             down=ratings_below_view(native)
+            if getattr(flow,'v2_enabled',False):
+                from v2_form_navigation import should_scroll_down
+                down=should_scroll_down(native,default=down)
+                cv2.imwrite(str(flow.folder/f'v2_form_retry_{attempt+1}.png'),image)
+                flow.log('form_discovery_retry',error=str(exc),attempt=attempt+1,direction='down' if down else 'up')
             flow.scroll_page(image,down=down,notches=6 if down else 2)
 
 

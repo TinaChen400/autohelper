@@ -1,0 +1,78 @@
+{
+  "structures": [
+    "winner then supported contrast",
+    "contrast then winner",
+    "one direct A/B contrast",
+    "slight preference with small observed difference",
+    "shared specific strength for Both Good",
+    "shared specific fault for Both Bad",
+    "different supported strengths explaining a tie",
+    "tone matched to spoken content when observed"
+  ],
+  "topics": {
+    "pacing": [
+      "rushed",
+      "too slow",
+      "steady",
+      "drawn out",
+      "well paced"
+    ],
+    "pauses": [
+      "long gaps",
+      "short pauses",
+      "broken phrases",
+      "hesitates",
+      "pauses in the right places"
+    ],
+    "stress": [
+      "stresses the right words",
+      "flat",
+      "too strong",
+      "light stress",
+      "clear emphasis"
+    ],
+    "tone": [
+      "calm",
+      "warm",
+      "serious",
+      "exaggerated",
+      "fits the words"
+    ],
+    "pitch": [
+      "rises",
+      "falls",
+      "flat",
+      "changes naturally",
+      "sounds questioning"
+    ],
+    "pronunciation": [
+      "clear words",
+      "slurred",
+      "cut off words",
+      "stumbles",
+      "stretched vowels"
+    ],
+    "flow": [
+      "smooth",
+      "choppy",
+      "stops and starts",
+      "connected phrases",
+      "dragged out"
+    ],
+    "turns_multi_speaker_only": [
+      "quick replies",
+      "awkward gaps",
+      "overlaps",
+      "smooth handoffs",
+      "responsive"
+    ],
+    "nonverbal_if_heard": [
+      "laughs",
+      "sighs",
+      "breaths",
+      "chuckles",
+      "gasps"
+    ]
+  },
+  "limits": "Suggestions for wording only. Use only current audio facts. No invented faults, identities, timbre preferences, audio quality or pure duration judgments. One or two short plain English sentences, at least 50 characters. History is advisory; never stop for similar wording."
+}

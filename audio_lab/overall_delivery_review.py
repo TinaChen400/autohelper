@@ -24,6 +24,8 @@ def fingerprint():
     files.extend(ROOT/p for p in ('audio_lab/models/gemma4-e2b-audio/source.json',
                                  'audio_lab/models/anyaudio-judge-7b/source.json'))
     files.append(ROOT/'rationale_voice.py')
+    from v2_policy import enabled
+    if enabled():files.extend(ROOT/p for p in ('v2_rationale_rules.py','assets/task_type_snapshots/overall_v2_rationale_rules.json'))
     return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
 
 
@@ -200,6 +202,10 @@ def concise_rationale(folder,choice,evidence,packet,call,*,keep_model_loaded=Fal
         'Do not use effective/effectively, convey, clear emphasis, their messages, intonation, prosody, pitch variation, varied pitch, maintain engagement, enhance, showcase, or buzzwords. '
         'Use a different sentence structure from recent comments, not just swapped adjectives. '
         'Never invent a different reason to look varied; if the same feature genuinely recurs, describe it plainly in fresh wording.')
+    from v2_policy import enabled
+    if enabled():
+        from v2_rationale_rules import guidance
+        system+=guidance()
     measured=any(row.get('source')=='measured_audio_feature' for row in selected.values())
     if measured:
         system+=(' These facts are measured pace/loudness/pause observations only, not direct emotion listening. '

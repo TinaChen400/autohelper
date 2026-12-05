@@ -71,7 +71,13 @@ def keyboard_safe_comment(text):
 
 def unchanged_field_text(expected,observed):
     # A pixel repaint may be harmless, but changed/empty text is not proof.
-    return bool(normalized(expected)) and normalized(expected)==normalized(observed)
+    a,b=normalized(expected),normalized(observed)
+    if a and a==b:return True
+    # Two saved OCR reads of the fixed UI placeholder differ only in I/l and
+    # garbled/garbied. This alias NEVER applies to arbitrary user comments.
+    template=normalized(OVERALL_PLACEHOLDER)
+    def ui_alias(s):return s.replace('lfyouchose','ifyouchose').replace('garbied','garbled')
+    return ui_alias(a)==template and ui_alias(b)==template
 
 
 def preinput_text_frame(reference,fresh,field,*,placeholder=False):
@@ -513,9 +519,15 @@ def complete(flow,result,answers,image,screen):
         flow.mouse.click_box((x+w-45,y+h-20,15,6),image.shape,before_press=empty_before_press)
         data['state']='typing'
         path.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
-        flow.status('正在填写与本题总体选择一致的模型理由，并读回核验。')
+        flow.status('正在慢速填写本题理由；v2 输入完成后直接衔接提交。' if getattr(flow,'v2_enabled',False) else '正在填写与本题总体选择一致的模型理由，并读回核验。')
         if replace_owned:flow.mouse.type_ascii(text,replace_owned_text=True)
         else:flow.mouse.type_ascii(text)
+        if getattr(flow,'v2_enabled',False):
+            data['state']='filled_not_read_back'
+            path.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+            flow.rationale_input_completed=True
+            flow.log('rationale_input_completed',characters=len(text),final_ocr_readback=False)
+            return flow.grab(flow.hwnd)[0],screen
         flow.mouse.move((image.shape[1]*.95,image.shape[0]*.5),image.shape,quick=True)
         flow.mouse.wait_observation(.5)
     readings=[];counts=[];observed_count=None

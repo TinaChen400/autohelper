@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "task_type": "overall_preference_rationale",
+  "description": "Reusable layout relationships; ratios narrow search, never authorize clicks.",
+  "ocr_search_roi": [0.02, 0.095, 0.995, 0.96],
+  "anchors": {
+    "identity": {"labels": ["Prompt", "Run"], "relation": "badge above task instructions", "must_read_actual_digits": true},
+    "start": {"labels": ["Start listening"], "relation": "above Conversation A, A idle at zero", "unique_actual_button": true},
+    "A": {"labels": ["Conversation A", "Play A", "Pause", "Resume"], "relation": "header, waveform, button and timer in same card"},
+    "B": {"labels": ["Conversation B", "Play B", "Pause", "Resume"], "relation": "header, waveform, button and timer in same card"},
+    "overall": {"labels": ["Overall Preference"], "relation": "rating row with actual A/B/Both Good/Both Bad buttons"},
+    "rationale": {"labels": ["Rationale for Overall Preference"], "relation": "textarea below preference row; actual minimum label"},
+    "submit": {"labels": ["Submit ratings", "Submit"], "relation": "footer or below textarea; exactly one actual control"}
+  },
+  "small_buttons": "Expand to actual visible button borders, never fabricate size or coordinates.",
+  "fallback": ["bound local pixels", "expanded local GPU OCR", "current viewport GPU OCR"],
+  "reuse": "Reuse the design across questions. Rebind actual positions and states; no cross-question answers or blind coordinates."
+}

@@ -229,6 +229,8 @@ def option_name(text):
     if re.fullmatch(r"\s*Response\s*'?8\s*",text,re.I):return 'Response B'
     normalized = re.sub(r'[^a-z]', '', text.lower())
     return {'responsea': 'Response A', 'responseb': 'Response B', 'bothgood': 'Both Good',
+            # Actual GPU OCR of the saved enclosed four-option card.
+            'botgood':'Both Good',
             # Compressed white text on a selected button repeatedly reads s
             # as g. Keep the complete label and literal A/B; never infer a
             # missing option or reuse a previous button's coordinates.

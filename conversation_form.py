@@ -490,6 +490,10 @@ def fill_with_recovery(detector,snapshot,mouse,bound,answers,before_submit,*,on_
 
 
 def fill_and_submit(detector, snapshot, mouse, bound, answers, before_submit, *, submit=True, allow_partial=False, diagnostics=None,fast=False,keys=KEYS,on_manual_conflict=None,before_ready=None):
+    from v2_policy import enabled
+    if enabled() and bound and bound[1].get('overall_only'):
+        from v2_fill import fill
+        return fill(detector,snapshot,mouse,bound,answers,before_submit,submit=submit,before_ready=before_ready,diagnostics=diagnostics)
     from conversation_schema import supported
     if keys==KEYS and bound is not None and bound[1].get('dynamic_schema_complete'):
         keys=tuple(bound[1]['dynamic_required_keys'])

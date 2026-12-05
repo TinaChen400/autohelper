@@ -68,7 +68,9 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
     if device not in ('cuda','cpu'):raise ValueError('Unsupported audio device')
     from audio_lab.gemma_audio_probe import Reviewer,chunks
     folder=Path(folder);began=time.monotonic()
-    observed=json.loads((folder/'rationale_transcript_observation.json').read_text(encoding='utf-8'))
+    from v2_policy import enabled
+    observed_path=folder/('v2_analysis_observation.json' if enabled() and (folder/'v2_analysis_observation.json').exists() else 'rationale_transcript_observation.json')
+    observed=json.loads(observed_path.read_text(encoding='utf-8'))
     instructions_path=folder/'question_instructions.json'
     if instructions_path.exists():
         instructions=json.loads(instructions_path.read_text(encoding='utf-8'))
@@ -83,6 +85,9 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
             from conversation_schema import observed_profile
             profile=observed_profile(observed,identity)
     if profile is None:raise ValueError('Direct audio notes require a recognized question variant')
+    if enabled():
+        from v2_policy import registered_overall_profile
+        profile=registered_overall_profile(profile)
     if allow_low_confidence_preference and profile.get('required_answers')==['overall']:
         profile['allow_low_confidence_preference']=True
     if not supplementary:write_json(folder/'task_profile.json',profile)
@@ -101,6 +106,8 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
                    'source_model_only':True,'model':'pella','pid':__import__('os').getpid()})
         return result
     prompt=observation_prompt(profile)
+    if enabled():
+        prompt+=' These are recorded portions, potentially partial. Describe only the audible supplied content; never invent missing speech. Compare corresponding phrases or speaker turns rather than equal clock seconds.'
     # A narrowly scoped second model catches interruptions that a fluent
     # verbal description can miss. Its output is a cue, never an overall vote.
     write_json(folder/'analysis_progress.json',{'phase':'checking_phrase_interruptions'})

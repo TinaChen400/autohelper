@@ -22,6 +22,10 @@ def same_question_source(source, identity):
 
 def restore_recording(source,destination,identity,name,total):
     """Reuse only a complete same-question WAV matching its saved raw capture."""
+    from v2_policy import enabled
+    if enabled():
+        from v2_resume import restore
+        if restore(source,destination,identity,name,total):return True
     source,destination=Path(source),Path(destination)
     if name not in ('A','B','Reference1','Reference2'):raise ValueError('Invalid player')
     path=source/(name+'.wav');proof_path=source/(name+'_playback.json')
