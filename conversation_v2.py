@@ -62,6 +62,8 @@ class ConversationV2(ConversationAuto):
         return record(event,folder=self.folder,identity=self.identity,**fields)
 
     def status(self,text):
+        if getattr(self,'resume_source',None) or getattr(self,'capture_resume_source',None):
+            text='恢复当前题（计时为本次恢复）：'+text
         super().status(text)
         if any(s in text for s in ('失败','停止','暂停','未响应','遮挡','失去焦点','恢复')):
             self.log('status_interruption',detail=text)
@@ -70,9 +72,11 @@ class ConversationV2(ConversationAuto):
         self.log('attempt_started',source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
         try:
             from v2_policy import recognize
-            self.status('v2 先认识题型：关键词和语义组合匹配 60%，同时关联本题。')
+            self.status('v2 结构快识别：核对当前题号、关键说明和真实起播控件；完整表单在听录后确认。')
+            from v2_fast_start import try_start_view
+            view=try_start_view(self) if not (getattr(self,'resume_source',None) or getattr(self,'capture_resume_source',None)) else None
             from v2_page_scan import scan
-            view=scan(self)
+            if view is None:view=scan(self)
             score=self.v2_scan_report['recognition']
             self.log('task_type_recognized',**score)
             if not score['accepted']:
@@ -480,3 +484,8 @@ class ConversationV2(ConversationAuto):
                 from v2_parallel import prestart
                 prestart(self,cached=True)
         return super().analyze_and_fill(resume=resume)
+
+    def analysis_tick(self):
+        from v2_gpu_handoff import foreground_tick
+        if foreground_tick(self):return
+        return super().analysis_tick()

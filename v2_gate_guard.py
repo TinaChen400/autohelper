@@ -21,7 +21,11 @@ def validate(flow,fresh,box,player,identity_scope=None):
     lines=[(np.asarray(q)+[left,top],t,s) for q,t,s in flow.detector.ui_lines(fresh[top:bottom,left:right],max_aspect=120)]
     actual=player_rows(lines,fresh).get('A')
     if not actual or actual['timer']!=player['timer'] or actual['timer'][0]!=0 or actual['control']!='play a':return reject('player_state',actual=actual,expected=player,lines=[t for _,t,s in lines])
-    if max(abs(a-b) for a,b in zip(actual['button'],player['button']))>6:return reject('player_geometry',actual=actual,expected=player)
+    def center(rect):return np.array([rect[0]+rect[2]/2,rect[1]+rect[3]/2])
+    # OCR ink bounds change with remote codec softness; the verified label's
+    # center must remain on the same real control. Width/height alone do not
+    # prove movement (the retained incident differed by 8 px in height).
+    if np.max(np.abs(center(actual['button'])-center(player['button'])))>6:return reject('player_geometry',actual=actual,expected=player)
     x,y,w,h=box;left=max(0,x-16);top=max(0,y-12)
     lines=flow.detector.ui_lines(fresh[top:min(fresh.shape[0],y+h+12),left:min(fresh.shape[1],x+w+16)],max_aspect=30)
     if not any(s>=.6 and phrase_match(t,'Start listening')>=.8 for _,t,s in lines):return reject('start_label',lines=[t for _,t,s in lines])

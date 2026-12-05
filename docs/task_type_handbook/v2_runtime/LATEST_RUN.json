@@ -1,57 +1,39 @@
 {
-  "document_date": "2026-12-05",
   "branch": "codex/overall-v2-20261204",
+  "state": "online_stopped_after_stop_or_escape_waiting_for_user",
   "question": {
-    "prompt": "16453612",
+    "prompt": "16453481",
     "run": "34150"
   },
-  "state": "online_recovery_submitted_one_question",
-  "automatic_end_to_end_passed": false,
-  "previous_question": {
-    "prompt": "16454186",
-    "run": "34150",
-    "submitted": true,
-    "execution": "assistant_supervised_takeover"
-  },
-  "capture_folder": "artifacts/conversation_auto/20261205_121021_065723",
-  "timing_report": "artifacts/v2_field_test_pending_2026-12-05.json",
-  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_online_update.pdf",
-  "pdf_sha256": "6681baf94e2ca5b6c517bd317e863914fe2f778ddf7fe4c867d61abcb6cca423",
-  "pdf_pages": 8,
-  "rendered_and_visually_reviewed_pages": [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8
+  "last_online_attempt": "artifacts/conversation_auto/20261205_212002_233634",
+  "fresh_new_question_end_to_end_passed": false,
+  "live_start_under_ten_seconds_verified": false,
+  "fast_header_real_gpu_ocr_seconds": [
+    3.36,
+    1.344
   ],
-  "v2_tests_passed": 51,
-  "original_regression_receipt_completion": "artifacts/v2_regression_receipt_completion.json",
-  "original_isolation": {
-    "checked_files": 871,
-    "changed_original_files": [],
-    "passed": true
+  "latest_ordered_comparison_real_inference_verified": false,
+  "unit_tests_passed": 64,
+  "original_baseline_files_checked": 871,
+  "original_baseline_changed": [],
+  "latest_full_regression_log": "artifacts/v2_ordered_decision_original_regressions.log",
+  "last_fresh_model_internal_seconds": {
+    "audio": 90.344,
+    "text_wrapper": 43.047,
+    "sum": 133.391
   },
-  "no_online_restart_without_current_identity_and_existing_text_checks": true,
-  "single_pass_measurement": "artifacts/v2_single_comparison_20261205_final/single_comparison_receipt.json",
-  "original_regression_current": {
-    "passed": true,
-    "state": "passed",
-    "elapsed_seconds": 315.64,
-    "mechanical_regression_passed": true,
-    "rationale_style_passed": true,
-    "source_unchanged_during_check": true
+  "latest_candidate_quality": "Saved Both Good explanation insufficiently accounts for strongest contrast; do not claim equal quality verified.",
+  "next_action": "Wait for explicit return to online testing; revalidate current choice using ordered comparison, then test a NEW question from zero with fast-start and full raw recordings, analysis, fill and one submission.",
+  "source_sha256": {
+    "v2_fast_start.py": "8ffab0c1c1419b947477b9b47097cdcdde5aff5efbe39e38cf1139d23c544f0e",
+    "v2_single_comparison.py": "9376535fe16afb8aefa294c1387ca7ed7a256d4be67fdd34d863c7c7f3d3cf13",
+    "v2_reason_style.py": "7a75d640b395a2b25c062967416253cc5612645dfea8fbe95183973a5306138c",
+    "v2_gpu_handoff.py": "7590cd86ecb4f915d04185e690b6cdbc21a179b0e50175d1dc2c449612083f90",
+    "v2_audio_policy.py": "272c027fdc0ab459b204ad171a77a989d72602d51e454c5a69a079118134042f",
+    "conversation_v2.py": "0562fed3f85907b30331e9888390dcd5dc64e4af66376ebe0624474dbbe0d9e6",
+    "conversation_form_prefetch.py": "bdf0f03f8f1cd9f3cfad828cde86adaf4e558eb46dc9fab199ab31c063305c0a",
+    "audio_lab/direct_delivery_notes.py": "7319111a971ecc8ec465865d15231106d67b579f10ffb240d1799cd78d14c991"
   },
-  "preloading_implemented": false,
-  "next_question": {
-    "prompt": "16453547",
-    "run": "35387"
-  },
-  "automatic_recovery_submission_passed": true,
-  "fresh_single_attempt_end_to_end_passed": false,
-  "online_update_report": "artifacts\\v2_online_update_2026-12-05.json",
-  "current_original_regression_passed": true
+  "full_original_regression_passed": true,
+  "full_original_regression_seconds": 154.62
 }

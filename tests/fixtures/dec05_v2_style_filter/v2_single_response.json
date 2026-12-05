@@ -1,0 +1,16 @@
+{
+  "model": "qwen2.5:14b",
+  "created_at": "2026-12-05T21:13:46.7171042Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"Both Good\", \"uncertainty\": \"low\", \"evidence\": {\"A\": {\"fact_id\": 0}, \"B\": {\"fact_id\": 0}}, \"comparison\": \"Both versions are energetic and instructional, but B has a slightly faster pace.\", \"text\": \"Both sound energetic and instructional. B is slightly faster.\"}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 40920365700,
+  "load_duration": 12948043500,
+  "prompt_eval_count": 1401,
+  "prompt_eval_duration": 13363548000,
+  "eval_count": 75,
+  "eval_duration": 14601329000
+}

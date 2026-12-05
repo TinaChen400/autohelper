@@ -52,6 +52,9 @@ class SingleComparisonTests(unittest.TestCase):
             row=self.run_case(root);self.assertEqual(row['state'],'ready')
             chats=[data for path,data in self.calls if path=='/api/chat'];self.assertEqual(len(chats),1)
             packet=json.loads(chats[0]['messages'][1]['content'])
+            self.assertIn('small but supported overall edge',chats[0]['messages'][0]['content'])
+            self.assertIn('Insufficient evidence is Unknown/high',chats[0]['messages'][0]['content'])
+            self.assertEqual(list(chats[0]['format']['properties']),['comparison','evidence','uncertainty','choice','text'])
             self.assertEqual(list(packet['recordings']),['A','B']);self.assertEqual(row['timing']['load_duration_seconds'],2)
             self.assertFalse(row['swap_check_performed'])
             bound={**self.result,'overall_delivery_review':row}

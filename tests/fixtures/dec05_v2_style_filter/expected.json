@@ -1,0 +1,6 @@
+{
+  "specific_speed_phrase": "B is slightly faster",
+  "local_keyword_omission_must_not_block": true,
+  "original_attempt_passed": false,
+  "new_ordered_decision_requires_fresh_inference": true
+}

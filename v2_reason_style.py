@@ -25,8 +25,9 @@ SHAPES=('Lead with the specific A/B contrast.', 'Name the preferred clip, then o
         'Put the audible reason before the preference.', 'Describe the supported reaction or pause first.')
 
 def valid(text):
-    return (isinstance(text,str) and not re.search(r'\b(?:constant\w*|consisten\w*|delivery|based on)\b',text,re.I)
-            and len(text.split())<=32 and bool(CONCRETE.search(text)))
+    return (isinstance(text,str) and 50<=len(text)<=180 and all(32<=ord(c)<=126 for c in text)
+            and not re.search(r'\b(?:constant\w*|consisten\w*|delivery|based on)\b',text,re.I)
+            and len(text.split())<=32)
 
 def normalize(text,choice):
     # This corrects the referent only. Never change a choice, evidence, trait,

@@ -20,6 +20,9 @@ def prestart(flow,cached=False):
     from v2_legacy_capture import measured_coverage
     observed.update(identity=list(flow.identity),v2_provisional_profile=True,
                     coverage={name:measured_coverage(flow.folder,name,flow.identity) for name in 'AB'})
+    (flow.folder/'v2_live_gpu_handoff.json').write_text(json.dumps({'identity':dict(flow.identity)}),encoding='utf-8')
+    if getattr(flow,'v2_scan_report',{}).get('fast_start'):
+        (flow.folder/'v2_wait_for_actual_form.json').write_text(json.dumps({'identity':dict(flow.identity)}),encoding='utf-8')
     # This is actual observed text, never fabricated completed form evidence.
     (flow.folder/'v2_analysis_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')
     (flow.folder/'rationale_transcript_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')

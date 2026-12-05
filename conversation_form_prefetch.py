@@ -144,6 +144,9 @@ def _prepare(flow,keys):
                     text=re.sub('[^a-z]','',' '.join(t.lower() for _,t,s in native if s>=.75))
                     if 'personalikeness' not in text or 'cannotevaluatethispair' not in text:raise
                     screen=checked_screen(flow.detector,image,keys=('speaker',))
+            if getattr(flow,'v2_enabled',False):
+                from v2_fast_start import retain_actual_form
+                retain_actual_form(flow,image,screen)
             flow.prefetched_form=(image,screen)
             flow.prefetch_template=(image,screen)
             flow.form_prefetch_seconds=time.monotonic()-began

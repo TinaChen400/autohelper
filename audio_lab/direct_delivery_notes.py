@@ -72,6 +72,18 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
     observed_path=folder/('v2_analysis_observation.json' if enabled() and (folder/'v2_analysis_observation.json').exists() else 'rationale_transcript_observation.json')
     observed=json.loads(observed_path.read_text(encoding='utf-8'))
     instructions_path=folder/'question_instructions.json'
+    if enabled() and (folder/'v2_wait_for_actual_form.json').exists():
+        deadline=time.monotonic()+40
+        while True:
+            try:actual=json.loads(instructions_path.read_text(encoding='utf-8'))
+            except (OSError,ValueError):actual={}
+            if actual.get('schema_guard_complete') is True:
+                if dict(actual.get('identity',()))!=dict(json.loads((folder/'identity.json').read_text(encoding='utf-8'))):
+                    raise RuntimeError('V2 听录后实际表单题号变化')
+                if actual.get('required_keys')!=['overall']:raise RuntimeError('V2 快速预判与实际评分字段不符')
+                break
+            if time.monotonic()>=deadline:raise RuntimeError('V2 听录后实际完整表单40秒未确认，未猜测分析要求')
+            time.sleep(.1)
     if instructions_path.exists():
         instructions=json.loads(instructions_path.read_text(encoding='utf-8'))
         if (instructions.get('schema_guard_complete') is True and instructions.get('identity')==
@@ -112,7 +124,9 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
     # verbal description can miss. Its output is a cue, never an overall vote.
     write_json(folder/'analysis_progress.json',{'phase':'checking_phrase_interruptions'})
     checker=None
+    from v2_audio_policy import omit_auxiliary,AuxiliaryOmitted
     try:
+        if omit_auxiliary(folder,profile,device):raise AuxiliaryOmitted()
         if device=='cpu':
             raise RuntimeError('CPU audio notes: CUDA-only phrase checker is not used; phrase-break validation remains unavailable')
         from audio_lab.anyaudio_delivery_probe import AudioRubricReviewer,RUBRICS
@@ -131,6 +145,8 @@ def run(folder,*,supplementary=False,device='cuda',allow_low_confidence_preferen
                 'audio_sha256':hashes,'device':device,
                 'model_source_sha256':hashlib.sha256(model_source.read_bytes()).hexdigest(),
                 'candidates':pause_cues,'human_accuracy_established':False,'automatic_vote_allowed':False})
+    except AuxiliaryOmitted:
+        pass
     except (OSError,RuntimeError,ValueError) as exc:
         write_json(folder/'phrase_interruption_check.json',{'state':'unavailable','reason':str(exc),'automatic_vote_allowed':False})
     finally:
