@@ -1,0 +1,72 @@
+import json,os,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from v2_single_comparison import evaluate,install,uninstall,load
+from audio_lab import overall_delivery_review as base
+
+class SingleComparisonTests(unittest.TestCase):
+    def setUp(self):
+        self.env=patch.dict(os.environ,{'AUTOHELPER_WORKFLOW_V2':'1'});self.env.start()
+        self.result={'inference_device':'cuda','task_profile':{'id':'multiturn_conversation_elo_delivery','required_answers':['overall'],'scope':'spoken_delivery'}}
+        self.packet={'recordings':{n:{'facts':[{'id':0,'text':'speech has natural pauses' if n=='A' else 'speech has rushed pauses','source':'direct_audio_note'}]} for n in 'AB'}}
+        self.sources=({'prompt':'12345678','run':'12345'},{'A':'aa','B':'bb'},'notes','phrase',self.packet)
+        self.candidate={'choice':'A','uncertainty':'low','evidence':{n:{'fact_id':0} for n in 'AB'},
+            'comparison':'A has natural pauses while B sounds rushed. This supports A.',
+            'text':'A uses natural pauses, while B sounds rushed in comparison.'}
+        self.calls=[]
+    def tearDown(self):uninstall();self.env.stop()
+    def call(self,path,data=None,timeout=None):
+        self.calls.append((path,data))
+        if path=='/api/tags':return {'models':[{'name':base.MODEL,'digest':'digest'}]}
+        if path=='/api/ps':return {'models':[{'name':base.MODEL,'digest':'digest','size':10,'size_vram':10}]}
+        if path=='/api/chat':return {'message':{'content':json.dumps(self.candidate)},'load_duration':2000000000}
+        return {}
+    def run_case(self,folder):
+        with patch('v2_single_comparison.sources',return_value=self.sources):return evaluate(folder,self.result,call=self.call)
+    def test_one_generation_contains_fixed_original_ab_and_reason(self):
+        with tempfile.TemporaryDirectory() as root:
+            row=self.run_case(root);self.assertEqual(row['state'],'ready')
+            chats=[data for path,data in self.calls if path=='/api/chat'];self.assertEqual(len(chats),1)
+            packet=json.loads(chats[0]['messages'][1]['content'])
+            self.assertEqual(list(packet['recordings']),['A','B']);self.assertEqual(row['timing']['load_duration_seconds'],2)
+            self.assertFalse(row['swap_check_performed'])
+            bound={**self.result,'overall_delivery_review':row}
+            with patch('v2_single_comparison.sources',return_value=self.sources):self.assertIsNotNone(load(root,bound))
+            bound['overall_delivery_review']['order']=['B','A']
+            with patch('v2_single_comparison.sources',return_value=self.sources):self.assertIsNone(load(root,bound))
+    def test_unknown_does_not_retry_or_force_tie(self):
+        self.candidate.update(choice='Unknown',uncertainty='high')
+        with tempfile.TemporaryDirectory() as root:
+            row=self.run_case(root);self.assertEqual(row['choice'],'Unknown');self.assertIsNone(row['text'])
+        self.assertEqual(sum(path=='/api/chat' for path,data in self.calls),1)
+    def test_cpu_residency_rejected_without_rescore(self):
+        original=self.call
+        def cpu(path,data=None,timeout=None):
+            response=original(path,data,timeout)
+            if path=='/api/ps':response['models'][0]['size_vram']=5
+            return response
+        with tempfile.TemporaryDirectory() as root,patch('v2_single_comparison.sources',return_value=self.sources):
+            row=evaluate(root,self.result,call=cpu);self.assertEqual(row['state'],'unresolved');self.assertIn('GPU',row['error'])
+        self.assertEqual(sum(path=='/api/chat' for path,data in self.calls),1)
+    def test_actual_form_cannot_be_overridden_by_model_tie(self):
+        self.result['task_profile']['option_values']={'overall':['Conversation A','Conversation B']}
+        self.candidate.update(choice='Both Good',text='Both versions use natural pauses and sound clear throughout.')
+        with tempfile.TemporaryDirectory() as root:
+            row=self.run_case(root);self.assertEqual(row['state'],'unresolved')
+            self.assertIn('实际选项',row['error'])
+        chats=[data for path,data in self.calls if path=='/api/chat']
+        self.assertEqual(chats[0]['format']['properties']['choice']['enum'],['A','B','Unknown'])
+    def test_changed_question_binding_cannot_load(self):
+        with tempfile.TemporaryDirectory() as root:
+            row=self.run_case(root);bound={**self.result,'overall_delivery_review':row}
+            changed=({'prompt':'99999999','run':'12345'},*self.sources[1:])
+            with patch('v2_single_comparison.sources',return_value=changed):self.assertIsNone(load(root,bound))
+    def test_dispatch_leaves_original_disabled_and_other_profiles(self):
+        original=(base.evaluate,base.load_review,base.finalize)
+        install();install()
+        with patch.dict(os.environ,{'AUTOHELPER_WORKFLOW_V2':'0'}),patch.object(original[2],'__call__',create=True):
+            from v2_single_comparison import applicable
+            self.assertFalse(applicable(self.result))
+        uninstall();self.assertEqual((base.evaluate,base.load_review,base.finalize),original)
+
+if __name__=='__main__':unittest.main()

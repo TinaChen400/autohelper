@@ -5,7 +5,7 @@
     "prompt": "16453612",
     "run": "34150"
   },
-  "state": "awaiting_actual_listening_preference",
+  "state": "fixed_ab_single_pass_candidate_ready_not_submitted",
   "automatic_end_to_end_passed": false,
   "previous_question": {
     "prompt": "16454186",
@@ -15,32 +15,35 @@
   },
   "capture_folder": "artifacts/conversation_auto/20261205_121021_065723",
   "timing_report": "artifacts/v2_field_test_pending_2026-12-05.json",
-  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_field_test_pending.pdf",
-  "pdf_sha256": "0fa2aca0d671f9009cbce49593da1b0f551c439f6f6eae517c1327b2d62803f8",
-  "pdf_pages": 12,
+  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_single_pass.pdf",
+  "pdf_sha256": "f92c2cb8bd92f9ef0d9f4ac44dee05a2ef09d5172b0ac2c5115cd62c4d795cd8",
+  "pdf_pages": 6,
   "rendered_and_visually_reviewed_pages": [
     1,
     2,
     3,
     4,
     5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12
+    6
   ],
-  "v2_tests_passed": 38,
+  "v2_tests_passed": 44,
   "original_regression_receipt_completion": "artifacts/v2_regression_receipt_completion.json",
   "original_isolation": {
-    "checked_at": "2026-12-05T12:34:32.236527+00:00",
     "checked_files": 871,
     "changed_original_files": [],
+    "passed": true,
     "original_branch": "main",
-    "original_head": "00b3db42abb82d7a614d552d377dac80b97f61d9",
-    "passed": true
+    "original_head": "00b3db42abb82d7a614d552d377dac80b97f61d9"
   },
-  "no_online_restart_without_current_identity_and_existing_text_checks": true
+  "no_online_restart_without_current_identity_and_existing_text_checks": true,
+  "single_pass_measurement": "artifacts/v2_single_comparison_20261205_final/single_comparison_receipt.json",
+  "original_regression_current": {
+    "passed": true,
+    "state": "passed",
+    "elapsed_seconds": 315.64,
+    "mechanical_regression_passed": true,
+    "rationale_style_passed": true,
+    "source_unchanged_during_check": true
+  },
+  "preloading_implemented": false
 }

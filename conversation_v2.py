@@ -10,6 +10,8 @@ class ConversationV2(ConversationAuto):
     v2_enabled=True
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
+        from v2_single_comparison import install
+        install()
         from v2_badge_reader import attach
         self.v2_original_badge_reader=attach(self.detector)
         from v2_form_reader import attach as attach_form
@@ -85,6 +87,8 @@ class ConversationV2(ConversationAuto):
             except Exception:pass
             raise
         finally:
+            from v2_single_comparison import uninstall
+            uninstall()
             proc=getattr(self,'v2_prestarted_process',None)
             if proc is not None and proc.poll() is None:
                 from model_process import stop_owned_tree
@@ -467,4 +471,10 @@ class ConversationV2(ConversationAuto):
         if not resume:
             from v2_parallel import prestart
             prestart(self)
+        else:
+            from audio_lab.overall_delivery_review import needs_completion
+            cached=json.loads((self.folder/'conversation_review.json').read_text(encoding='utf-8'))
+            if cached.get('audio_notes') and needs_completion(self.folder,cached):
+                from v2_parallel import prestart
+                prestart(self,cached=True)
         return super().analyze_and_fill(resume=resume)

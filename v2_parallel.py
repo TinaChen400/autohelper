@@ -3,7 +3,7 @@ import json,subprocess,time,hashlib
 from pathlib import Path
 from v2_policy import recognize
 
-def prestart(flow):
+def prestart(flow,cached=False):
     root=Path(__file__).resolve().parent
     saved=flow.folder/'last_observation.json'
     if not saved.exists():saved=flow.folder/'v2_initial_observation.json'
@@ -24,7 +24,8 @@ def prestart(flow):
     (flow.folder/'rationale_transcript_observation.json').write_text(json.dumps(observed,ensure_ascii=False),encoding='utf-8')
     from resource_limits import worker_environment,limited_command
     log=(flow.folder/'judge.log').open('w',encoding='utf-8')
-    command=[str(root/'audio_lab/.venv_gpu/Scripts/python.exe'),'-m','audio_lab.direct_delivery_notes',str(flow.folder)]
+    command=[str(root/'audio_lab/.venv_gpu/Scripts/python.exe'),'-m','v2_single_worker',str(flow.folder)]
+    if cached:command.append('--cached')
     try:flow.v2_prestarted_process=subprocess.Popen(limited_command(command),cwd=root,env=worker_environment(),stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     finally:log.close()
     flow.v2_model_started=time.monotonic()
