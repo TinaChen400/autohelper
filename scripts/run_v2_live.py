@@ -9,6 +9,7 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--hwnd',type=int,required=True)
     parser.add_argument('--submit',action='store_true');parser.add_argument('--resume',type=Path)
     parser.add_argument('--capture-resume',type=Path)
+    parser.add_argument('--scan-resume',type=Path)
     parser.add_argument('--wait-for-focus',type=float,default=0)
     parser.add_argument('--diagnose-audio',action='store_true')
     args=parser.parse_args()
@@ -53,6 +54,7 @@ def main():
     flow.mouse.reacquire_idle_seconds=1.2
     if args.resume:flow.resume_source=args.resume
     if args.capture_resume:flow.capture_resume_source=args.capture_resume
+    if args.scan_resume:flow.scan_resume_source=args.scan_resume
     print(json.dumps({'folder':str(flow.folder),'hwnd':args.hwnd,'submit':args.submit}),flush=True)
     def cancellation():
         from assistant import u
@@ -82,6 +84,8 @@ def main():
         if proc is not None and proc.poll() is None:stop_owned_tree(proc)
         from isolated_ocr import shared_ocr
         shared_ocr().close()
+        capture=getattr(flow,'v2_capture',None)
+        if capture is not None:capture.close()
 
 if __name__=='__main__':
     try:code=main()

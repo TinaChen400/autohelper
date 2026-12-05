@@ -149,10 +149,10 @@ def confirmed_from_press(player,total,origin,now):
             and 0<=elapsed and current<=elapsed+2.25)
 
 
-def start_listening_button(lines,players):
+def start_listening_button(lines,players,*,minimum_confidence=.9):
     candidates=[]
     for quad,text,score in lines or []:
-        if score<.9 or re.sub('[^a-z]','',text.lower())!='startlistening':continue
+        if score<minimum_confidence or re.sub('[^a-z]','',text.lower())!='startlistening':continue
         q=np.asarray(quad);x,y=q.min(axis=0);right,bottom=q.max(axis=0)
         if right>x and bottom>y:candidates.append((int(x),int(y),int(right-x),int(bottom-y)))
     if not candidates:return None
@@ -312,7 +312,9 @@ class ConversationAuto:
             verified=reader(image,fresh=True) if callable(reader) else ()
             if ((not isinstance(verified,(tuple,list)) or not marker_matches(self.identity,verified))
                     and not self.same_identity_pixels(image)):
-                raise QuestionChanged('题号变化，停止旧题录音与评分。')
+                retry=getattr(self,'confirm_v2_identity_conflict',None)
+                if not callable(retry) or not retry(observed,verified):
+                    raise QuestionChanged('题号变化，停止旧题录音与评分。')
         players=player_rows(lines,image)
         from player_pixel_cache import remember
         from player_clock_templates import teach
@@ -338,13 +340,17 @@ class ConversationAuto:
         if a is not None and (a['control']=='pause' or a['timer'][0]>0):
             self.status('A 已经起播或已有播放进度，按当前状态继续，不重复点击 Start listening。')
             return
-        box=start_listening_button(lines,players)
+        box=start_listening_button(lines,players,minimum_confidence=.6 if getattr(self,'v2_enabled',False) else .9)
         if box is None:return
         self.status('本题 Start listening 和 A 零点已确认，直接启动，随后核验起播。')
         class GateChangedBeforePress(RuntimeError):pass
         def unchanged_before_press():
             fresh=self.grab(self.hwnd)[0]
             if fresh.shape!=image.shape:raise GateChangedBeforePress()
+            if getattr(self,'v2_enabled',False):
+                from v2_gate_guard import validate
+                if not validate(self,fresh,box,players['A']):raise GateChangedBeforePress()
+                return
             x,y,w,h=box
             bx,by,bw,bh=players['A']['button']
             regions=((max(0,x-8),max(0,y-5),min(image.shape[1],x+w+8),min(image.shape[0],y+h+5)),
@@ -564,7 +570,9 @@ class ConversationAuto:
                     reader=getattr(self.detector,'read_question_marker',None)
                     refined=reader(image,fresh=True) if callable(reader) else ()
                     if not (isinstance(refined,(tuple,list)) and marker_matches(self.identity,refined)):
-                        raise QuestionChanged('寻找播放器时题号核验不一致，停止复用旧题位置。')
+                        retry=getattr(self,'confirm_v2_identity_conflict',None)
+                        if not callable(retry) or not retry(marker,refined):
+                            raise QuestionChanged('寻找播放器时题号核验不一致，停止复用旧题位置。')
             player=players.get(name)
             if reference and player is None and lines:
                 from conversation_reference import reread_reference_rows
@@ -1000,7 +1008,11 @@ class ConversationAuto:
                 def unchanged(box):
                     x,y,w,h=box
                     return same_text_pixels(image[y:y+h,x:x+w],fresh[y:y+h,x:x+w])
-                if fresh.shape!=image.shape or not unchanged(player['header']) or not unchanged(player['button']):
+                verified=fresh.shape==image.shape and unchanged(player['header']) and unchanged(player['button'])
+                if not verified and fresh.shape==image.shape and getattr(self,'v2_enabled',False):
+                    from v2_gate_guard import same_control
+                    verified=same_control(self,fresh,player)
+                if not verified:
                     raise ReplayInterference('点击前播放器像素或布局变化，未按旧坐标点击。')
                 self.mouse.move((press[0]+press[2]/2,press[1]+press[3]/2),image.shape,quick=True)
         if before_press is None:self.mouse.click_box(press,image.shape,quick=True)
@@ -1909,7 +1921,11 @@ class ConversationAuto:
             self.status('正在定位完整评分区并核对本题实际要求的选项。')
             try:
                 from conversation_form import observed_screen
-                screen=observed_screen(image,form_lines)
+                if getattr(self,'v2_enabled',False):
+                    from v2_form_binding import read as read_v2
+                    previous=self.prefetched_form[1] if isinstance(getattr(self,'prefetched_form',None),tuple) else None
+                    screen=read_v2(self.detector,image,previous)
+                else:screen=observed_screen(image,form_lines)
                 if screen is None:
                     # A full-frame pass can miss faint compact-form text.
                     # Try actual native rating pixels before scrolling the
@@ -1928,7 +1944,13 @@ class ConversationAuto:
                 from rating_reader import dimension_key
                 visible={dimension_key(text) for _,text,score in form_lines if score>=.8}
                 lower_rows={'human_a','human_b'}<=visible
-                self.scroll_page(image,down=not lower_rows,notches=2 if lower_rows else 3)
+                if getattr(self,'v2_enabled',False):
+                    from v2_form_navigation import action
+                    direction=action(self.detector.rating_lines(image),default=not lower_rows)
+                    self.log('result_form_navigation',direction=direction,error=str(exc))
+                    if direction=='read':self.mouse.wait_observation(.2);continue
+                    self.scroll_page(image,down=direction=='down',notches=2 if direction=='up' else 3)
+                else:self.scroll_page(image,down=not lower_rows,notches=2 if lower_rows else 3)
         if bound is None:raise RuntimeError('评分页未完整识别。')
         if len(bound[1]['rows'])>1 and 'rationale_required' not in bound[1]:
             from conversation_form import bind_rationale_requirements
@@ -2184,7 +2206,15 @@ class ConversationAuto:
                                 completed=getattr(self,'completed_player_epochs',{})
                                 completed[name]=getattr(self.mouse,'interference_count',0)
                                 self.completed_player_epochs=completed
-                            self.status(name+' 同题完整录音与原始采集哈希已核验，复用而不重播。')
+                                if name=='A' and getattr(self,'v2_enabled',False):
+                                    self.completed_a_scope={'identity':tuple(self.identity),'epoch':getattr(self.mouse,'interference_count',None),
+                                        'revision':getattr(self,'player_action_revisions',{}).get('A',0)}
+                            label='完整录音'
+                            if getattr(self,'v2_enabled',False):
+                                proof=json.loads((self.folder/(name+'_playback.json')).read_text(encoding='utf-8'))
+                                if not proof.get('complete_playback_observed'):
+                                    label='有效部分录音（覆盖 '+format(proof['coverage']['ratio'],'.1%')+'）'
+                            self.status(name+' 同题'+label+'与原始采集哈希已核验，复用而不重播。')
                             continue
                     self.record(name)
             if not isinstance(getattr(self,'prefetched_form',None),tuple):self.form_prefetch_attempts=0

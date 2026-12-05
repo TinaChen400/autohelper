@@ -7,7 +7,7 @@ MATCH_THRESHOLD=.60
 COVERAGE_THRESHOLD=.60
 STALL_SECONDS=10
 START_ATTEMPTS=5
-START_BUDGET=3
+START_BUDGET=10
 
 def registered_overall_profile(profile):
     """Equivalent actual single-overall schemas share the registered branch."""
@@ -43,10 +43,10 @@ def recognize(text):
 
 def coverage(readings,total):
     if total<=0 or not readings:return {'ratio':0.,'start':None,'end':None}
-    start=float(readings[0]['current']);end=start;previous=start;stamp=float(readings[0]['monotonic'])
+    start=float(readings[0]['current']);end=start;previous=start;stamp=float(readings[0]['monotonic']);origin_stamp=stamp
     for row in readings[1:]:
         now=float(row['monotonic']);position=float(row['current'])
-        if position<previous or position-previous>now-stamp+2.25:
+        if position<previous or position-start>now-origin_stamp+2.25:
             raise RuntimeError('v2 capture discontinuity: page clock reset/jumped')
         previous=position;stamp=now;end=max(end,position)
     return {'ratio':min(1.,max(0.,end-start)/total),'start':start,'end':end}

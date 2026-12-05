@@ -1,27 +1,55 @@
 """Single-overall v2 filling: protect existing text, no final OCR readback."""
 from pathlib import Path
-import json
+import json,time
 from rating_reader import refresh_selections,judgment_name
 from v2_handbook import record
+
+def fresh_form(detector,image,previous=None):
+    from v2_form_binding import read
+    return read(detector,image,previous)
+
+def current_row(detector,image):
+    from rating_reader import dimensions_from_lines
+    rows=dimensions_from_lines(detector.rating_lines(image),image.shape)
+    if len(rows)!=1 or rows[0]['key']!='overall':raise RuntimeError('v2 当前实际选项行不唯一，未点击。')
+    return refresh_selections(image,rows)[0]
+
+class FormMoved(RuntimeError):pass
 
 def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_ready,diagnostics):
     image,screen=bound
     if set(answers)!={'overall'}:raise RuntimeError('v2 回填缺少有效总体选择')
-    fresh=snapshot();rows=refresh_selections(fresh,screen['rows'])
+    fresh=snapshot();screen=fresh_form(detector,fresh,screen);rows=refresh_selections(fresh,screen['rows'])
     if len(rows)!=1 or rows[0]['key']!='overall':raise RuntimeError('v2 表单不属于单项整体偏好')
     row=rows[0];wanted=answers['overall']
     if row['selection_state']=='selected' and judgment_name(row['selected'])!=wanted:
         raise RuntimeError('v2 保留已有不同人工选项，不覆盖或提交。')
     if row['selection_state']=='none':
-        name=next(n for n in row['options'] if judgment_name(n)==wanted)
-        def unchanged():
-            current=refresh_selections(snapshot(),screen['rows'])[0]
-            if current['selection_state']!='none':raise RuntimeError('v2 点击前人工选择变化，保留现场。')
-        mouse.click_box(row['options'][name],fresh.shape,before_press=unchanged)
-        mouse.wait(.4)
+        for attempt in range(5):
+            name=next(n for n in row['options'] if judgment_name(n)==wanted)
+            target=row['options'][name]
+            def unchanged():
+                current=current_row(detector,snapshot())
+                if current['selection_state']!='none':raise RuntimeError('v2 点击前人工选择变化，保留现场。')
+                actual=next(box for label,box in current['options'].items() if judgment_name(label)==wanted)
+                if max(abs(a-b) for a,b in zip(target,actual))>8:raise FormMoved('v2 按下前实际选项位置变化，取消旧坐标点击。')
+            try:
+                mouse.click_box(target,fresh.shape,before_press=unchanged)
+                break
+            except FormMoved as exc:
+                record('choice_relocated_before_press',folder=diagnostics,attempt=attempt+1,error=str(exc),input_sent=False)
+                if attempt==4:raise
+                fresh=snapshot();screen=fresh_form(detector,fresh,screen);row=current_row(detector,fresh)
+                if row['selection_state']!='none':raise RuntimeError('v2 重新定位时已有选择，保留现场。')
+        deadline=time.monotonic()+5
+        while True:
+            image=snapshot();row=current_row(detector,image)
+            if row['selection_state']=='selected':break
+            if time.monotonic()>=deadline:raise RuntimeError('v2 选项点击5秒后仍未确认，保留现场，不重复盲点。')
+            mouse.wait_observation(.2)
     elif row['selection_state']!='selected':raise RuntimeError('v2 选项状态不明，不猜测覆盖。')
     # This acknowledgement precedes typing; there is no post-input answer scan.
-    image=snapshot();row=refresh_selections(image,screen['rows'])[0]
+    image=snapshot();row=current_row(detector,image)
     if row['selection_state']!='selected' or judgment_name(row['selected'])!=wanted:
         raise RuntimeError('v2 选项点击未响应，记录现场后停止，不重复盲点。')
     screen={**screen,'rows':[row]}

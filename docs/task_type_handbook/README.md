@@ -28,3 +28,8 @@ v2 最新补充：所有页面 OCR 推理要求 GPU，不能静默回退 CPU；�
 ## 2026-12-04 独立 v2 分支
 
 [新版流程与现场故障手册](v2_runtime/README.md) · [表单定位恢复卡](v2_runtime/FORM_RECOVERY.md) · [理由表达规则](v2_runtime/RATIONALE_RULES.md)。基线 PDF 保持原件；新版实测 PDF 为 `output/pdf/task_type_handbook_2026-12-05_v2_status.pdf`（状态版，明确尚未完成的现场步骤）。
+
+
+## 2026-12-05 最新现场版本
+
+独立分支的[实测PDF](../../output/pdf/task_type_handbook_2026-12-05_v2_field_test_pending.pdf)和[v2运行手册](v2_runtime/README.md)已更新。实际16454186接管提交成功；16453612录音/表单通过，模型换序冲突，尚未提交。旧PDF及原main分支保留，不将离线检查或人工接管写成自动端到端成功。

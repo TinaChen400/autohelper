@@ -120,6 +120,11 @@ def restore_latest_recording(root,destination,identity,name,total,preferred=None
 
 
 def restore(source,destination,identity,durations):
+    from v2_policy import enabled
+    if enabled():
+        from v2_ready_resume import restore as restore_v2
+        restored=restore_v2(source,destination,identity,durations)
+        if restored is not None:return restored
     source,destination=Path(source),Path(destination)
     read=lambda name:json.loads((source/name).read_text(encoding='utf-8'))
     if dict(read('identity.json'))!=dict(identity):raise RuntimeError('恢复题号不匹配，未使用旧录音。')

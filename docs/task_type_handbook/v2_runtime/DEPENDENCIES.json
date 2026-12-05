@@ -1,4 +1,6 @@
 {
+  "capture": [{"name":"windows-capture","version":"2.0.1","location":"vendor/capture","scope":"v2 production WGC worker; existing environment numpy/cv2 take precedence"}],
+  "diagnostic_only": [{"name":"easyocr","version":"1.7.2","location":"vendor/easyocr + vendor/easydeps + vendor/easyweights","scope":"GPU diagnostic only; not selected for production"}],
   "audio_backend": [
     {
       "name": "PyAudioWPatch",

@@ -103,7 +103,10 @@ def prepare(flow,keys):
 def _prepare(flow,keys):
     began=time.monotonic()
     bound=getattr(flow,'player_layout_identity',None)==tuple(flow.identity or ())
-    if bound:
+    if getattr(flow,'v2_enabled',False):
+        image,lines,_=flow.top()
+        if not marker_matches(flow.identity,question_marker(lines)) and not flow.same_identity_pixels(image):return
+    elif bound:
         image=flow.grab(flow.hwnd)[0]
         if not flow.same_identity_pixels(image):
             flow.scroll_page(image,down=False,notches=24)
@@ -117,14 +120,22 @@ def _prepare(flow,keys):
         if not marker_matches(flow.identity,question_marker(lines)) and not flow.same_identity_pixels(image):return
     # The unlocked form may already be visible below both players. Read that
     # frame first; navigate only after an actual incomplete-form observation.
-    for attempt in range(3):
+    for attempt in range(12 if getattr(flow,'v2_enabled',False) else 3):
         image=flow.grab(flow.hwnd)[0]
         motion=getattr(flow,'activity_glide',None)
         if callable(motion):motion(image)
         try:
             activity=getattr(flow,'recognition_activity',None)
             with activity(image) if callable(activity) else nullcontext():
-                try:screen=checked_screen(flow.detector,image,keys=keys)
+                try:
+                    if getattr(flow,'v2_enabled',False):
+                        from v2_form_binding import read as read_v2
+                        scan=getattr(flow,'v2_scan_report',{})
+                        actual=' '.join(x for view in scan.get('views',[]) for x in view.get('text',[]))
+                        from v2_policy import phrase_match
+                        scope='spoken_delivery' if phrase_match(actual,'judge how it is spoken')>=.8 else 'conversation_overall'
+                        screen=read_v2(flow.detector,image,recognized_type=bool(scan.get('recognition',{}).get('accepted')),scope=scope)
+                    else:screen=checked_screen(flow.detector,image,keys=keys)
                 except RuntimeError:
                     # A complete bottom footer plus the explicit Persona row
                     # permits its real A/B schema; no title-based assumption.
@@ -174,10 +185,11 @@ def _prepare(flow,keys):
             native=flow.detector.rating_lines(image)
             down=ratings_below_view(native)
             if getattr(flow,'v2_enabled',False):
-                from v2_form_navigation import should_scroll_down
-                down=should_scroll_down(native,default=down)
+                from v2_form_navigation import action
+                direction=action(native,default=down);down=direction=='down'
                 cv2.imwrite(str(flow.folder/f'v2_form_retry_{attempt+1}.png'),image)
-                flow.log('form_discovery_retry',error=str(exc),attempt=attempt+1,direction='down' if down else 'up')
+                flow.log('form_discovery_retry',error=str(exc),attempt=attempt+1,direction=direction)
+                if direction=='read':flow.mouse.wait_observation(.2);continue
             flow.scroll_page(image,down=down,notches=6 if down else 2)
 
 

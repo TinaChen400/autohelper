@@ -7,6 +7,10 @@ sys.path.insert(0,str(ROOT/'vendor/audio_backend'))
 import pyaudiowpatch as pa
 import numpy as np
 
+def read_available(stream,size):
+    available=int(stream.get_read_available())
+    return stream.read(min(size,available),exception_on_overflow=False) if available>0 else None
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--folder',type=Path,required=True)
     args=parser.parse_args();folder=args.folder;folder.mkdir(parents=True,exist_ok=True)
@@ -26,9 +30,11 @@ def main():
                  wave.open(str(folder/'whole.wav'),'wb') as out:
                 out.setnchannels(channels);out.setsampwidth(2);out.setframerate(rate)
                 write_json(folder/'capture_status.json',{**info,'state':'recording','seconds':0})
-                last=time.monotonic()
-                while frames<rate*600 and not (folder/'STOP').exists():
-                    raw=stream.read(size,exception_on_overflow=False)
+                last=time.monotonic();deadline=last+600
+                while time.monotonic()<deadline and not (folder/'STOP').exists():
+                    raw=read_available(stream,size)
+                    if raw is None:
+                        time.sleep(.02);continue
                     count=len(raw)//(2*channels)
                     if not count:raise RuntimeError('WASAPI returned no frames')
                     pcm=np.frombuffer(raw,dtype='<i2').astype(np.int32)
@@ -41,7 +47,7 @@ def main():
                     if time.monotonic()-last>=1:
                         write_json(folder/'capture_status.json',{**info,'state':'recording','seconds':frames/rate,
                             'checkpoint_seconds':frames/rate,'recent_peak':peak/32768})
-                        last=time.monotonic()
+                        last=time.monotonic();deadline=last+600
             write_json(folder/'capture_status.json',{**info,'state':'saved','seconds':frames/rate})
     except Exception as exc:
         write_json(folder/'capture_status.json',{**info,'state':'failed','error':str(exc),'frames':frames})

@@ -10,15 +10,51 @@ class ConversationV2(ConversationAuto):
     v2_enabled=True
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
+        from v2_badge_reader import attach
+        self.v2_original_badge_reader=attach(self.detector)
+        from v2_form_reader import attach as attach_form
+        self.v2_original_rating_reader=attach_form(self.detector)
         self.fast_reference_start=False
         self.mouse.context_wait_seconds=10
+        self.mouse.release_keys_immediately=True
+        self.mouse.atomic_key_input=True
+        from v2_capture import Capture
+        self.v2_capture=Capture(self.hwnd);self.grab=self.v2_capture
+        self.log('capture_surface_bound',backend='WindowsGraphicsCapture',input_hwnd=self.hwnd,capture_hwnd=self.v2_capture.capture_hwnd,geometry=self.v2_capture.geometry)
 
     def top(self):
         saved=getattr(self,'_v2_start_view',None)
         if saved is not None:
             self._v2_start_view=None
             return saved
-        return super().top()
+        if not self.identity:return super().top()
+        from v2_page_scan import restore_top
+        from v2_layout import read_view
+        from rating_reader import question_marker
+        view=read_view(self)
+        if dict(question_marker(view[1]))==dict(self.identity) and 'A' in view[2]:return view
+        return restore_top(self,view[0],self.identity,24)
+
+    def scroll_page(self,image,down=True,notches=3):
+        from v2_canvas import bounds
+        left,top,width,height=bounds(image)
+        requested_notches=notches
+        if down and notches<=3:notches=1
+        self.mouse.scroll(image.shape,down=down,notches=notches,quick=True,
+                          point=(left+width*.97,top+height*.5))
+        # A sent wheel event does not mean the remote rendered frame moved.
+        from v2_page_scan import body_same
+        began=time.monotonic();moved=False;stable=0;previous=image;last_change=began
+        while time.monotonic()-began<7:
+            self.mouse.wait_observation(.2)
+            fresh=self.grab(self.hwnd)[0]
+            moved=moved or not body_same(image,fresh)
+            if body_same(previous,fresh):stable+=1
+            else:stable=0;last_change=time.monotonic()
+            previous=fresh
+            if moved and stable>=3 and time.monotonic()-began>=4 and time.monotonic()-last_change>=1.2:break
+        self.log('scroll_render_observed',down=down,requested_notches=requested_notches,notches=notches,moved=moved,settled=stable>=2,seconds=time.monotonic()-began)
+        if stable<2:self.log('scroll_codec_noise_retained',clicks_still_require_fresh_control_validation=True)
     def log(self,event,**fields):
         return record(event,folder=self.folder,identity=self.identity,**fields)
 
@@ -53,16 +89,49 @@ class ConversationV2(ConversationAuto):
             if proc is not None and proc.poll() is None:
                 from model_process import stop_owned_tree
                 stop_owned_tree(proc)
+            capture=getattr(self,'v2_capture',None)
+            if capture is not None:capture.close()
+            original=getattr(self,'v2_original_badge_reader',None)
+            if original is not None:
+                self.detector.read_question_marker=original
+                if hasattr(self.detector,'_v2_badge_reader_original'):del self.detector._v2_badge_reader_original
+            original_rating=getattr(self,'v2_original_rating_reader',None)
+            if original_rating is not None:
+                self.detector.rating_lines=original_rating
+                if hasattr(self.detector,'_v2_rating_lines_original'):del self.detector._v2_rating_lines_original
 
     def mark_phase(self,phase):
         self.v2_stage=phase;super().mark_phase(phase);self.log('phase_started',stage=phase)
 
     def ensure_listening_started(self,initial=None,_gate_retry=0):
         view=self.observe() if initial is None else initial
+        # Larger readable text may put A's button behind the sticky footer.
+        # Move the real page a little; never treat a clipped button as absent.
+        if 'A' not in view[2] and any(s>=.6 and ''.join(c for c in t.lower() if c.isalpha())=='startlistening' for _,t,s in view[1]):
+            from v2_layout import read_view
+            from rating_reader import question_marker
+            totals={v['anchors']['player_A']['timer'][1] for v in self.v2_scan_report['views'] if 'player_A' in v.get('anchors',{})}
+            if len(totals)!=1:raise RuntimeError('v2 整页证据缺少唯一A时长，未猜测启动。')
+            scope={'identity':dict(self.identity),'epoch':getattr(self.mouse,'interference_count',0),
+                   'total':next(iter(totals)),'started':time.monotonic()}
+            for attempt in range(3):
+                self.scroll_page(view[0],down=True,notches=2)
+                view=read_view(self)
+                marker=self.detector.read_question_marker(view[0],fresh=True)
+                if ((set(dict(marker))=={'prompt','run'} and dict(marker)!=dict(self.identity))
+                        or scope['epoch']!=getattr(self.mouse,'interference_count',0)):
+                    raise RuntimeError('v2 启动控件移出页脚后本题号未核验，未点击。')
+                if dict(marker)==dict(self.identity):self.bind_identity_pixels(view[0],getattr(self.detector,'last_marker_lines',()) or view[1])
+                self.log('start_player_exposed',attempt=attempt+1,player_visible='A' in view[2])
+                if 'A' in view[2]:
+                    if view[2]['A']['timer']!=(0,scope['total']) or view[2]['A']['control']!='play a':
+                        raise RuntimeError('v2 露出A后的真实零点或时长不符，未点击。')
+                    self.v2_owned_start_scope=scope
+                    break
         if getattr(self,'_v2_gate_capture_active',False):
             return super().ensure_listening_started(view,_gate_retry=_gate_retry)
         initial_a=view[2].get('A',{})
-        gate=start_listening_button(view[1],view[2]) if initial_a.get('timer',(1,1))[0]==0 and initial_a.get('control')=='play a' else None
+        gate=start_listening_button(view[1],view[2],minimum_confidence=.6) if initial_a.get('timer',(1,1))[0]==0 and initial_a.get('control')=='play a' else None
         if gate is None:return super().ensure_listening_started(view,_gate_retry=_gate_retry)
         # First-listen unlocking is real playback, not disposable warm-up.
         # Open the recorder BEFORE the one Start listening click.
@@ -72,8 +141,36 @@ class ConversationV2(ConversationAuto):
             began=time.monotonic()
             origin={'current':0,'total':view[2]['A']['timer'][1],'monotonic':began,
                     'evidence_kind':'verified_zero_before_start_gate'}
-            super().ensure_listening_started(view,_gate_retry=_gate_retry)
-            _,a=self.find_visible_player('A',verify_identity=False)
+            from v2_gate_guard import validate
+            class StartGateNotPressed(RuntimeError):pass
+            def before_press():
+                fresh=self.grab(self.hwnd)[0]
+                if not validate(self,fresh,gate,view[2]['A'],getattr(self,'v2_owned_start_scope',None)):
+                    raise StartGateNotPressed('v2 首听点击前真实控件或题目范围未通过，未点击。')
+                self.v2_gate_press_time=time.monotonic()
+            for attempt in range(5):
+                try:
+                    self.mouse.click_box(gate,view[0].shape,before_press=before_press,quick=True)
+                    break
+                except StartGateNotPressed:
+                    self.log('start_gate_relocated_before_input',attempt=attempt+1,actual_click_sent=False)
+                    if attempt==4:raise
+                    self.mouse.wait_observation(.5)
+                    from v2_layout import read_view
+                    view=read_view(self)
+                    if 'A' not in view[2]:raise
+                    gate=start_listening_button(view[1],view[2],minimum_confidence=.6)
+                    if gate is None:raise
+            self.log('start_listening_pressed',identity_scope='owned_scroll_from_verified_header' if getattr(self,'v2_owned_start_scope',None) else 'visible_badge')
+            self.mouse.wait_observation(.5)
+            while True:
+                _,a=self.find_visible_player('A',verify_identity=False)
+                elapsed=time.monotonic()-self.v2_gate_press_time
+                self.log('start_gate_response_observed',elapsed=elapsed,control=a['control'],timer=a['timer'])
+                if a['control']=='pause' and 0<=a['timer'][0]<=elapsed+2.25:break
+                if elapsed>=10:raise RuntimeError('v2 Start点击10秒后未确认真实播放，不重复点击。')
+                self.mouse.wait_observation(.2)
+            origin['monotonic']=self.v2_gate_press_time
             self.durations['A']=a['timer'][1]
             rows=[origin,*self.wait_end(a,recording=True,origin_confirmed=True,origin_reading=origin)]
             self.finish_capture('A',a['timer'][1],rows)
@@ -96,11 +193,111 @@ class ConversationV2(ConversationAuto):
             self.v2_first_captures.add('B')
         finally:self._v2_gate_capture_active=False
 
+    def complete_resume_page_playback(self,initial=None):
+        from rating_reader import question_marker
+        import re
+        source=getattr(self,'resume_source',None) or getattr(self,'capture_resume_source',None)
+        if initial is not None and source and dict(question_marker(initial[1]))==dict(self.identity):
+            readings=[];confirmed=0
+            for _ in range(5):
+                self.mouse.check();image=self.grab(self.hwnd)[0];h,w=image.shape[:2]
+                from v2_canvas import bounds
+                left,top,width,height=bounds(image)
+                lines=self.detector.ui_lines(image[int(top+height*.84):int(top+height*.97),left:int(left+width*.55)],max_aspect=60)
+                text=' '.join(t for _,t,s in lines if s>=.75);readings.append(text)
+                compact=re.sub('[^a-z0-9]','',text.lower())
+                if 'a100b100' in compact and 'notheard' not in compact:confirmed+=1
+                if confirmed>=2:
+                    totals={}
+                    for name in 'AB':
+                        proof=json.loads((Path(source)/(name+'_playback.json')).read_text(encoding='utf-8'))
+                        if proof.get('identity')!=dict(self.identity):raise RuntimeError('v2 恢复音频的本题号不一致')
+                        totals[name]=proof['expected_seconds']
+                    self.durations.update(totals)
+                    (self.folder/'resume_page_playback.json').write_text(json.dumps({'identity':self.identity,
+                        'totals':totals,'totals_source':'same_question_saved_clock_evidence','page_playback_complete':True,
+                        'current_footer_readings':readings,'basis':'two_fresh_literal_A100_B100_percentages_in_bound_heard_progress_footer',
+                        'new_playback_performed':False,'archive_validation_still_required':True},ensure_ascii=False,indent=2),encoding='utf-8')
+                    self.log('page_unlock_status_reused',readings=readings,new_playback_performed=False)
+                    return
+                self.mouse.wait_observation(.2)
+            self.log('page_unlock_status_inconclusive',readings=readings,confirmed=confirmed)
+        return super().complete_resume_page_playback(initial)
+
+    def find(self,name):
+        if name not in ('A','B'):return super().find(name)
+        return self.find_visible_player(name,verify_identity=True)
+
+    def read_player(self,anchor,_retry=0,_pixel_retry=0):
+        if anchor['name'] not in ('A','B'):return super().read_player(anchor,_retry=_retry,_pixel_retry=_pixel_retry)
+        from conversation_auto import player_rows
+        from player_control_crop import read
+        from player_pixel_cache import remember
+        for attempt in range(3):
+            self.mouse.check_context(require_focus=False)
+            image=self.grab(self.hwnd)[0]
+            from v2_player_reader import read as read_bound
+            direct=read_bound(self.detector,image,anchor) if callable(getattr(self.detector,'ocr',None)) else None
+            if direct is not None:
+                remember(self,image,direct,state_verified=True)
+                self.publish_player_observation(direct)
+                return image,direct
+            lines=read(self.detector,image,anchor) or []
+            player=player_rows(lines,image).get(anchor['name'])
+            if player is None:
+                lines=self.detector.ui_lines(image,max_aspect=24)
+                player=player_rows(lines,image).get(anchor['name'])
+            if player is not None:
+                same_total=player['timer'][1]==anchor['timer'][1]
+                def center(box):return np.array([box[0]+box[2]/2,box[1]+box[3]/2])
+                same_position=max(abs(center(player['header'])-center(anchor['header'])))<=12 and max(abs(center(player['button'])-center(anchor['button'])))<=22
+                if same_total and same_position:
+                    remember(self,image,player,state_verified=True)
+                    self.publish_player_observation(player)
+                    return image,player
+                self.log('local_player_layout_mismatch',player=anchor['name'],expected=anchor,observed=player,same_total=same_total,same_position=bool(same_position))
+                raise RuntimeError('播放器定位变化或计时不可读，停止录音。')
+            if attempt==0:self.park_player_pointer(image,anchor)
+            self.mouse.wait_observation(.2)
+        cv2.imwrite(str(self.folder/('v2_'+anchor['name']+'_local_read_failed.png')),image)
+        self.log('local_player_read_failed',player=anchor['name'],lines=[{'text':t,'score':float(s)} for _,t,s in lines])
+        raise RuntimeError('播放器定位变化或计时不可读，停止录音。')
+
+    def confirm_v2_identity_conflict(self,observed,verified):
+        """Resolve one noisy badge only with two new complete, exact readings."""
+        expected=dict(self.identity or ());readings=[]
+        if set(expected)!={'prompt','run'}:return False
+        for _ in range(5):
+            self.mouse.check();self.mouse.wait_observation(.2)
+            frame=self.grab(self.hwnd)[0]
+            marker=self.detector.read_question_marker(frame,fresh=True)
+            fields=dict(marker or ());readings.append(fields)
+            counts={tuple(sorted(r.items())):sum(x==r for x in readings) for r in readings if set(r)==set(expected)}
+            exact=sum(r==expected for r in readings)
+            other=max((v for k,v in counts.items() if dict(k)!=expected),default=0)
+            accepted=(exact>=2 and other<2) or (len(readings)==5 and exact>=3 and exact>other)
+            if fields==expected and accepted:
+                self.bind_identity_pixels(frame,getattr(self.detector,'last_marker_lines',()) or ())
+                self.log('identity_conflict_resolved',observed=dict(observed or ()),verified=dict(verified or ()),fresh_readings=readings,basis='two_exact_fresh_complete_badges')
+                return True
+        self.log('identity_conflict_unresolved',observed=dict(observed or ()),verified=dict(verified or ()),fresh_readings=readings)
+        return False
+
     def record(self,name):
         if name in getattr(self,'v2_first_captures',set()):
             self.log('first_listen_capture_reused',player=name)
             return
         return super().record(name)
+
+    def pause_other_player(self,name):
+        scope=getattr(self,'completed_a_scope',None);epoch=getattr(self.mouse,'interference_count',None)
+        if (name=='B' and isinstance(scope,dict) and type(epoch) is int
+                and scope.get('identity')==tuple(self.identity) and scope.get('epoch')==epoch
+                and scope.get('revision')==getattr(self,'player_action_revisions',{}).get('A',0)
+                and getattr(self,'completed_player_epochs',{}).get('A')==epoch):
+            self.log('completed_sibling_idle_reused',player='A',basis='same_question_idle_capture_scope_no_intervening_input')
+            return
+        return super().pause_other_player(name)
 
     def start_capture(self,name,revision=0):
         root=Path(__file__).resolve().parent
@@ -125,15 +322,27 @@ class ConversationV2(ConversationAuto):
 
     def wait_end(self,player,recording=False,origin_confirmed=False,origin_reading=None):
         total=player['timer'][1];changed=time.monotonic();previous=None;rows=[]
+        relocations=0
         baseline=origin_reading or {'current':player['timer'][0],'monotonic':time.monotonic()}
         while not self.event.is_set():
-            _,current=self.read_player(player);now=time.monotonic()
-            elapsed,duration=current['timer']
+            for retry in range(12):
+                try:_,current=self.read_player(player)
+                except RuntimeError as exc:
+                    if str(exc)!='播放器定位变化或计时不可读，停止录音。' or relocations>=2:raise
+                    self.log('capture_player_relocated',player=player['name'],attempt=relocations+1,error=str(exc))
+                    _,current=self.find(player['name']);player=current;relocations+=1
+                now=time.monotonic()
+                elapsed,duration=current['timer']
+                backwards=previous is not None and elapsed<previous
+                fast=elapsed-baseline['current']>now-baseline['monotonic']+2.25
+                if not backwards and not fast:break
+                self.log('timer_outlier_rechecked',player=player['name'],observed=elapsed,previous=previous,retry=retry+1,reason='backwards' if backwards else 'faster_than_elapsed_wall_time')
+                if retry==11:raise RuntimeError('v2 连续新帧计时仍倒退或跳进，保留录音。')
+                self.mouse.wait_observation(.2)
             if duration!=total:raise RuntimeError('v2 播放时长改变，保留本题录音。')
             row={'current':elapsed,'total':total,'control':current['control'],'monotonic':now}
             rows.append(row)
             if previous is None or elapsed!=previous:changed=now
-            if previous is not None and elapsed<previous:raise RuntimeError('v2 播放计时倒退，保留录音。')
             if recording:
                 coverage([baseline,*rows],total)
                 path=self.current_capture_folder/'capture_status.json'
@@ -188,7 +397,12 @@ class ConversationV2(ConversationAuto):
                 if fresh['control']=='pause':raise PlaybackOriginMissed('v2 点击前已播放，取消重复点击。')
                 if fresh['timer'][0] not in (0,total):raise PlaybackOriginMissed('v2 点击前进度变化')
                 self.recording_press_origin={'player':player['name'],'current':0,'total':total,'monotonic':time.monotonic()}
-            self.click_player(image,current,before_press=before)
+            try:self.click_player(image,current,before_press=before)
+            except RuntimeError as exc:
+                if str(exc)!='播放器定位变化或计时不可读，停止录音。':raise
+                self.log('start_relocated_before_press',player=player['name'],attempt=attempt,error=str(exc),input_sent=False)
+                image,player=self.find(player['name'])
+                continue
             deadline=time.monotonic()+START_BUDGET
             while time.monotonic()<deadline:
                 self.mouse.wait_observation(.2)

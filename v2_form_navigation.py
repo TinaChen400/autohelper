@@ -1,6 +1,11 @@
 """Content-based navigation for overall+rationale pages, independent of IDs/pixels."""
 import re
 
+def action(lines,default=False):
+    text=re.sub('[^a-z]','',' '.join(t.lower() for _,t,s in lines if s>=.6))
+    if 'overallpreference' in text and 'rationale' in text and 'cannotevaluatethispair' in text:return 'read'
+    return 'down' if should_scroll_down(lines,default=default) else 'up'
+
 def should_scroll_down(lines,default=False):
     text=re.sub('[^a-z]','',' '.join(t.lower() for _,t,s in lines if s>=.6))
     rating='overallpreference' in text

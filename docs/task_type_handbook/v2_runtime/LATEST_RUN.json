@@ -1,0 +1,46 @@
+{
+  "document_date": "2026-12-05",
+  "branch": "codex/overall-v2-20261204",
+  "question": {
+    "prompt": "16453612",
+    "run": "34150"
+  },
+  "state": "awaiting_actual_listening_preference",
+  "automatic_end_to_end_passed": false,
+  "previous_question": {
+    "prompt": "16454186",
+    "run": "34150",
+    "submitted": true,
+    "execution": "assistant_supervised_takeover"
+  },
+  "capture_folder": "artifacts/conversation_auto/20261205_121021_065723",
+  "timing_report": "artifacts/v2_field_test_pending_2026-12-05.json",
+  "pdf": "output/pdf/task_type_handbook_2026-12-05_v2_field_test_pending.pdf",
+  "pdf_sha256": "0fa2aca0d671f9009cbce49593da1b0f551c439f6f6eae517c1327b2d62803f8",
+  "pdf_pages": 12,
+  "rendered_and_visually_reviewed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "v2_tests_passed": 38,
+  "original_regression_receipt_completion": "artifacts/v2_regression_receipt_completion.json",
+  "original_isolation": {
+    "checked_at": "2026-12-05T12:34:32.236527+00:00",
+    "checked_files": 871,
+    "changed_original_files": [],
+    "original_branch": "main",
+    "original_head": "00b3db42abb82d7a614d552d377dac80b97f61d9",
+    "passed": true
+  },
+  "no_online_restart_without_current_identity_and_existing_text_checks": true
+}

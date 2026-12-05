@@ -44,6 +44,9 @@ def question_marker(lines):
     # normalize field labels only, and leave both literal digit strings intact.
     badges=[]
     for _,label,score in lines:
+        if score>=.75:
+            observed=re.fullmatch(r'\s*Rrompt\s*#?\s*(\d{5,12})\s*[·.-]?\s*Run\s*#?\s*(\d{5,12})\s*',label,re.I)
+            if observed:badges.append((('prompt',observed[1]),('run',observed[2])))
         if score<.85:continue
         badge=re.fullmatch(r'\s*(?:Prorpt\s*#?\s*|Propt\s*#?\s*|Prowpts?\s*#?\s*|Prmpts?\s*#?\s*)(\d{5,})\s*[·-]?\s*Ru[nm]\s*#?\s*(\d{5,})\s*',label,re.I)
         if badge:badges.append((('prompt',badge[1]),('run',badge[2])))
