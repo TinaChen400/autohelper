@@ -1,0 +1,13 @@
+{
+  "source": "artifacts/conversation_auto/20261206_084106_668379",
+  "identity": {
+    "prompt": "16453790",
+    "run": "35387"
+  },
+  "actual_button_input_sent": false,
+  "first_attempt_end_to_end_passed": false,
+  "images_sha256": {
+    "B_autoplay.png": "15cbdd7a2a2031a6810b2f7135ddc3c0ffc46fdf18dd63579e929e2f490dfad4",
+    "B_zero.png": "069d223ef93c7f551b1c68d3f7a999c8fc03d52100130af3bb49b79337668e84"
+  }
+}

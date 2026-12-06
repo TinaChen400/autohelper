@@ -187,16 +187,9 @@ class ConversationV2(ConversationAuto):
             # Open B capture before localizing its automatic playback. Never
             # click an already running B or bypass its first-listen lock.
             self.start_capture('B')
-            _,b=self.find_visible_player('B',verify_identity=False)
+            from v2_autoplay import wait_for_b
+            b,origin=wait_for_b(self)
             self.durations['B']=b['timer'][1]
-            if b['control']!='pause':
-                if b['control']!='play b' or b['timer'][0]!=0:
-                    raise RuntimeError('v2 首听 B 尚未自动播放且控件未解锁，保留 A；未猜测点击。')
-                image,b=self.read_player(b)
-                b=self.start_recording_player(image,b,b['timer'][1])
-            self.log('first_listen_autoplay_adopted',player='B',position=b['timer'][0])
-            origin={'current':b['timer'][0],'total':b['timer'][1],'monotonic':time.monotonic(),
-                    'evidence_kind':'observed_automatic_B_playback'}
             rows=[origin,*self.wait_end(b,recording=True,origin_confirmed=True,origin_reading=origin)]
             self.finish_capture('B',b['timer'][1],rows)
             self.v2_first_captures.add('B')

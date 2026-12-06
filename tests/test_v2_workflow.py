@@ -298,6 +298,7 @@ class V2PolicyTests(unittest.TestCase):
 
     def test_first_gate_records_before_click_and_adopts_auto_b_without_replay(self):
         flow=ConversationV2.__new__(ConversationV2);flow.durations={};flow.log=Mock()
+        flow.identity=(('prompt','12345678'),('run','12345'));flow.capture=Mock();flow.capture.poll.return_value=None
         a={'name':'A','timer':(0,20),'control':'play a'}
         b={'name':'B','timer':(1,20),'control':'pause'}
         events=[]
