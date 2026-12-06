@@ -2154,7 +2154,8 @@ class ConversationAuto:
                 if not enabled():require_cuda(ROOT)  # v2 reports actual invocation errors, no preflight.
             self.mark_phase('dialogue_capture')
             resume=getattr(self,'resume_source',None)
-            if not resume and not getattr(self,'force_fresh_retest',False):
+            if (not resume and not getattr(self,'force_fresh_retest',False)
+                    and not (getattr(self,'v2_enabled',False) and getattr(self,'capture_resume_source',None))):
                 from conversation_resume import same_question_recording_sources
                 sources=same_question_recording_sources(self.folder.parent,self.identity,exclude=self.folder)
                 resume=next((p for p in sources if (p/'conversation_review.json').exists()

@@ -16,7 +16,7 @@ def applicable(result):
             and p.get('required_answers')==['overall'] and p.get('scope') in ('spoken_delivery','conversation_overall'))
 
 def fingerprint():
-    return hashlib.sha256(Path(__file__).read_bytes()+(ROOT/'v2_reason_style.py').read_bytes()+(ROOT/'v2_audio_policy.py').read_bytes()+(ROOT/'v2_gpu_handoff.py').read_bytes()+(ROOT/'v2_preference_policy.py').read_bytes()+(ROOT/'v2_joint_audio_notes.py').read_bytes()+(ROOT/'v2_rationale_repair.py').read_bytes()+(ROOT/'v2_decision_edges.py').read_bytes()+base.fingerprint().encode()).hexdigest()
+    return hashlib.sha256(Path(__file__).read_bytes()+(ROOT/'v2_reason_style.py').read_bytes()+(ROOT/'v2_audio_policy.py').read_bytes()+(ROOT/'v2_gpu_handoff.py').read_bytes()+(ROOT/'v2_preference_policy.py').read_bytes()+(ROOT/'v2_joint_audio_notes.py').read_bytes()+(ROOT/'v2_audio_output.py').read_bytes()+(ROOT/'v2_rationale_repair.py').read_bytes()+(ROOT/'v2_decision_edges.py').read_bytes()+base.fingerprint().encode()).hexdigest()
 
 def sources(folder,result):
     identity,hashes,notes,notes_sha=base.current_sources(folder,result)
@@ -32,10 +32,13 @@ def sources(folder,result):
     if result.get('joint_audio_observations'):
         joint_path=Path(folder)/'joint_audio_observations.json';joint=json.loads(joint_path.read_text(encoding='utf-8'))
         if (dict(joint['identity'])!=dict(identity) or joint['audio_sha256']!=hashes or joint['order']!=['A','B']
-                or joint['audio_generation_count']!=1 or joint['swap_check_performed'] is not False
+                or joint['audio_generation_count'] not in (1,2) or joint['swap_check_performed'] is not False
                 or not joint['model_device'].startswith('cuda')
                 or any(notes[n][0]['text']!=joint['observations'][n] for n in 'AB')):
             raise ValueError('联合声音观察与本题原始录音不一致')
+        if joint['audio_generation_count']==2:
+            from v2_audio_output import validate_empty_retry
+            validate_empty_retry(Path(folder),joint)
         packet['paired_delivery_observation']=joint['observations']['contrast']
         for name in 'AB':
             packet['recordings'][name]['facts']=[{'id':0,'text':joint['observations'][name],

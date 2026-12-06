@@ -1,0 +1,10 @@
+{
+  "source": "D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\artifacts\\conversation_auto\\20261205_204249_464921",
+  "audio_sha256": {
+    "A": "925929326a8cada9801e2f7c5aa236833356b9c677461831d8102115e91ad6b4",
+    "B": "a03111d4125a93365e39edfce2173b2a25af954f67d41dec128f6a202dabe71b"
+  },
+  "same_question_verified": true,
+  "model_recomputed": false,
+  "automatic_submission_allowed": false
+}

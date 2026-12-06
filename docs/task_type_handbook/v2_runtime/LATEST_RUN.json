@@ -130,5 +130,23 @@
       "assets/task_type_snapshots/v2_conversation_subtypes.json": "0bae41330a1c1f6707839b7233532bc73b06688b7b0267381d52b50b29c73a70"
     },
     "document": "docs/task_type_handbook/v2_runtime/SUBTYPES_AND_CONTROLS_2026-12-06.md"
+  },
+  "empty_audio_repair_revision": {
+    "state": "offline_incident_and_fresh_gpu_analysis_and_ready_resume_passed",
+    "report": "artifacts/dec06_empty_audio_repair_final_report.json",
+    "handbook": "docs/task_type_handbook/v2_runtime/EMPTY_AUDIO_AND_MISSING_RECEIPT_2026-12-06.md",
+    "pdf": "output/pdf/task_type_handbook_2026-12-06_v2_empty_audio_repair.pdf",
+    "v2_tests_passed": 157,
+    "full_original_regression_passed": true,
+    "online_verified": false,
+    "source_sha256": {
+      "conversation_auto.py": "8a56b8964a84f088baadc1b48395a01a72d0921823e56cd817afe650bf71277f",
+      "conversation_v2.py": "cd2bee911e21c1f76e19c5b40fbd29743d09a8c71c83b8ecd56d473c1585b2ec",
+      "v2_audio_output.py": "0da68cac570cf2fc7ee4cd34961470b4dec60b3ab2795be648a55aae7eefc517",
+      "v2_joint_audio_notes.py": "8f82b79a405728d1ac5194c9b7aad23fab3da369df4f114b8458d262dc6e418d",
+      "v2_legacy_capture.py": "be5466f35dd95a15acf90e5f5efe0392fca1d6f24d8e832d3ab67d3583e55252",
+      "v2_ready_resume.py": "93a7de647ed1842b3580cec8f318d1d365371d686d8ac4339358733990f823b9",
+      "v2_single_comparison.py": "6590f0ba591dc58c1cb8458549b428dda8782019b28100a3ea6ea2aeae8703e7"
+    }
   }
 }

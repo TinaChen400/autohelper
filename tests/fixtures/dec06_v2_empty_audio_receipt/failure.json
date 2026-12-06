@@ -1,0 +1,4 @@
+{
+  "error": "[Errno 2] No such file or directory: 'D:\\\\Dev\\\\autohelper\\\\.worktrees\\\\overall-v2-20261204\\\\artifacts\\\\conversation_auto\\\\20261206_152631_103184\\\\A_restored.json'",
+  "type": "FileNotFoundError"
+}

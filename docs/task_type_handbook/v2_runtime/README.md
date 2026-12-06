@@ -1,4 +1,8 @@
-最新登记：[子题型与暂停、接着做](SUBTYPES_AND_CONTROLS_2026-12-06.md)，[子题型与控件说明PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_subtypes_controls.pdf)。子题型1“整体偏好理由题”保存为机器登记，按实际表单确认。暂停先取消自动输入，接着做按真实对话资料启用，后台未退出不能恢复。144项V2检查、618项共用检查、三历史回放及三原图GPU子题型绑定通过；在线录音期间暂停尚未验收。
+最新故障修复：[模型空输出、缺失恢复凭证及以后怎么处理](EMPTY_AUDIO_AND_MISSING_RECEIPT_2026-12-06.md)，[故障与修复PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_empty_audio_repair.pdf)。157项V2检查、618项共用检查与三历史回放通过，真实旧格式恢复及本轮新录音GPU分析、结果二次恢复通过；保留首次补试大小写失败证据。优先本轮录音，不静默改用旧归档，不默认选择。[重复定位问题](RESULT_READY_RESCAN_2026-12-06.md)仍保留为待修复项。
+
+V2后续修改必须把新增反例一起检查：先运行 `.venv/Scripts/python.exe -m unittest discover -s tests -p "test_v2*.py"`，再运行 `.venv/Scripts/python.exe scripts/check_v2_original_regressions.py`；涉及模型输出或评分的改动还需真实GPU推理，不能只复用保存结果。保留失败、成功、耗时及源码指纹，分别说明离线和在线范围。
+
+此前登记：[子题型与暂停、接着做](SUBTYPES_AND_CONTROLS_2026-12-06.md)，[子题型与控件说明PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_subtypes_controls.pdf)。子题型1“整体偏好理由题”保存为机器登记，按实际表单确认。暂停先取消自动输入，接着做按真实对话资料启用，后台未退出不能恢复。144项V2检查、618项共用检查、三历史回放及三原图GPU子题型绑定通过；在线录音期间暂停尚未验收。
 
 上一版界面：[正式／测试与紧凑窗口](COMPACT_DASHBOARD_2026-12-06.md)，[两页界面说明PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_compact_dashboard.pdf)。正式自动提交、确认换题即继续；测试停在提交前。Timer 保护独立收进设置。窗口无需整页滚动，133 项 V2 测试通过，实际切换模式和界面已检查，本次未开始答题。
 

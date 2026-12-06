@@ -1,4 +1,6 @@
-V2最新登记：[子题型与暂停、接着做](v2_runtime/SUBTYPES_AND_CONTROLS_2026-12-06.md)。上层“双人对话 A/B”，子题型1为“整体偏好理由题”；机器登记在 `assets/task_type_snapshots/v2_conversation_subtypes.json`，实际表单确认后按题号保存，不依赖聊天记忆。
+V2最新故障修复：[音频模型空输出、恢复记录缺失与处理办法](v2_runtime/EMPTY_AUDIO_AND_MISSING_RECEIPT_2026-12-06.md)。真实本题录音GPU补试和结果恢复已验证，正常仍一次生成；异常最多补试一次。说明模板和原始反例永久保留。[结果就绪后重复定位反例](v2_runtime/RESULT_READY_RESCAN_2026-12-06.md)另行记录，未把它冒充本次已修复。
+
+V2登记：[子题型与暂停、接着做](v2_runtime/SUBTYPES_AND_CONTROLS_2026-12-06.md)。上层“双人对话 A/B”，子题型1为“整体偏好理由题”；机器登记在 `assets/task_type_snapshots/v2_conversation_subtypes.json`，实际表单确认后按题号保存，不依赖聊天记忆。
 
 V2历史：[2026-12-06自然输入与新分配题完整听录、分析、回填](v2_runtime/CLEAN_FRESH_NATURAL_TYPING_2026-12-06.md)。实际5分9.5秒到回填，未提交，无恢复；正常启动器自动提交不改，原版不变。
 

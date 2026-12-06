@@ -24,10 +24,11 @@ def parse(text):
         # The same model sometimes emits the three requested labels instead
         # of braces. Accept only that complete, unique, ordered protocol;
         # preserve the words exactly and never guess a missing observation.
-        labels=list(re.finditer(r'(?m)^(A|B|contrast):[ \t]*',clean))
-        if [m.group(1) for m in labels]!=['A','B','contrast'] or clean[:labels[0].start()].strip():raise
-        row={m.group(1):clean[m.end():labels[i+1].start() if i+1<len(labels) else len(clean)].strip() for i,m in enumerate(labels)}
-    if set(row)!={'A','B','contrast'} or any(not isinstance(v,str) or not 10<=len(v.strip())<=1200 for v in row.values()):
+        labels=list(re.finditer(r'^(A|B|contrast):[ \t]*',clean,re.M|re.I))
+        names={'a':'A','b':'B','contrast':'contrast'}
+        if [names[m.group(1).lower()] for m in labels]!=['A','B','contrast'] or clean[:labels[0].start()].strip():raise
+        row={names[m.group(1).lower()]:clean[m.end():labels[i+1].start() if i+1<len(labels) else len(clean)].strip() for i,m in enumerate(labels)}
+    if not isinstance(row,dict) or set(row)!={'A','B','contrast'} or any(not isinstance(v,str) or not 10<=len(v.strip())<=1200 for v in row.values()):
         raise ValueError('联合声音观察字段不完整，保留录音')
     return row
 
@@ -67,12 +68,13 @@ def run(folder):
     for key,value in inputs.items():
         if getattr(value,'is_floating_point',lambda:False)():inputs[key]=value.to(reviewer.model.dtype)
     tokens=inputs['input_ids'].shape[-1];inference=time.monotonic()
-    with reviewer.torch.inference_mode():outputs=reviewer.model.generate(**inputs,max_new_tokens=320,do_sample=False)
-    raw=reviewer.processor.decode(outputs[0][tokens:],skip_special_tokens=True)
-    write_json(folder/'joint_audio_raw.json',{'text':raw})
-    row=parse(raw);hashes={n:hashlib.sha256((folder/(n+'.wav')).read_bytes()).hexdigest() for n in 'AB'}
+    from v2_audio_output import generate
+    row,generation_count=generate(reviewer,inputs,tokens,folder,parse)
+    hashes={n:hashlib.sha256((folder/(n+'.wav')).read_bytes()).hexdigest() for n in 'AB'}
     joint={'identity':identity,'audio_sha256':hashes,'observations':row,'coverage':coverage,
-        'order':['A','B'],'audio_generation_count':1,'swap_check_performed':False,'model_device':str(reviewer.model.device),
+        'order':['A','B'],'audio_generation_count':generation_count,
+        'generation_attempts_sha256':{str(i):hashlib.sha256((folder/f'joint_audio_raw_attempt_{i}.json').read_bytes()).hexdigest() for i in range(1,generation_count+1)},
+        'swap_check_performed':False,'model_device':str(reviewer.model.device),
         'model_source_sha256':hashlib.sha256((Path(__file__).parent/'audio_lab/models/gemma4-e2b-audio/source.json').read_bytes()).hexdigest(),
         'input_tokens':tokens,'audio_feature_shape':list(inputs['input_features'].shape),
         'load_seconds':loaded-began,'inference_seconds':time.monotonic()-inference,'elapsed_seconds':time.monotonic()-began}
@@ -81,7 +83,7 @@ def run(folder):
     sections={n:[{'start':0.,'end':coverage[n][-1]['end'],'samples':sum(r['samples'] for r in coverage[n])}] for n in 'AB'}
     write_json(folder/'direct_audio_sections.json',notes)
     write_json(folder/'audio_model_runtime.json',{'requested_device':'cuda','model_device':str(reviewer.model.device),
-        'compute_dtype':str(reviewer.model.dtype),'pid':os.getpid(),'audio_generation_count':1,'cached_audio_notes_reused':False})
+        'compute_dtype':str(reviewer.model.dtype),'pid':os.getpid(),'audio_generation_count':generation_count,'cached_audio_notes_reused':False})
     result={'state':'uncertain','inference_device':'cuda','task_profile':profile,'audio_sha256':hashes,
         'audio_notes':notes,'section_coverage':sections,'direct_audio_listening':True,'joint_audio_observations':True,
         'judgments':{'overall':{'judgment':'Unknown','uncertainty':'high','reason':'awaiting_single_text_comparison'}},

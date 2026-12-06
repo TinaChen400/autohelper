@@ -1,0 +1,16 @@
+{
+  "question": {
+    "prompt": "16453547",
+    "run": "35387"
+  },
+  "first_error": "empty_audio_model_output",
+  "second_error": "missing_A_restored_after_generic_restore",
+  "files_sha256": {
+    "failure.json": "11e5b476c86328de7c8d642c4f0fadd10a56e64a61e0a3cd56687c46eb9ea18a",
+    "identity.json": "193c623de472a890b5e5b45aa06153928ce378359ddd8ea0aa06ab4e789f9958",
+    "joint_audio_raw.json": "8a90e0dd74633ae866fbdbbd3e4200be0e86098f0d461f82c6df82218bd878ec",
+    "restored_evidence.json": "0f87562d89541178350f2aaddd569819a16c88b3f60743444f8f1f99920c7e20",
+    "retry_contrast_case.json": "f6536740c6472acc788de0c3525e50727575af09ed5652895e944836e4463529",
+    "v2_audio_child_error.json": "77b75bcd387938e3101b756637ed278ee7ac95140ca97dd5434e02b8286f637b"
+  }
+}

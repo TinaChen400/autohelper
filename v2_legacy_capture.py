@@ -33,10 +33,31 @@ def playback_identity(source, proof):
     return saved
 
 def measured_coverage(folder,name,identity):
+    try:return _measured_coverage(folder,name,identity)
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        raise RuntimeError('v2 录音恢复证据缺失或损坏；已保留录音，未猜测覆盖率。'+str(exc)) from exc
+
+def _measured_coverage(folder,name,identity):
     folder=Path(folder)
     proof=json.loads((folder/(name+'_playback.json')).read_text(encoding='utf-8'))
     if 'coverage' in proof:return proof['coverage']
-    receipt=json.loads((folder/(name+'_restored.json')).read_text(encoding='utf-8'))
+    if playback_identity(folder,proof)!=dict(identity):
+        raise RuntimeError('v2 原版录音题号不一致')
+    receipt_path=folder/(name+'_restored.json')
+    if receipt_path.exists():receipt=json.loads(receipt_path.read_text(encoding='utf-8'))
+    else:
+        general=folder/'restored_evidence.json'
+        if not general.exists():raise RuntimeError('v2 录音恢复记录缺失；已保留录音，未猜测覆盖率。')
+        receipt=json.loads(general.read_text(encoding='utf-8'))
+        if receipt.get('same_question_verified') is not True:
+            raise RuntimeError('v2 通用恢复记录未确认同题，保留录音。')
+        current_hash=hashlib.sha256((folder/(name+'.wav')).read_bytes()).hexdigest()
+        source=Path(receipt['source'])
+        if (receipt.get('audio_sha256',{}).get(name)!=current_hash
+                or hashlib.sha256((source/(name+'.wav')).read_bytes()).hexdigest()!=current_hash
+                or playback_identity(source,proof)!=dict(identity)
+                or json.loads((source/(name+'_playback.json')).read_text(encoding='utf-8'))!=proof):
+            raise RuntimeError('v2 通用恢复记录与实际录音或播放证据不一致，保留现场。')
     source=Path(receipt['source'])
     if playback_identity(source,proof)!=dict(identity):
         raise RuntimeError('v2 原版录音题号不一致')

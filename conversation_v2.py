@@ -490,7 +490,17 @@ class ConversationV2(ConversationAuto):
             if cached.get('audio_notes') and needs_completion(self.folder,cached):
                 from v2_parallel import prestart
                 prestart(self,cached=True)
-        return super().analyze_and_fill(resume=resume)
+        try:return super().analyze_and_fill(resume=resume)
+        except RuntimeError as exc:
+            details=self.folder/'v2_audio_child_error.json'
+            if details.exists():
+                error=json.loads(details.read_text(encoding='utf-8'))
+                if error.get('type')=='AudioObservationUnavailable':
+                    # Existing V2 nonrecoverable policy stops the automatic
+                    # recovery loop; explicit retained-capture resume remains.
+                    raise RuntimeError('v2 无有效音频模型输出：'+error['error']+
+                                       ' 可点“接着做”，优先核验并复用本轮录音重试分析。') from exc
+            raise
 
     def analysis_tick(self):
         from v2_gpu_handoff import foreground_tick
