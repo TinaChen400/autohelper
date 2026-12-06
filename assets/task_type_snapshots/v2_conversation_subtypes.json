@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "updated_on": "2026-12-06",
+  "parent_id": "conversation_ab",
+  "parent_name": "双人对话 A/B",
+  "entry": "双人对话 A/B · 自动听评与提交",
+  "subtypes": [
+    {
+      "number": 1,
+      "id": "overall_preference_rationale",
+      "name": "整体偏好理由题",
+      "summary": "听 A/B，按说话表现选整体偏好，填写至少50字符的简短理由。",
+      "required_answers": ["overall"],
+      "rationale_required": true,
+      "choices": ["A", "B", "Both Good", "Both Bad"],
+      "v2_enabled": true,
+      "recognition_rule": "沿用实际说明分流；本题完整表单核验后才能确认，标题或播放器按钮不代表子题型。"
+    }
+  ],
+  "extension_rule": "新子题型按稳定编号追加，必须独立登记实际字段、识别规则和实现入口并验证；不能仅添加名称就声称已支持。复用流程，不复用答案。"
+}

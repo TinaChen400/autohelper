@@ -72,11 +72,14 @@ def build_dashboard(app):
     app.follow_tasking=tk.BooleanVar(value=False)
     app.v2_execution_hint=tk.StringVar()
     ttk.Label(shell,textvariable=app.v2_execution_hint,foreground='#657187').pack(anchor='w',pady=(3,2))
+    app.v2_subtype=tk.StringVar(value='子题型：待核验')
+    ttk.Label(shell,textvariable=app.v2_subtype,foreground='#315fe8').pack(anchor='w',pady=(0,2))
     actions=ttk.Frame(shell);actions.pack(fill='x',pady=(2,5))
     app.start_button=ttk.Button(actions,text='开始新一轮',style='Primary.TButton',command=app.confirmed_start)
     app.start_button.pack(side='left',fill='x',expand=True)
-    app.pause_button=ttk.Button(actions,text='暂停',width=6,command=app.manual_takeover)
-    app.continue_button=ttk.Button(actions,text='继续',width=6,command=app.continue_round)
+    from v2_controls import pause,resume
+    app.pause_button=ttk.Button(actions,text='暂停',width=6,command=lambda:pause(app))
+    app.continue_button=ttk.Button(actions,text='接着做',width=6,command=lambda:resume(app))
     app.stop_button=ttk.Button(actions,text='结束 · Esc',width=9,style='Stop.TButton',command=app.stop)
     for button in (app.pause_button,app.continue_button,app.stop_button):button.pack(side='left',padx=(5,0))
     for name,value in {'top_result':'尚无结果','task_type':'题型将自动识别','audio_status':'等待开始',
@@ -164,4 +167,6 @@ def build_dashboard(app):
     app.v2_execution_combo.bind('<<ComboboxSelected>>',select_execution)
     # CLI flags are assigned after IntegratedApp.__init__; synchronize once afterward.
     root.after_idle(lambda:select_execution(initial=True))
+    from v2_controls import install_dashboard_update
+    install_dashboard_update(app)
     app.status.set('选择远程窗口后开始。');app.refresh()

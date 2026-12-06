@@ -1,4 +1,6 @@
-V2当前：[2026-12-06自然输入与新分配题完整听录、分析、回填](v2_runtime/CLEAN_FRESH_NATURAL_TYPING_2026-12-06.md)。实际5分9.5秒到回填，未提交，无恢复；正常启动器自动提交不改，原版不变。
+V2最新登记：[子题型与暂停、接着做](v2_runtime/SUBTYPES_AND_CONTROLS_2026-12-06.md)。上层“双人对话 A/B”，子题型1为“整体偏好理由题”；机器登记在 `assets/task_type_snapshots/v2_conversation_subtypes.json`，实际表单确认后按题号保存，不依赖聊天记忆。
+
+V2历史：[2026-12-06自然输入与新分配题完整听录、分析、回填](v2_runtime/CLEAN_FRESH_NATURAL_TYPING_2026-12-06.md)。实际5分9.5秒到回填，未提交，无恢复；正常启动器自动提交不改，原版不变。
 
 V2最新：[2026-12-06通用流程、当前题恢复提交与离线修复](v2_runtime/CURRENT_RETEST_AND_FLOW_2026-12-06.md)。原版不变；尚未通过新版下一道新题连续在线验收。
 

@@ -111,5 +111,24 @@
       "launch_v2.py": "90a0deaafb1302dffd2a69bce94d30ebee00033b9b0a3323fd837e4acf7172b8",
       "v2_dashboard.py": "37794393d0401a5696cc088fce97191e3729f6242a03bcfc7675ccc615e20d88"
     }
+  },
+  "subtypes_controls_revision": {
+    "v2_tests_passed": 144,
+    "shared_tests_passed": 618,
+    "existing_skips": 6,
+    "historical_form_replays_passed": 3,
+    "gpu_subtype_pixel_replays_passed": 3,
+    "original_files_unchanged": 871,
+    "online_pause_while_recording_verified": false,
+    "online_task_started": false,
+    "current_ui_state": "production_idle_subtype_pending",
+    "source_sha256": {
+      "v2_dashboard.py": "5fcee6c244d312a6c3c7983477fe7ae97c9c43ef6cd64a4551a7bd1cdef49fe3",
+      "v2_controls.py": "8636fb7379165ad6f89ffecf3bddda2f56fcd6234963acaeb5dac6b7dd90747e",
+      "v2_subtypes.py": "eb440232a8a182286135e610c61fa6e4c0cad257ed3bda6702ff2e3b5ec0c508",
+      "v2_fast_start.py": "312aad3b8f180b958511cb34c4e15b0f686fbbd2fbed6882205e33aafd7c6bf0",
+      "assets/task_type_snapshots/v2_conversation_subtypes.json": "0bae41330a1c1f6707839b7233532bc73b06688b7b0267381d52b50b29c73a70"
+    },
+    "document": "docs/task_type_handbook/v2_runtime/SUBTYPES_AND_CONTROLS_2026-12-06.md"
   }
 }

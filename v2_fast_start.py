@@ -60,6 +60,8 @@ def try_start_view(flow):
 
 def retain_actual_form(flow,image,screen):
     """Retain the actual lower form after listening, not a first-screen guess."""
+    from v2_subtypes import bind
+    bind(flow,screen)
     if not getattr(flow,'v2_scan_report',{}).get('fast_start'):return
     if not screen.get('overall_only') or not screen.get('rationale_required'):
         raise RuntimeError('V2 快速预判与实际完整表单不符，未套用单项答案')
