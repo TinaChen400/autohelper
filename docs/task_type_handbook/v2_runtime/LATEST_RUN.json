@@ -1,6 +1,6 @@
 {
   "branch": "codex/overall-v2-20261204",
-  "state": "choice_acknowledgement_fixed_and_current_question_recovery_filled_not_submitted",
+  "state": "offline_code_repair_only_user_controls_current_page",
   "question": {
     "prompt": "16453709",
     "run": "35387"
@@ -148,5 +148,20 @@
       "v2_ready_resume.py": "93a7de647ed1842b3580cec8f318d1d365371d686d8ac4339358733990f823b9",
       "v2_single_comparison.py": "6590f0ba591dc58c1cb8458549b428dda8782019b28100a3ea6ea2aeae8703e7"
     }
+  },
+  "question_fields_scope": "historical_saved_case_not_current_page",
+  "casual_rationale_revision": {
+    "scope": "offline only; no computer use or restart",
+    "document": "docs/task_type_handbook/v2_runtime/WORDING_BLOCKS_VALID_CHOICE_2026-12-06.md",
+    "pdf": "output/pdf/task_type_handbook_2026-12-06_v2_casual_rationale.pdf",
+    "report": "artifacts/dec06_casual_rationale_final_acceptance.json",
+    "v2_tests_passed": 164,
+    "full_single_run_passed": false,
+    "failed_module_recheck_passed": true,
+    "final_composite_acceptance_passed": true,
+    "fresh_gpu_text_inference_completed": true,
+    "online_verified": false,
+    "computer_use_authorized": false,
+    "final_real_text_folder": "D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\artifacts\\dec06_casual_rationale_202205\\fresh_text_model"
   }
 }

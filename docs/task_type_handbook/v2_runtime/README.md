@@ -1,4 +1,8 @@
-最新故障修复：[模型空输出、缺失恢复凭证及以后怎么处理](EMPTY_AUDIO_AND_MISSING_RECEIPT_2026-12-06.md)，[故障与修复PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_empty_audio_repair.pdf)。157项V2检查、618项共用检查与三历史回放通过，真实旧格式恢复及本轮新录音GPU分析、结果二次恢复通过；保留首次补试大小写失败证据。优先本轮录音，不静默改用旧归档，不默认选择。[重复定位问题](RESULT_READY_RESCAN_2026-12-06.md)仍保留为待修复项。
+最新范围：2026-12-06用户已换到新题，只要求修代码与离线验证；禁止Computer Use、暂停／关闭／重开助手、读取当前页面或提交。旧题答案不能用于新题。详见本分支AGENTS.md。
+
+最新措辞修复：[口语理由与选择保留](WORDING_BLOCKS_VALID_CHOICE_2026-12-06.md)，[口语理由PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_casual_rationale.pdf)。去除有完整听感依据的泛化尾句，保持选择和事实，不为修风格再比较A/B；若改写仍不成立则区分理由待调与选择未知。164项V2检查、旧题原响应生产重放和真实GPU文字推理通过。完整回归首次有1项旧预读取错误，未改该旧代码，模块单独6项复查通过；原失败报告保留，综合补验记录见正文，不称单次全通过。
+
+此前故障修复：[模型空输出、缺失恢复凭证及以后怎么处理](EMPTY_AUDIO_AND_MISSING_RECEIPT_2026-12-06.md)，[故障与修复PDF](../../../output/pdf/task_type_handbook_2026-12-06_v2_empty_audio_repair.pdf)。157项V2检查、618项共用检查与三历史回放通过，真实旧格式恢复及本轮新录音GPU分析、结果二次恢复通过；保留首次补试大小写失败证据。优先本轮录音，不静默改用旧归档，不默认选择。[重复定位问题](RESULT_READY_RESCAN_2026-12-06.md)仍保留为待修复项。
 
 V2后续修改必须把新增反例一起检查：先运行 `.venv/Scripts/python.exe -m unittest discover -s tests -p "test_v2*.py"`，再运行 `.venv/Scripts/python.exe scripts/check_v2_original_regressions.py`；涉及模型输出或评分的改动还需真实GPU推理，不能只复用保存结果。保留失败、成功、耗时及源码指纹，分别说明离线和在线范围。
 

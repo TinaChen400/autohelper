@@ -1,0 +1,109 @@
+{
+  "identity": [
+    [
+      "prompt",
+      "16454652"
+    ],
+    [
+      "run",
+      "35387"
+    ]
+  ],
+  "audio_sha256": {
+    "A": "0a079028100eeb49f2319d3eb3d5b9e8c17e8a84193ce02cd1e83b5308ee2eec",
+    "B": "1bcaa72c9528952f470e60cf9d3fdb54320997fc64e045bc6b85fc493d8361f6"
+  },
+  "candidate": {
+    "choice": "B",
+    "uncertainty": "low",
+    "evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "comparison": "B maintains a smoother rhythm and clearer emphasis on details, making it sound more conversational and engaging.",
+    "text": "B's smoother rhythm and clearer emphasis on details make it sound more conversational and engaging."
+  },
+  "packet": {
+    "targeted_delivery_contrasts": [],
+    "recordings": {
+      "A": {
+        "targeted_phrase_check": {},
+        "facts": [
+          {
+            "id": 0,
+            "text": "Speaker A's delivery is more hesitant and questioning, especially when identifying the coat. The rhythm is slightly more fragmented, with noticeable pauses before key descriptive phrases. The tone shifts from assertive to slightly incredulous when challenging the other speaker. The final suggestion is delivered with a more direct, slightly cautionary tone.",
+            "source": "single_joint_audio_observation",
+            "start": 0.0,
+            "end": 23.17
+          }
+        ],
+        "cue_is_probability": false
+      },
+      "B": {
+        "targeted_phrase_check": {},
+        "facts": [
+          {
+            "id": 0,
+            "text": "Speaker B's delivery is smoother and more fluid, with a more consistent rhythm and slightly higher emphasis on descriptive details like 'ripped left pocket' and 'coffee stain.' The tone is more playful and engaging, particularly during the questioning and the final suggestion, suggesting a more relaxed pace.",
+            "source": "single_joint_audio_observation",
+            "start": 0.0,
+            "end": 20.53
+          }
+        ],
+        "cue_is_probability": false
+      }
+    },
+    "paired_delivery_observation": "A exhibits more hesitation and fragmentation in rhythm, while B maintains a smoother, more fluid rhythm with clearer emphasis on details. B's tone is more playful, whereas A's is slightly more questioning. This makes B's version feel more conversational and less stilted."
+  },
+  "rewrite": {
+    "fixed_choice": "B",
+    "fixed_evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "choice_recomputed": false,
+    "rewrite_count": 1,
+    "old_text": "B's smoother rhythm and clearer emphasis on details make it sound more conversational and engaging.",
+    "concrete_cues": {
+      "A": [
+        "Speaker A's delivery is more hesitant and questioning, especially when identifying the coat.",
+        "The rhythm is slightly more fragmented, with noticeable pauses before key descriptive phrases."
+      ],
+      "B": [
+        "Speaker B's delivery is smoother and more fluid, with a more consistent rhythm and slightly higher emphasis on descriptive details like 'ripped left pocket' and 'coffee stain.' The tone is more playful and engaging, particularly during the questioning and the final suggestion, suggesting a more relaxed pace."
+      ]
+    },
+    "response": {
+      "model": "qwen2.5:14b",
+      "created_at": "2026-12-06T19:58:54.7030061Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"text\":\"B sounds smoother with clear emphasis on details like 'ripped left pocket,' making it more engaging and consistent.\"}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 1215165200,
+      "load_duration": 164113200,
+      "prompt_eval_count": 748,
+      "prompt_eval_duration": 294757000,
+      "eval_count": 27,
+      "eval_duration": 644736000
+    },
+    "seconds": 1.2180000000007567,
+    "runtime": {
+      "name": "qwen2.5:14b",
+      "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "size": 10279599471,
+      "size_vram": 10279599471,
+      "context_length": 8192
+    }
+  }
+}

@@ -57,7 +57,11 @@ def validate(candidate,packet,hashes):
     from v2_reason_style import normalize
     row['text']=normalize(row['text'],parsed['choice'])
     facts={n:packet['recordings'][n]['facts'][parsed['evidence'][n]['fact_id']] for n in 'AB'}
-    if not base.concise_rationale_valid(row['text'],parsed['choice'],facts):raise ValueError('单次结果理由措辞未通过；未重新比较')
+    # "clips" is a display synonym, not an exemption from the existing
+    # tie/context checks written for "versions" and "recordings".
+    import re
+    checked_text=re.sub(r'\bboth clips\b','Both versions',row['text'],flags=re.I)
+    if not base.concise_rationale_valid(checked_text,parsed['choice'],facts):raise ValueError('单次结果理由措辞未通过；未重新比较')
     from v2_reason_style import valid
     if not valid(row['text']):raise ValueError('理由缺少具体听感或使用泛化措辞；未重新比较')
     return row
@@ -147,6 +151,14 @@ def evaluate(folder,result,*,call=None,**kwargs):
                       rationale_style='brief_listener_v1',error=None)
     except (OSError,ValueError,RuntimeError,TypeError,KeyError,TimeoutError) as exc:
         record['error']=str(exc)
+        pending_safe=False
+        if (record.get('rationale_rewrite_count')==1 and 'candidate' in locals()
+                and candidate.get('choice') in locals().get('allowed',set())):
+            try:pending_safe=sources(folder,result)==(identity,hashes,notes_sha,phrase_sha,packet)
+            except (OSError,ValueError,KeyError,TypeError):pass
+        if pending_safe:
+            record.update(state='rationale_pending',choice=candidate['choice'],text=None,
+                          locked_evidence=candidate['evidence'],choice_recomputed=False)
     finally:
         try:call('/api/generate',{'model':base.MODEL,'keep_alive':0,'stream':False},timeout=30)
         except (OSError,ValueError,TimeoutError):pass

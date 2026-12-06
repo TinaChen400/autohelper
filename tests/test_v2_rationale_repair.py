@@ -22,7 +22,8 @@ class RepairTests(unittest.TestCase):
         call=Mock(side_effect=answer)
         with tempfile.TemporaryDirectory() as root:
             result=repair(root,data['candidate'],data['packet'],data['audio_sha256'],call,validate,data['rewrite']['runtime']['name'])
-        self.assertEqual(result['text'],data['rewrite']['text'])
+        from v2_reason_style import normalize
+        self.assertEqual(result['text'],normalize(data['rewrite']['text'],data['candidate']['choice']))
         for key in ('choice','evidence','comparison','uncertainty'):self.assertEqual(result[key],data['candidate'][key])
         self.assertEqual(sum(c.args[0]=='/api/chat' for c in call.call_args_list),1)
     def test_polish_removes_only_redundant_modifier_not_negation_or_sole_trait(self):

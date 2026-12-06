@@ -75,6 +75,15 @@ class ConversationV2(ConversationAuto):
         return record(event,folder=self.folder,identity=self.identity,**fields)
 
     def status(self,text):
+        if '总体偏好尚无可靠结论' in text:
+            try:pending=json.loads((self.folder/'overall_delivery_review.json').read_text(encoding='utf-8'))
+            except (OSError,ValueError):pending={}
+            if pending.get('state')=='rationale_pending' and pending.get('choice') in ('A','B','Both Good','Both Bad'):
+                choice=pending['choice']
+                text=f'本题选择 {choice} 的依据已保留，理由措辞仍待调整；未填写或提交，不重新比较。'
+                self.send('conversation_result',{'required_keys':['overall'],
+                    'judgments':{'overall':{'judgment':choice,'uncertainty':'wording_pending'}},
+                    'rationale_preview':f'选择 {choice} 已保留，理由待调整。'})
         if getattr(self,'resume_source',None) or getattr(self,'capture_resume_source',None):
             text='恢复当前题（计时为本次恢复）：'+text
         super().status(text)

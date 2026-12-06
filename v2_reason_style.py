@@ -10,6 +10,8 @@ GUIDANCE=(
  'For A/B give its supported advantage; for Both Good explain specific strengths in BOTH; '
  'for Both Bad explain actual faults in BOTH with no clear winner. Both means versions A/B, never Both speakers. Different strengths can support a tie. '
  'Vary the opening and sentence shape naturally; no fixed template, stock ending or outcome rotation. '
+ 'Use everyday verbs: A pauses, B rushes, A stresses a word. Name a real problem in the other clip only if heard. '
+ 'Call them A and B, not versions. No stock praise or closing claim about listener engagement. '
  'No delivery, intonation, prosody, consistent/consistently, constant, engaging, comfortable, '
  'attention, enjoyment, effective, convey or generic important points. '
  'Examples and prior wording are language hints only, never new audio evidence.')
@@ -40,6 +42,36 @@ def normalize(text,choice):
         text=re.sub(r'\bdelivery\b','phrasing',text,flags=re.I)
         if choice in ('Both Good','Both Bad'):
             text=re.sub(r'\bBoth speakers\b','Both versions',text,flags=re.I)
+        text=casualize(text)
+    return text
+
+
+def casualize(text):
+    """Mechanical wording edits only; retain traits, comparisons and negation."""
+    if not isinstance(text,str):return text
+    text=re.sub(r'\bversions\b','clips',text,flags=re.I)
+    text=re.sub(r'\bversion\b','clip',text,flags=re.I)
+    # Do not remove an audience-effect phrase when it is negated or could
+    # carry the actual comparison. Such cases still use the locked rewriter.
+    if re.search(r"\b(?:not|never|less|barely|hardly)\b|n't\b",text,re.I):return text
+    generic=r'(?:more\s+)?(?:engaging|consistent|conversational|effective|comfortable)(?:\s+and\s+(?:more\s+)?(?:engaging|consistent|conversational|effective|comfortable))*'
+    # A complete concrete statement can stand without its generic outcome.
+    stripped=re.sub(r',?\s+making it(?: sound)?\s+'+generic+r'[.!]?$', '',text,flags=re.I).strip()
+    if stripped!=text:
+        stripped=re.sub(r"[,;](['\"])$",r'\1',stripped).rstrip(',; ')+'.'
+        if (50<=len(stripped)<=180 and CONCRETE.search(stripped)
+                and re.match(r'^(?:[AB]|Both(?: clips)?|A and B)\s+(?:sounds?|has|have|keeps?|speak\w*|uses?|pause\w*|stress\w*)\b',stripped,re.I)):
+            text=stripped
+    # Preserve the literal audible traits of a possessive subject while
+    # removing only the generic effect predicate; do not invent a new trait.
+    match=re.fullmatch(r"([AB])'s (.+?) makes? it sound\s+"+generic+r'[.!]?',text,re.I)
+    if match and CONCRETE.search(match[2]):
+        traits=match[2]
+        if re.match(r'(?:smoother|steadier|slower|quicker) (?:rhythm|pace)\b',traits,re.I):traits='a '+traits
+        candidate=match[1].upper()+' has '+traits+'.'
+        if 50<=len(candidate)<=180:text=candidate
+    text=re.sub(r'\b(clear|clearer) emphasis\b',r'\1 stress',text,flags=re.I)
+    text=re.sub(r'\bconsistent (rhythm|pace|pauses|stress)\b',r'steady \1',text,flags=re.I)
     return text
 
 def compact_packet(packet,notes=None):

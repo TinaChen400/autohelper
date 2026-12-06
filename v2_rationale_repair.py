@@ -40,10 +40,10 @@ def repair(folder,candidate,packet,hashes,call,validate,model):
     fixed=deepcopy(candidate);began=time.monotonic()
     # validate has already checked the decision, IDs and comparison before
     # emitting either exact style error. All other failures remain fatal.
-    try:validate(fixed,packet,hashes)
+    try:validated=validate(fixed,packet,hashes)
     except ValueError as exc:
         if str(exc) not in STYLE_ERRORS:raise
-    else:return fixed
+    else:return validated
     from v2_reason_style import GUIDANCE,compact_packet
     cues={}
     for name in 'AB':
