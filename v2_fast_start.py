@@ -52,7 +52,7 @@ def try_start_view(flow):
     points=np.concatenate([np.asarray(q) for q,t,s in proof]);x,y=np.floor(points.min(axis=0)).astype(int);r,b=np.ceil(points.max(axis=0)).astype(int)
     x,y=max(0,x),max(0,y);r,b=min(image.shape[1],r),min(image.shape[0],b)
     flow.v2_fast_identity_reference={'identity':tuple(identity),'box':(x,y,r,b),
-        'pixels':image[y:b,x:r].copy(),'shape':image.shape}
+        'pixels':image[y:b,x:r].copy(),'shape':image.shape,'lines':list(proof)}
     flow.log('fast_start_structure_bound',identity_scanned=dict(identity),seconds=report['seconds'],
              form_confirmation_pending=True,entry_kind=kind,unique_start_verified=gate is not None,
              A_zero_verified=a['timer'][0]==0)
@@ -63,6 +63,8 @@ def retain_actual_form(flow,image,screen):
     if not getattr(flow,'v2_scan_report',{}).get('fast_start'):return
     if not screen.get('overall_only') or not screen.get('rationale_required'):
         raise RuntimeError('V2 快速预判与实际完整表单不符，未套用单项答案')
+    from v2_result_form import retain_navigation
+    retain_navigation(flow)
     path=flow.folder/'v2_actual_form.png';cv2.imwrite(str(path),image)
     from v2_scrollbar import bottom_evidence
     bottom=bottom_evidence(image)

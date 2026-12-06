@@ -1,85 +1,103 @@
 {
   "branch": "codex/overall-v2-20261204",
-  "state": "fresh_new_question_completed_to_fill_without_recovery_not_submitted",
+  "state": "choice_acknowledgement_fixed_and_current_question_recovery_filled_not_submitted",
   "question": {
     "prompt": "16453709",
     "run": "35387"
   },
-  "last_online_attempt": "artifacts\\conversation_auto\\20261206_104056_466427",
+  "last_online_attempt": "artifacts/conversation_auto/20261206_114538_626188",
   "fresh_new_question_end_to_end_passed": false,
-  "live_start_under_ten_seconds_verified": true,
-  "fast_header_real_gpu_ocr_seconds": [
-    2.70299999999952,
-    1.1719999999995707,
-    1.9529999999995198,
-    1.0320000000001528
-  ],
-  "latest_ordered_comparison_real_inference_verified": true,
-  "unit_tests_passed": 106,
-  "original_baseline_files_checked": 871,
-  "original_baseline_changed": [],
-  "latest_full_regression_log": "artifacts/dec06_natural_typing_original_regressions_final.log",
-  "latest_candidate_quality": "Current fresh recording and one fixed A/B comparison selected B and filled. No independent human accuracy claim.",
-  "next_action": "User inspection only. No Submit or next-question operation authorized.",
-  "source_sha256": {
-    "conversation_v2.py": "c5d7a2365a82304b81d01f315467ebfef5b97462f7eac0c8b4302e877d85de8c",
-    "human_mouse.py": "87539aeda996a3827218169c1ae3c1c63fbdb8bde0a495548bb26b99c69a724c",
-    "v2_typing.py": "f0842c678a277709a8cea505c8422906f074eacb332aef4942e7b41cf9ba5674",
-    "v2_keyboard.py": "ea4b5b49a22d1575cad4eba9e0b68cd56e3557b1ff21651c80f658b80c8fc09a",
-    "v2_fill.py": "dd858f3f91e11fe01dc0b5626507ed5221fa2479874baf808815a6fbc8f940d6",
-    "v2_selection.py": "8e79a1995c200579e0bd93e6c542e0f52d009ae13909501c2c3f2b6b973433d2",
-    "v2_single_comparison.py": "ddd9cf9c94515c051db1e66ad15b0cc661019e9fdb09b5f88adbc45fed288c87"
-  },
-  "full_original_regression_passed": false,
-  "full_original_regression_seconds": 443.44,
-  "last_completed_question": {
-    "prompt": "16453790",
-    "run": "35387"
-  },
-  "offline_joint_audio_child_seconds": 35.891,
-  "offline_text_call_seconds": 7.641,
-  "candidate_quality_status": "Fresh production pipeline executed online through fill; independent preference accuracy not measured.",
-  "offline_acceptance_report": "artifacts/dec06_current_retest_and_flow.json",
-  "offline_checks_passed": true,
-  "real_gpu_start_and_prepress_seconds": [
-    2.8429999999989377,
-    1.3589999999994689,
-    2.07799999999952,
-    1.1409999999996217
-  ],
-  "recent_ties_new_choices": [
-    "A",
-    "B",
-    "A",
-    "B",
-    "B"
-  ],
-  "today_report": "docs\\task_type_handbook\\v2_runtime\\CLEAN_FRESH_NATURAL_TYPING_2026-12-06.md",
-  "repaired_online_verified": true,
-  "latest_repair_source_sha256": {
-    "conversation_v2.py": "a1e21323575cd3d7ad1e15497a20ab5c37c01bb42451bb90c7bf92ac238300ec",
-    "v2_autoplay.py": "e65de33141f421d177530a33287cba0c806b0e1d3f8c3e3b77afce845f299877",
-    "tests/test_v2_autoplay.py": "dcb4f5e15962b077b034174d39c15f69b02852a8875cd87df078ac8fc6836544"
-  },
-  "today_final_report": "artifacts/dec06_clean_fresh_run_report.json",
-  "actual_submitted_choice": null,
-  "later_offline_choice": "B",
-  "latest_entry_and_decision_online_verified": true,
-  "current_choice": "B",
-  "current_question_submitted": false,
-  "fresh_new_question_through_fill_passed": true,
-  "final_composite_acceptance_passed": true,
-  "latest_auxiliary_revalidation_log": "artifacts\\dec06_natural_typing_evidence_revalidation_verified.log",
-  "final_acceptance_report": "artifacts/dec06_natural_typing_final_acceptance.json",
-  "repaired_online_scope": "fresh recording and inference through filled form only; Submit intentionally withheld",
-  "gui_start_to_playing_observed_seconds": 7.847775,
-  "recognition_live_seconds": 1.625,
-  "normal_auto_submit_preserved": true,
-  "current_model_seconds": {
-    "background_wrapper": 81.125,
-    "audio_internal": 59.96899999999914,
-    "audio_load": 40.29700000000048,
-    "audio_generation": 19.139999999999418,
-    "text_api": 10.6502256
+  "choice_acknowledgement_live_verified": true,
+  "choice": "A",
+  "submitted": false,
+  "v2_tests_passed": 125,
+  "full_original_regression_passed": true,
+  "original_baseline_files_unchanged": 871,
+  "report": "docs/task_type_handbook/v2_runtime/CHOICE_ACKNOWLEDGEMENT_2026-12-06.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-06_v2_choice_ack.pdf",
+  "previous_snapshot": {
+    "branch": "codex/overall-v2-20261204",
+    "state": "fresh_new_question_completed_to_fill_without_recovery_not_submitted",
+    "question": {
+      "prompt": "16453709",
+      "run": "35387"
+    },
+    "last_online_attempt": "artifacts\\conversation_auto\\20261206_104056_466427",
+    "fresh_new_question_end_to_end_passed": false,
+    "live_start_under_ten_seconds_verified": true,
+    "fast_header_real_gpu_ocr_seconds": [
+      2.70299999999952,
+      1.1719999999995707,
+      1.9529999999995198,
+      1.0320000000001528
+    ],
+    "latest_ordered_comparison_real_inference_verified": true,
+    "unit_tests_passed": 106,
+    "original_baseline_files_checked": 871,
+    "original_baseline_changed": [],
+    "latest_full_regression_log": "artifacts/dec06_natural_typing_original_regressions_final.log",
+    "latest_candidate_quality": "Current fresh recording and one fixed A/B comparison selected B and filled. No independent human accuracy claim.",
+    "next_action": "User inspection only. No Submit or next-question operation authorized.",
+    "source_sha256": {
+      "conversation_v2.py": "c5d7a2365a82304b81d01f315467ebfef5b97462f7eac0c8b4302e877d85de8c",
+      "human_mouse.py": "87539aeda996a3827218169c1ae3c1c63fbdb8bde0a495548bb26b99c69a724c",
+      "v2_typing.py": "f0842c678a277709a8cea505c8422906f074eacb332aef4942e7b41cf9ba5674",
+      "v2_keyboard.py": "ea4b5b49a22d1575cad4eba9e0b68cd56e3557b1ff21651c80f658b80c8fc09a",
+      "v2_fill.py": "dd858f3f91e11fe01dc0b5626507ed5221fa2479874baf808815a6fbc8f940d6",
+      "v2_selection.py": "8e79a1995c200579e0bd93e6c542e0f52d009ae13909501c2c3f2b6b973433d2",
+      "v2_single_comparison.py": "ddd9cf9c94515c051db1e66ad15b0cc661019e9fdb09b5f88adbc45fed288c87"
+    },
+    "full_original_regression_passed": false,
+    "full_original_regression_seconds": 443.44,
+    "last_completed_question": {
+      "prompt": "16453790",
+      "run": "35387"
+    },
+    "offline_joint_audio_child_seconds": 35.891,
+    "offline_text_call_seconds": 7.641,
+    "candidate_quality_status": "Fresh production pipeline executed online through fill; independent preference accuracy not measured.",
+    "offline_acceptance_report": "artifacts/dec06_current_retest_and_flow.json",
+    "offline_checks_passed": true,
+    "real_gpu_start_and_prepress_seconds": [
+      2.8429999999989377,
+      1.3589999999994689,
+      2.07799999999952,
+      1.1409999999996217
+    ],
+    "recent_ties_new_choices": [
+      "A",
+      "B",
+      "A",
+      "B",
+      "B"
+    ],
+    "today_report": "docs\\task_type_handbook\\v2_runtime\\CLEAN_FRESH_NATURAL_TYPING_2026-12-06.md",
+    "repaired_online_verified": true,
+    "latest_repair_source_sha256": {
+      "conversation_v2.py": "a1e21323575cd3d7ad1e15497a20ab5c37c01bb42451bb90c7bf92ac238300ec",
+      "v2_autoplay.py": "e65de33141f421d177530a33287cba0c806b0e1d3f8c3e3b77afce845f299877",
+      "tests/test_v2_autoplay.py": "dcb4f5e15962b077b034174d39c15f69b02852a8875cd87df078ac8fc6836544"
+    },
+    "today_final_report": "artifacts/dec06_clean_fresh_run_report.json",
+    "actual_submitted_choice": null,
+    "later_offline_choice": "B",
+    "latest_entry_and_decision_online_verified": true,
+    "current_choice": "B",
+    "current_question_submitted": false,
+    "fresh_new_question_through_fill_passed": true,
+    "final_composite_acceptance_passed": true,
+    "latest_auxiliary_revalidation_log": "artifacts\\dec06_natural_typing_evidence_revalidation_verified.log",
+    "final_acceptance_report": "artifacts/dec06_natural_typing_final_acceptance.json",
+    "repaired_online_scope": "fresh recording and inference through filled form only; Submit intentionally withheld",
+    "gui_start_to_playing_observed_seconds": 7.847775,
+    "recognition_live_seconds": 1.625,
+    "normal_auto_submit_preserved": true,
+    "current_model_seconds": {
+      "background_wrapper": 81.125,
+      "audio_internal": 59.96899999999914,
+      "audio_load": 40.29700000000048,
+      "audio_generation": 19.139999999999418,
+      "text_api": 10.6502256
+    }
   }
 }

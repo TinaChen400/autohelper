@@ -6,7 +6,11 @@ from v2_policy import phrase_match
 def reuse_current(flow,bound,image,began):
  import time
  from audio_lab.durable_io import write_json
- try:screen=read(flow.detector,image,bound[1])
+ try:
+  from v2_result_form import return_to_form
+  quick=return_to_form(flow,bound,image,began)
+  if quick is not None:image,screen=quick
+  else:screen=read(flow.detector,image,bound[1])
  except RuntimeError as exc:
   # Retain the verified schema as context for discovery, never its geometry.
   flow.log('prefetch_geometry_rejected_after_navigation',error=str(exc),cached_coordinates_used=False)

@@ -1,0 +1,14 @@
+{
+  "identity": {
+    "prompt": "16453709",
+    "run": "35387"
+  },
+  "wanted": "A",
+  "previous": "B",
+  "actual_stop_observation": "B remained orange-selected; A hovered, rationale placeholder still visible",
+  "source": "artifacts/conversation_auto/20261206_112156_131022",
+  "files_sha256": {
+    "failure.json": "fc65bb204fde4d7ac088b0bb41c14d38c6a27e66c48868d12b6f776344107250",
+    "stop.png": "f71577464a6f4e8182f41b1088361efbb1e386b8884354ab2cd0babbf45f381f"
+  }
+}

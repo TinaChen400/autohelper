@@ -1,0 +1,38 @@
+"""Local incident supplement, with the original failure screenshot."""
+from pathlib import Path
+from xml.sax.saxutils import escape
+import re,json
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import SimpleDocTemplate,Paragraph,PageBreak,Image
+from reportlab.lib.styles import ParagraphStyle
+from PIL import Image as PILImage
+import pypdfium2 as pdfium
+
+ROOT=Path(__file__).resolve().parents[1]
+pdfmetrics.registerFont(TTFont('CN','C:/Windows/Fonts/msyh.ttc'))
+body=ParagraphStyle('body',fontName='CN',fontSize=10,leading=17,spaceAfter=9,wordWrap='CJK')
+heading=ParagraphStyle('heading',parent=body,fontSize=15,leading=22,spaceBefore=12,keepWithNext=True)
+story=[]
+for line in (ROOT/'docs/task_type_handbook/v2_runtime/CHOICE_ACKNOWLEDGEMENT_2026-12-06.md').read_text(encoding='utf-8').splitlines():
+    if not line:continue
+    line=re.sub(r'`([^`]+)`',r'\1',line)
+    story.append(Paragraph(escape(line.lstrip('# ')),heading if line.startswith('#') else body))
+story.append(PageBreak())
+story.append(Paragraph('实际故障现场：B仍选中，A仅悬停，理由尚未回填',heading))
+p=ROOT/'tests/fixtures/dec06_v2_choice_ack/stop.png'
+w,h=PILImage.open(p).size;scale=min(505/w,650/h)
+story.append(Image(str(p),w*scale,h*scale))
+story.append(PageBreak())
+story.append(Paragraph('修复后恢复回填：实际 A 已选，129 字符理由，未提交',heading))
+p=ROOT/'artifacts/dec06_choice_ack_recovery_filled.jpg'
+w,h=PILImage.open(p).size;scale=min(505/w,650/h)
+story.append(Image(str(p),w*scale,h*scale))
+out=ROOT/'output/pdf/task_type_handbook_2026-12-06_v2_choice_ack.pdf'
+def footer(c,d):
+    c.setFont('CN',8);c.drawString(45,25,'V2 / 2026-12-06 / 故障与修复补充 / 原版不变');c.drawRightString(550,25,str(d.page))
+SimpleDocTemplate(str(out),pagesize=(595,842),leftMargin=45,rightMargin=45,topMargin=40,bottomMargin=43).build(story,onFirstPage=footer,onLaterPages=footer)
+render=ROOT/'artifacts/dec06_choice_ack_pdf_review';render.mkdir(parents=True,exist_ok=True)
+pdf=pdfium.PdfDocument(str(out))
+for i,page in enumerate(pdf):page.render(scale=1.1).to_pil().save(render/f'page_{i+1}.png')
+print(json.dumps({'pdf':str(out),'pages':len(pdf),'render':str(render)},ensure_ascii=False))

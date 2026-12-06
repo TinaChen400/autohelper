@@ -22,11 +22,16 @@ class ConversationV2(ConversationAuto):
         self.mouse.atomic_key_input=True
         from v2_typing import bind as bind_typing
         bind_typing(self.mouse)
+        from v2_retest_ownership import install as install_retest_ownership
+        install_retest_ownership(self)
         from v2_capture import Capture
         self.v2_capture=Capture(self.hwnd);self.grab=self.v2_capture
         self.log('capture_surface_bound',backend='WindowsGraphicsCapture',input_hwnd=self.hwnd,capture_hwnd=self.v2_capture.capture_hwnd,geometry=self.v2_capture.geometry)
 
     def top(self):
+        from v2_result_form import header_view as result_header_view
+        quick=result_header_view(self)
+        if quick is not None:return quick
         saved=getattr(self,'_v2_start_view',None)
         if saved is not None:
             self._v2_start_view=None
@@ -36,8 +41,10 @@ class ConversationV2(ConversationAuto):
         from v2_layout import read_view
         from rating_reader import question_marker
         view=read_view(self)
-        if dict(question_marker(view[1]))==dict(self.identity) and 'A' in view[2]:return view
-        return restore_top(self,view[0],self.identity,24)
+        if not (dict(question_marker(view[1]))==dict(self.identity) and 'A' in view[2]):
+            view=restore_top(self,view[0],self.identity,24)
+        self.v2_form_scroll_scope={'identity':dict(self.identity),'notches':0}
+        return view
 
     def scroll_page(self,image,down=True,notches=3):
         from v2_canvas import bounds
@@ -59,6 +66,10 @@ class ConversationV2(ConversationAuto):
             previous=fresh
             if moved and stable>=3 and time.monotonic()-last_change>=1.2:break
         self.log('scroll_render_observed',down=down,requested_notches=requested_notches,notches=notches,moved=moved,settled=stable>=2,seconds=time.monotonic()-began)
+        scope=getattr(self,'v2_form_scroll_scope',None)
+        if isinstance(scope,dict):
+            if down and moved and stable>=2 and scope['identity']==dict(self.identity):scope['notches']+=notches
+            else:self.v2_form_scroll_scope=None
         if stable<2:self.log('scroll_codec_noise_retained',clicks_still_require_fresh_control_validation=True)
     def log(self,event,**fields):
         return record(event,folder=self.folder,identity=self.identity,**fields)
@@ -466,6 +477,7 @@ class ConversationV2(ConversationAuto):
         if self.replay_driver:
             self.replay_driver.queue.clear();self.replay_driver.active=None
             self.replay_driver.progress()
+        self.v2_result_handoff=True;self.v2_result_handoff_at=time.monotonic()
         self.log('result_handoff',web_playback_left_running=True)
 
     def analyze_and_fill(self,resume=None):

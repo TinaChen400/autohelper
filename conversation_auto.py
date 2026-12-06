@@ -2154,7 +2154,7 @@ class ConversationAuto:
                 if not enabled():require_cuda(ROOT)  # v2 reports actual invocation errors, no preflight.
             self.mark_phase('dialogue_capture')
             resume=getattr(self,'resume_source',None)
-            if not resume:
+            if not resume and not getattr(self,'force_fresh_retest',False):
                 from conversation_resume import same_question_recording_sources
                 sources=same_question_recording_sources(self.folder.parent,self.identity,exclude=self.folder)
                 resume=next((p for p in sources if (p/'conversation_review.json').exists()
@@ -2184,7 +2184,8 @@ class ConversationAuto:
                     self.status('同题完整录音与分析摘要已核验恢复；重新验证网页回填，完成后自动提交并接续下一题。'
                             if self.submit or getattr(self,'agent_assisted_submit',False) else '同题完整录音与分析摘要已核验恢复；重新验证网页复听与回填，保持不提交。')
             if not resume:
-                if not getattr(self,'capture_resume_source',None) and not getattr(self,'resume_rejected',False):
+                if (not getattr(self,'capture_resume_source',None) and not getattr(self,'resume_rejected',False)
+                        and not getattr(self,'force_fresh_retest',False)):
                     from conversation_resume import same_question_recording_sources
                     sources=same_question_recording_sources(self.folder.parent,self.identity,exclude=self.folder)
                     source=next((p for p in sources if all((p/(n+'_playback.json')).exists() for n in ('A','B'))),None)

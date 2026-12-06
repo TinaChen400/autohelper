@@ -4,6 +4,15 @@ from conversation_form import rationale_minimum
 from v2_policy import phrase_match
 import re,cv2,numpy as np
 
+def overall_label(text,score):
+ """An I-beam may hide the first overall letter; preference stays literal."""
+ from difflib import SequenceMatcher
+ words=re.sub('[^a-z ]','',text.lower()).strip()
+ match=re.fullmatch(r'([a-z]{5,9})\s+preference',words)
+ if score>=.8 and match and SequenceMatcher(None,match[1],'overall').ratio()>=.75:
+  return 'Overall Preference'
+ return text
+
 def local_tie_option(text,score):
  """Only for an enclosed real button, with two independent scale votes."""
  name=option_name(text)
@@ -111,6 +120,9 @@ def attach(detector):
    pixels=image if scale==1 else cv2.resize(image,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA)
    result=[]
    for q,t,s in detector.ui_lines(pixels,max_aspect=120):
+    original=t;t=overall_label(t,s)
+    if original!=t:
+     detector.v2_row_label_alias={'observed':original,'matched':t,'preference_literal':True}
     q=np.asarray(q)/scale;left,top=q.min(axis=0);right,bottom=q.max(axis=0)
     if (right-left)/max(1,bottom-top)<=24 or is_overall_rationale_heading(t) or phrase_match(t,'judge how it is spoken')>=.8:result.append((q,t,s))
    return result

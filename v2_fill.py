@@ -82,6 +82,18 @@ def current_row(detector,image,reference=None):
 
 class FormMoved(RuntimeError):pass
 
+def acknowledge_choice(detector,snapshot,mouse,reference,wanted,previous=None,*,seconds=5):
+    """Wait for the requested choice, never acknowledge the previous selection."""
+    deadline=time.monotonic()+seconds
+    while True:
+        image=snapshot();row=current_row(detector,image,reference)
+        state=row['selection_state'];selected=judgment_name(row['selected']) if row.get('selected') else None
+        if state=='selected' and selected==wanted:return image,row,True
+        if state=='selected' and selected!=previous:
+            raise RuntimeError('v2 等待选中时出现其他选择，保留现场。')
+        if time.monotonic()>=deadline:return image,row,False
+        mouse.wait_observation(.2)
+
 def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_ready,diagnostics):
     image,screen=bound
     if set(answers)!={'overall'}:raise RuntimeError('v2 回填缺少有效总体选择')
@@ -89,15 +101,22 @@ def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_rea
     if len(rows)!=1 or rows[0]['key']!='overall':raise RuntimeError('v2 表单不属于单项整体偏好')
     row=rows[0];wanted=answers['overall']
     reference=(fresh,row)
+    from v2_retest_ownership import prior_choice
+    owned_previous=prior_choice(mouse,diagnostics,row,submit)
     if row['selection_state']=='selected' and judgment_name(row['selected'])!=wanted:
-        raise RuntimeError('v2 保留已有不同人工选项，不覆盖或提交。')
-    if row['selection_state']=='none':
+        if not owned_previous:raise RuntimeError('v2 保留已有不同人工选项，不覆盖或提交。')
+        record('owned_retest_choice_replacement_authorized',folder=diagnostics,previous=owned_previous,new=wanted,submit_allowed=False)
+    replace_owned=bool(owned_previous and judgment_name(row.get('selected'))!=wanted)
+    if row['selection_state']=='none' or replace_owned:
         for attempt in range(5):
             name=next(n for n in row['options'] if judgment_name(n)==wanted)
             target=row['options'][name]
             def unchanged():
                 current=current_row(detector,snapshot(),reference)
-                if current['selection_state']!='none':raise RuntimeError('v2 点击前人工选择变化，保留现场。')
+                if replace_owned:
+                    if prior_choice(mouse,diagnostics,current,submit)!=owned_previous:
+                        raise RuntimeError('v2 复测旧选项已变化，保留现场。')
+                elif current['selection_state']!='none':raise RuntimeError('v2 点击前人工选择变化，保留现场。')
                 actual=next(box for label,box in current['options'].items() if judgment_name(label)==wanted)
                 if max(abs(a-b) for a,b in zip(target,actual))>8:raise FormMoved('v2 按下前实际选项位置变化，取消旧坐标点击。')
             try:
@@ -109,12 +128,22 @@ def fill(detector,snapshot,mouse,bound,answers,before_submit,*,submit,before_rea
                 fresh=snapshot();screen=fresh_form(detector,fresh,screen);row=current_row(detector,fresh)
                 reference=(fresh,row)
                 if row['selection_state']!='none':raise RuntimeError('v2 重新定位时已有选择，保留现场。')
-        deadline=time.monotonic()+5
-        while True:
-            image=snapshot();row=current_row(detector,image,reference)
-            if row['selection_state']=='selected':break
-            if time.monotonic()>=deadline:raise RuntimeError('v2 选项点击5秒后仍未确认，保留现场，不重复盲点。')
-            mouse.wait_observation(.2)
+        image,row,confirmed=acknowledge_choice(detector,snapshot,mouse,reference,wanted,owned_previous)
+        if not confirmed:
+            # A second press is allowed only on a freshly verified actual row
+            # which still has exactly the original permitted state.
+            record('choice_acknowledgement_timeout',folder=diagnostics,wanted=wanted,
+                   observed=row.get('selected'),seconds=5,input_sent=True)
+            if row['selection_state']!='none' and not (replace_owned and prior_choice(mouse,diagnostics,row,submit)==owned_previous):
+                raise RuntimeError('v2 点击后状态不明确，保留现场，不补点。')
+            fresh=image;reference=(fresh,row)
+            name=next(n for n in row['options'] if judgment_name(n)==wanted)
+            target=row['options'][name]
+            mouse.click_box(target,fresh.shape,before_press=unchanged)
+            record('choice_retried_after_verified_state',folder=diagnostics,wanted=wanted,max_additional_clicks=1)
+            image,row,confirmed=acknowledge_choice(detector,snapshot,mouse,reference,wanted,owned_previous)
+            if not confirmed:raise RuntimeError('v2 重新核验后补点一次仍未确认目标选项，保留现场。')
+        record('choice_target_acknowledged',folder=diagnostics,wanted=wanted,observed=row['selected'])
     elif row['selection_state']!='selected':raise RuntimeError('v2 选项状态不明，不猜测覆盖。')
     # This acknowledgement precedes typing; there is no post-input answer scan.
     image=snapshot();row=current_row(detector,image,reference)
