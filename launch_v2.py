@@ -8,9 +8,6 @@ if __name__=='__main__':
     # The original and isolated GUIs previously had identical captions, which
     # made an old launch shortcut look like the new version.
     import compact_ui
-    original_dashboard=compact_ui.build_dashboard
-    def tagged_dashboard(app):
-        original_dashboard(app)
-        app.root.title('向日葵助手 · V2 独立版')
-    compact_ui.build_dashboard=tagged_dashboard
+    from v2_dashboard import build_dashboard
+    compact_ui.build_dashboard=build_dashboard
     runpy.run_path(str(Path(__file__).with_name('integrated_app.py')),run_name='__main__')

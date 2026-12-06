@@ -99,5 +99,17 @@
       "audio_generation": 19.139999999999418,
       "text_api": 10.6502256
     }
+  },
+  "dashboard_revision": {
+    "document": "docs/task_type_handbook/v2_runtime/COMPACT_DASHBOARD_2026-12-06.md",
+    "state": "production_mode_idle_not_started",
+    "v2_tests_passed": 133,
+    "existing_start_and_continuous_tests_passed": 16,
+    "actual_ui_mode_switch_verified": true,
+    "online_answering_started": false,
+    "source_sha256": {
+      "launch_v2.py": "90a0deaafb1302dffd2a69bce94d30ebee00033b9b0a3323fd837e4acf7172b8",
+      "v2_dashboard.py": "37794393d0401a5696cc088fce97191e3729f6242a03bcfc7675ccc615e20d88"
+    }
   }
 }
