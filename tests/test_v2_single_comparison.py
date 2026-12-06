@@ -65,7 +65,11 @@ class SingleComparisonTests(unittest.TestCase):
         self.calls.append((path,data))
         if path=='/api/tags':return {'models':[{'name':base.MODEL,'digest':'digest'}]}
         if path=='/api/ps':return {'models':[{'name':base.MODEL,'digest':'digest','size':10,'size_vram':10}]}
-        if path=='/api/chat':return {'message':{'content':json.dumps(self.candidate)},'load_duration':2000000000}
+        if path=='/api/chat':
+            choice=self.candidate['choice'];raw={k:v for k,v in self.candidate.items() if k!='choice'}
+            raw.update(context_edge=choice if choice in ('A','B') else 'none',flow_edge='none',tradeoff_winner='none',
+                tie_choice='Both Good' if choice in ('A','B','Both Good') else 'Both Bad' if choice=='Both Bad' else 'Unknown')
+            return {'message':{'content':json.dumps(raw)},'load_duration':2000000000}
         return {}
     def run_case(self,folder):
         with patch('v2_single_comparison.sources',return_value=self.sources):return evaluate(folder,self.result,call=self.call)
@@ -76,7 +80,7 @@ class SingleComparisonTests(unittest.TestCase):
             packet=json.loads(chats[0]['messages'][1]['content'])
             self.assertIn('small but supported overall edge',chats[0]['messages'][0]['content'])
             self.assertIn('Insufficient evidence is Unknown/high',chats[0]['messages'][0]['content'])
-            self.assertEqual(list(chats[0]['format']['properties']),['comparison','evidence','choice','uncertainty','text'])
+            self.assertEqual(list(chats[0]['format']['properties']),['comparison','evidence','context_edge','flow_edge','tradeoff_winner','tie_choice','uncertainty','text'])
             self.assertEqual(list(packet['recordings']),['A','B']);self.assertEqual(row['timing']['load_duration_seconds'],2)
             self.assertFalse(row['swap_check_performed'])
             bound={**self.result,'overall_delivery_review':row}
@@ -104,7 +108,7 @@ class SingleComparisonTests(unittest.TestCase):
             row=self.run_case(root);self.assertEqual(row['state'],'unresolved')
             self.assertIn('实际选项',row['error'])
         chats=[data for path,data in self.calls if path=='/api/chat']
-        self.assertEqual(chats[0]['format']['properties']['choice']['enum'],['A','B','Unknown'])
+        self.assertNotIn('choice',chats[0]['format']['properties'])
     def test_changed_question_binding_cannot_load(self):
         with tempfile.TemporaryDirectory() as root:
             row=self.run_case(root);bound={**self.result,'overall_delivery_review':row}

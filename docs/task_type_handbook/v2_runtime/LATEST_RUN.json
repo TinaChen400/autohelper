@@ -1,71 +1,80 @@
 {
   "branch": "codex/overall-v2-20261204",
-  "state": "offline_B_autoplay_fix_verified_after_failed_fresh_online_attempt",
+  "state": "current_question_submitted_after_recovery_latest_flow_offline_verified",
   "question": {
     "prompt": "16453790",
     "run": "35387"
   },
-  "last_online_attempt": "artifacts/conversation_auto/20261206_084106_668379",
+  "last_online_attempt": "artifacts/conversation_auto/20261206_092506_794552",
   "fresh_new_question_end_to_end_passed": false,
   "live_start_under_ten_seconds_verified": true,
   "fast_header_real_gpu_ocr_seconds": [
-    6.436999999998079,
-    1.1719999999986612
+    2.70299999999952,
+    1.1719999999995707,
+    1.9529999999995198,
+    1.0320000000001528
   ],
   "latest_ordered_comparison_real_inference_verified": true,
-  "unit_tests_passed": 75,
+  "unit_tests_passed": 89,
   "original_baseline_files_checked": 871,
   "original_baseline_changed": [],
-  "latest_full_regression_log": "artifacts/dec06_v2_autoplay_original_regressions.log",
+  "latest_full_regression_log": "artifacts\\dec06_final_flow_original_regressions.log",
   "last_fresh_model_internal_seconds": {
-    "audio": 90.344,
-    "text_wrapper": 43.047,
-    "sum": 133.391
+    "audio": 64.219,
+    "text_wrapper": 26.703,
+    "sum": 90.922
   },
-  "latest_candidate_quality": "Four retained questions ready: A, B, A, Both Good. Six synthetic policy controls passed; independent real-audio accuracy not measured.",
-  "next_action": "User chose preserve page and offline repair only. Restart V2 to load new code before a future explicitly authorized online test.",
+  "latest_candidate_quality": "Five frozen same-question audio observations with actual GPU Qwen: A,B,A,B,B. Six synthetic policy controls passed; no independent real-audio accuracy measured.",
+  "next_action": "No next-question input; new Play entry and decision changes await explicitly authorized fresh online acceptance.",
   "source_sha256": {
-    "v2_fast_start.py": "f1303f2d31f409e7116a8e57baa0a3df1e50354367d1b52d32c0a27a64b2de7c",
-    "v2_gate_guard.py": "78310e93d320ab3efb12ac93029e442170c676e583b4a4fd2a030708dc699b0c",
-    "v2_single_worker.py": "b08d7c619b2e2510fd02e54a062da5c6bebc7efd6fddfb9a3d6ab6757e453b62",
-    "v2_joint_audio_notes.py": "0acc0727466a81e2ade9871463ea00a5c5fff9ee0234bf296d36e7ee68dfd24b",
-    "v2_single_comparison.py": "ee2ece773f062373fd4d44aa304e716c7856484ba06b569f50c7bcf4f71a0a2c",
-    "v2_reason_style.py": "4575318b40d886af24165156f5a3a517bf0b3359659402241ab395dd8f1ebc2e",
-    "v2_preference_policy.py": "e4addb110a93bf0711e25b81c6e7fcda9000e9de6120d321d3a21155b43452f2",
-    "v2_fill.py": "5ac89c405b9fea20139fcaaa55796761d4b71bef395375557b6c67ad7dd54e7d"
+    "v2_fast_start.py": "6fa255681ef8e86da1f9ba10ea05366300d7750f892a1e417d3ce73e919d47b5",
+    "v2_gate_guard.py": "09a8c8faa02ba08a625fed43caee89f91475892ab0054df59f4940efdfcb02a3",
+    "v2_autoplay.py": "e65de33141f421d177530a33287cba0c806b0e1d3f8c3e3b77afce845f299877",
+    "v2_decision_edges.py": "5309651b37922d3a894f1c34f26a49fab9daf4bb2dd61a532d85645950bf0808",
+    "v2_single_comparison.py": "ddd9cf9c94515c051db1e66ad15b0cc661019e9fdb09b5f88adbc45fed288c87",
+    "v2_rationale_repair.py": "58fa69a5454108823a1f4f640b69780e26cae775e4b60f558ffeb58748625a2c",
+    "v2_preference_policy.py": "78d6c245242c2e779dedf480e021e3cdb7f9b91f6c2ad92ef181c8acb5c125c3",
+    "v2_ready_resume.py": "ccfa794de7dd6b412b51f2bea7911f66655f9329d02c12a164328a22184bc0c6",
+    "v2_joint_audio_notes.py": "0acc0727466a81e2ade9871463ea00a5c5fff9ee0234bf296d36e7ee68dfd24b"
   },
   "full_original_regression_passed": true,
-  "full_original_regression_seconds": 391.19,
+  "full_original_regression_seconds": 346.61,
   "last_completed_question": {
-    "prompt": "16453481",
-    "run": "34150"
+    "prompt": "16453790",
+    "run": "35387"
   },
   "unstarted_question": {
-    "prompt": "16453672",
+    "prompt": "16454615",
     "run": "35387"
   },
   "offline_joint_audio_child_seconds": 35.891,
   "offline_text_call_seconds": 7.641,
-  "candidate_quality_status": "Four saved questions replayed; synthetic directional/tie controls passed; no independent audio accuracy claim.",
-  "offline_acceptance_report": "artifacts\\v2_offline_acceptance_2026-12-05.json",
+  "candidate_quality_status": "Latest entry and choice rules offline verified only.",
+  "offline_acceptance_report": "artifacts/dec06_current_retest_and_flow.json",
   "offline_checks_passed": true,
   "real_gpu_start_and_prepress_seconds": [
-    6.593000000000757,
-    1.2969999999986612
+    2.8429999999989377,
+    1.3589999999994689,
+    2.07799999999952,
+    1.1409999999996217
   ],
   "recent_ties_new_choices": [
     "A",
     "B",
     "A",
-    "Both Good"
+    "B",
+    "B"
   ],
   "gui_start_to_actual_first_progress_seconds": 9.476626,
-  "today_report": "docs/task_type_handbook/v2_runtime/ONLINE_FRESH_2026-12-06.md",
+  "today_report": "docs/task_type_handbook/v2_runtime/CURRENT_RETEST_AND_FLOW_2026-12-06.md",
   "repaired_online_verified": false,
   "latest_repair_source_sha256": {
     "conversation_v2.py": "a1e21323575cd3d7ad1e15497a20ab5c37c01bb42451bb90c7bf92ac238300ec",
     "v2_autoplay.py": "e65de33141f421d177530a33287cba0c806b0e1d3f8c3e3b77afce845f299877",
     "tests/test_v2_autoplay.py": "dcb4f5e15962b077b034174d39c15f69b02852a8875cd87df078ac8fc6836544"
   },
-  "today_final_report": "artifacts\\dec06_v2_autoplay_final_report.json"
+  "today_final_report": "artifacts/dec06_current_retest_and_flow.json",
+  "actual_submitted_choice": "Both Good",
+  "later_offline_choice": "B",
+  "latest_entry_and_decision_online_verified": false
 }

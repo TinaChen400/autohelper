@@ -6,7 +6,7 @@ from audio_lab import overall_delivery_review as base
 from audio_lab.durable_io import write_json
 from audio_lab.local_reasoner import retain_model_for_task
 
-PROTOCOL='v2_fixed_ab_single_comparison_v1'
+PROTOCOL='v2_fixed_ab_single_comparison_v2'
 ROOT=Path(__file__).resolve().parent
 
 def applicable(result):
@@ -16,7 +16,7 @@ def applicable(result):
             and p.get('required_answers')==['overall'] and p.get('scope') in ('spoken_delivery','conversation_overall'))
 
 def fingerprint():
-    return hashlib.sha256(Path(__file__).read_bytes()+(ROOT/'v2_reason_style.py').read_bytes()+(ROOT/'v2_audio_policy.py').read_bytes()+(ROOT/'v2_gpu_handoff.py').read_bytes()+(ROOT/'v2_preference_policy.py').read_bytes()+(ROOT/'v2_joint_audio_notes.py').read_bytes()+base.fingerprint().encode()).hexdigest()
+    return hashlib.sha256(Path(__file__).read_bytes()+(ROOT/'v2_reason_style.py').read_bytes()+(ROOT/'v2_audio_policy.py').read_bytes()+(ROOT/'v2_gpu_handoff.py').read_bytes()+(ROOT/'v2_preference_policy.py').read_bytes()+(ROOT/'v2_joint_audio_notes.py').read_bytes()+(ROOT/'v2_rationale_repair.py').read_bytes()+(ROOT/'v2_decision_edges.py').read_bytes()+base.fingerprint().encode()).hexdigest()
 
 def sources(folder,result):
     identity,hashes,notes,notes_sha=base.current_sources(folder,result)
@@ -107,18 +107,12 @@ def evaluate(folder,result,*,call=None,**kwargs):
         evidence={'type':'object','properties':{n:{'type':'object','properties':{'fact_id':{'type':'integer',
             'enum':[f['id'] for f in packet['recordings'][n]['facts']]}},'required':['fact_id'],'additionalProperties':False}
             for n in 'AB'},'required':['A','B'],'additionalProperties':False}
-        schema={'type':'object','properties':{'choice':{'type':'string','enum':list(base.OPTIONS)},
-            'uncertainty':{'type':'string','enum':['low','medium','high']},'evidence':evidence,
-            'comparison':{'type':'string','minLength':40,'maxLength':360},'text':{'type':'string','minLength':50,'maxLength':180}},
-            'required':['choice','uncertainty','evidence','comparison','text'],'additionalProperties':False}
-        order=('comparison','evidence','choice','uncertainty','text')
-        schema['properties']={name:schema['properties'][name] for name in order}
-        schema['required']=list(order)
+        from v2_decision_edges import schema as edge_schema,canonical,GUIDANCE as EDGE_GUIDANCE
+        schema=edge_schema(evidence);system+=' '+EDGE_GUIDANCE
         aliases={'Conversation A':'A','Response A':'A','Conversation B':'B','Response B':'B'}
         actual=result['task_profile'].get('option_values',{}).get('overall',[])
         allowed={aliases.get(v,v) for v in actual} if actual else set(base.OPTIONS[:-1])
         if not {'A','B'}<=allowed:raise ValueError('实际整体偏好选项映射不完整')
-        schema['properties']['choice']['enum']=[v for v in base.OPTIONS if v in allowed or v=='Unknown']
         model_packet=compact_packet(packet,result.get('audio_notes'))
         model_packet['wording_hint_only_not_evidence']=SHAPES[int(hashlib.sha256((hashes['A']+hashes['B']).encode()).hexdigest()[:8],16)%len(SHAPES)]
         record['comparison_count']=1;call_started=time.monotonic()
@@ -134,7 +128,16 @@ def evaluate(folder,result,*,call=None,**kwargs):
         write_json(folder/'reasoner_runtime.json',runtime);record['runtime']=runtime
         if not isinstance(runtime.get('size'),int) or runtime['size']<=0 or runtime.get('size_vram')!=runtime['size']:
             raise RuntimeError('GPU-only：文字模型未完整驻留GPU，不回退CPU')
-        row=validate(reply.get('message',{}).get('content',''),packet,hashes)
+        content=reply.get('message',{}).get('content','')
+        record['decision_assessment']=json.loads(content)
+        candidate=canonical(content)
+        try:row=validate(candidate,packet,hashes)
+        except ValueError as exc:
+            from v2_rationale_repair import STYLE_ERRORS,repair
+            if str(exc) not in STYLE_ERRORS:raise
+            record['rationale_rewrite_count']=1
+            row=repair(folder,candidate,packet,hashes,call,validate,base.MODEL)
+            record['rationale_rewrite_sha256']=hashlib.sha256((folder/'v2_rationale_rewrite.json').read_bytes()).hexdigest()
         if row['choice'] not in allowed:raise ValueError('模型选择不在本题实际选项中')
         if sources(folder,result)!=(identity,hashes,notes_sha,phrase_sha,packet):raise ValueError('分析期间本题证据发生变化')
         record.update(state='ready',choice=row['choice'],text=row['text'],candidate=row,
@@ -159,6 +162,17 @@ def load(folder,result):
             or row.get('source_notes_sha256')!=notes_sha or row.get('phrase_check_sha256')!=phrase_sha
             or row.get('comparison_count')!=1 or row.get('order')!=['A','B'] or row.get('swap_check_performed') is not False):return None
         candidate=validate(row['candidate'],packet,hashes)
+        from v2_decision_edges import canonical
+        expected=canonical(row['decision_assessment'])
+        if any(candidate[k]!=expected[k] for k in ('choice','uncertainty','evidence','comparison')):return None
+        if row.get('rationale_rewrite_count')==1:
+            proof_path=Path(folder)/'v2_rationale_rewrite.json'
+            if hashlib.sha256(proof_path.read_bytes()).hexdigest()!=row.get('rationale_rewrite_sha256'):return None
+            proof=json.loads(proof_path.read_text(encoding='utf-8'))
+            if proof.get('text')!=candidate['text'] or proof.get('fixed_choice')!=candidate['choice'] or proof.get('fixed_evidence')!=candidate['evidence']:return None
+        else:
+            from v2_reason_style import normalize
+            if normalize(expected['text'],candidate['choice'])!=candidate['text']:return None
         runtime=row['runtime']
         if runtime.get('size',0)<=0 or runtime.get('size')!=runtime.get('size_vram'):return None
         if (candidate['choice'],candidate['text'])!=(row['choice'],row['text']):return None

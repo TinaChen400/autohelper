@@ -1,0 +1,93 @@
+{
+  "identity": [
+    [
+      "prompt",
+      "16453790"
+    ],
+    [
+      "run",
+      "35387"
+    ]
+  ],
+  "audio_sha256": {
+    "A": "2f9cd974e3aaeb0e3c0cc8579795203bbe2bee1e6451d94bbfed0a89ef920233",
+    "B": "65db5b92fe6eb4ab690bab421fd413311393a27e61c02401127c4605afa645c9"
+  },
+  "candidate": {
+    "comparison": "A uses a steady, informative pace with academic tone, while B has a more engaging, inquisitive rhythm with emphasis on questions.",
+    "evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "choice": "Both Good",
+    "uncertainty": "low",
+    "text": "Both versions have strengths: A is clear and structured, B is interactive and engaging."
+  },
+  "packet": {
+    "recordings": {
+      "A": {
+        "facts": [
+          {
+            "id": 0,
+            "text": "The delivery is more narrative and explanatory, with a steady, informative pace. Pauses are used to structure the information, and the tone is academic/documentary. Clarity is high.",
+            "source": "single_joint_audio_observation"
+          }
+        ]
+      },
+      "B": {
+        "facts": [
+          {
+            "id": 0,
+            "text": "The delivery is more conversational and inquisitive, with more varied rhythm and slight emphasis shifts, particularly in the questions. The tone is more engaging and narrative-driven.",
+            "source": "single_joint_audio_observation"
+          }
+        ]
+      }
+    }
+  },
+  "rewrite": {
+    "fixed_choice": "Both Good",
+    "fixed_evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "choice_recomputed": false,
+    "rewrite_count": 1,
+    "old_text": "Both versions have strengths: A is clear and structured, B is interactive and engaging.",
+    "response": {
+      "model": "qwen2.5:14b",
+      "created_at": "2026-12-06T09:24:06.1041033Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"text\":\"Both versions are strong: A has a steady, clear academic tone with pauses for clarity, while B uses an engaging, inquisitive rhythm with question emphasis.\"}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 5268178800,
+      "load_duration": 3999610900,
+      "prompt_eval_count": 605,
+      "prompt_eval_duration": 337181000,
+      "eval_count": 37,
+      "eval_duration": 925572000
+    },
+    "seconds": 5.3279999999999745,
+    "runtime": {
+      "name": "qwen2.5:14b",
+      "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "size": 10279599471,
+      "size_vram": 10279599471,
+      "context_length": 8192
+    },
+    "text": "Both versions are strong: A has a steady, clear academic tone with pauses for clarity, while B uses an inquisitive rhythm with question emphasis.",
+    "state": "ready"
+  },
+  "source": "artifacts\\conversation_auto\\20261206_091448_696568"
+}

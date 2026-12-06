@@ -1,0 +1,18 @@
+{
+  "sources": {
+    "play_ended.png": "artifacts/conversation_auto/20261206_091448_696568/v2_page_00_top.png",
+    "resume.png": "artifacts/conversation_auto/20261206_092506_794552/v2_recovery_current_top.png"
+  },
+  "sha256": {
+    "play_ended.png": "e4cca478b512fcbdf6cc9dac58abc34d9c939c272bff33c7a26dcfd3e7105c33",
+    "resume.png": "daedec09d4af640f5d6d31a7401b41246b6ec9580fe3a3a9b41213a6379e1727"
+  },
+  "original_failure": {
+    "expected": "Resume A 0:57/0:59",
+    "local_ocr": "0:57/059",
+    "actual_control": null,
+    "input_cancelled": true
+  },
+  "repair": "Use existing refine_timer_lines on original control pixels; never invent timer digits.",
+  "offline_only": true
+}

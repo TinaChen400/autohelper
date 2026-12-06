@@ -7,7 +7,8 @@ FORMS={
  '16453612':'tests/fixtures/dec05_v2_tie_selection/before_fill.png',
  '16453547':'artifacts/conversation_auto/20261205_202138_061987/before_fill.png',
  '16453691':'artifacts/conversation_auto/20261205_210224_116188/before_fill.png',
- '16453481':'artifacts/conversation_auto/20261205_212002_233634/before_fill.png'}
+ '16453481':'artifacts/conversation_auto/20261205_212002_233634/before_fill.png',
+ '16453790':'artifacts/conversation_auto/20261206_092506_794552/before_fill.png'}
 def main():
  import cv2,numpy as np
  from PIL import Image,ImageDraw,ImageFont

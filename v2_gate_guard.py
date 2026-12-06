@@ -25,6 +25,8 @@ def validate(flow,fresh,box,player,identity_scope=None):
     x,y,w,h=player['header'];bx,by,bw,bh=player['button']
     left=max(0,min(x,bx)-15);top=max(0,y-12);right=min(fresh.shape[1],max(x+w,bx+bw+330)+15);bottom=min(fresh.shape[0],by+bh+16)
     lines=[(np.asarray(q)+[left,top],t,s) for q,t,s in flow.detector.ui_lines(fresh[top:bottom,left:right],max_aspect=120)]
+    from conversation_ocr import refine_timer_lines
+    lines=refine_timer_lines(flow.detector,fresh,lines)
     actual=player_rows(lines,fresh).get('A')
     if not actual or actual['timer']!=player['timer'] or actual['timer'][0]!=0 or actual['control']!='play a':return reject('player_state',actual=actual,expected=player,lines=[t for _,t,s in lines])
     def center(rect):return np.array([rect[0]+rect[2]/2,rect[1]+rect[3]/2])
@@ -45,7 +47,11 @@ def same_control(flow,fresh,player):
     x,y,w,h=player['header'];bx,by,bw,bh=player['button']
     left=max(0,min(x,bx)-15);top=max(0,y-12);right=min(fresh.shape[1],max(x+w,bx+bw+330)+15);bottom=min(fresh.shape[0],by+bh+16)
     lines=[(np.asarray(q)+[left,top],t,s) for q,t,s in flow.detector.ui_lines(fresh[top:bottom,left:right],max_aspect=120)]
+    from conversation_ocr import refine_timer_lines
+    lines=refine_timer_lines(flow.detector,fresh,lines)
     actual=player_rows(lines,fresh).get(player['name'])
+    flow.detector.v2_same_control_debug={'expected':player,'actual':actual,
+        'lines':[t for _,t,s in lines],'crop':[left,top,right,bottom]}
     if not actual or actual['control']!=player['control'] or actual['timer'][1]!=player['timer'][1]:return False
     if actual['control']!='pause' and actual['timer'][0]!=player['timer'][0]:return False
     for key in ('button','header'):
