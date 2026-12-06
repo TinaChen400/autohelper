@@ -1,0 +1,107 @@
+{
+  "image": "before_fill.png",
+  "rows": [
+    {
+      "name": "Overall Preference",
+      "key": "overall",
+      "description": "All things considered, which conversation did you prefer?",
+      "label_box": [
+        738,
+        913,
+        124,
+        13
+      ],
+      "options": {
+        "Response A": [
+          1332,
+          921,
+          88,
+          13
+        ],
+        "Response B": [
+          1451,
+          921,
+          88,
+          13
+        ],
+        "Both Good": [
+          1564,
+          921,
+          63,
+          13
+        ],
+        "Both Bad": [
+          1649,
+          921,
+          55,
+          13
+        ]
+      },
+      "selected": null,
+      "selection_state": "ambiguous",
+      "selection_evidence": {
+        "Response A": {
+          "state": "unknown",
+          "button_box": [
+            1329,
+            921,
+            91,
+            17
+          ],
+          "surface_fill_fraction": 0.14500442086648982,
+          "surface_dark_fraction": 0.134394341290893,
+          "surface_gray_fraction": 0.053934571175950484,
+          "surface_white_fraction": 0.4562334217506631
+        },
+        "Response B": {
+          "state": "clear",
+          "button_box": [
+            1440,
+            914,
+            110,
+            30
+          ],
+          "fill_fraction": 0.0,
+          "dark_fraction": 0.0,
+          "tint_fraction": 0.0,
+          "neutral_fraction": 0.0,
+          "neutral_surface_fraction": 0.016826923076923076
+        },
+        "Both Good": {
+          "state": "clear",
+          "button_box": [
+            1558,
+            914,
+            76,
+            30
+          ],
+          "fill_fraction": 0.0,
+          "dark_fraction": 0.0,
+          "tint_fraction": 0.0,
+          "neutral_fraction": 0.0,
+          "neutral_surface_fraction": 0.13392857142857142
+        },
+        "Both Bad": {
+          "state": "clear",
+          "button_box": [
+            1642,
+            914,
+            69,
+            30
+          ],
+          "fill_fraction": 0.0,
+          "dark_fraction": 0.0,
+          "tint_fraction": 0.0,
+          "neutral_fraction": 0.0,
+          "neutral_surface_fraction": 0.13558201058201058
+        }
+      }
+    }
+  ],
+  "identity": {
+    "prompt": "16454615",
+    "run": "35387"
+  },
+  "source": "artifacts\\conversation_auto\\20261206_101132_312022\\before_fill.png",
+  "sha256": "c1331462109ead6b6aa0b28d1a7e61b34c9162012765abe16dc2937dbed3219c"
+}

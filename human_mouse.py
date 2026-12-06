@@ -396,7 +396,8 @@ class HumanMouse:
                     chunk=min(.04,seconds)
                     if self.event.wait(chunk):raise Cancelled('英文输入已取消，保留已填内容。')
                     seconds-=chunk
-            lead,plan=english_typing_plan(text,self.rng,quick=getattr(self,'fast_reason_typing',False) is True)
+            planner=getattr(self,'reason_typing_plan',english_typing_plan)
+            lead,plan=planner(text,self.rng,quick=getattr(self,'fast_reason_typing',False) is True)
             paced_wait(lead)
             if append_owned_tail:
                 input_guard()
@@ -429,7 +430,8 @@ class HumanMouse:
                 if char.isalpha() and u.GetKeyState(0x14)&1:shift=not shift
                 if getattr(self,'atomic_key_input',False):
                     from v2_keyboard import press
-                    press(key,shift)
+                    press(key,shift,release_repeats=getattr(self,'atomic_release_repeats',3),
+                          release_interval=getattr(self,'atomic_release_interval',.12))
                     paced_wait(after)
                     continue
                 try:

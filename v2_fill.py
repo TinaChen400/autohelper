@@ -9,7 +9,46 @@ def fresh_form(detector,image,previous=None):
     from v2_form_binding import read
     return read(detector,image,previous)
 
+def bound_row(image,reference):
+    """Reuse read labels only on the same actual row; tolerate one hover/selection."""
+    if not reference:return None
+    import numpy as np
+    from copy import deepcopy
+    from rating_reader import button_region
+    old,row=reference
+    if old.shape!=image.shape or len(row.get('options',{}))!=4 or row.get('key')!='overall':return None
+    def stable(box):
+        x,y,w,h=map(int,box)
+        if min(x,y)<0 or min(w,h)<=0 or x+w>image.shape[1] or y+h>image.shape[0]:return None
+        return np.max(np.abs(old[y:y+h,x:x+w].astype(float)-image[y:y+h,x:x+w].astype(float)),axis=2)<35
+    label=stable(row['label_box'])
+    if label is None or np.mean(label)<.92:return None
+    lx,ly,lw,lh=map(int,row['label_box'])
+    if np.mean(np.max(image[ly:ly+lh,lx:lx+lw],axis=2)<160)<.08:return None
+    unchanged=0;changed=[]
+    for name,textbox in row['options'].items():
+        box=row.get('selection_evidence',{}).get(name,{}).get('button_box') or button_region(old,textbox)
+        if not box:return None
+        pixels=stable(box)
+        if pixels is None:return None
+        rim=np.concatenate((pixels[:3].ravel(),pixels[-3:].ravel(),pixels[:,:3].ravel(),pixels[:,-3:].ravel()))
+        if np.mean(pixels)>=.97 and np.mean(rim)>=.95:unchanged+=1
+        else:changed.append((name,textbox,box,pixels,rim))
+    if unchanged<3 or len(changed)>1:return None
+    current=refresh_selections(image,[deepcopy(row)])[0]
+    for name,textbox,box,pixels,rim in changed:
+        if np.mean(pixels)>=.80 and np.mean(rim)>=.90:continue
+        fresh=button_region(image,textbox)
+        if (not fresh or max(abs(a-b) for a,b in zip(box,fresh))>4
+                or current['selection_evidence'][name]['state']!='selected'):return None
+    if current['selection_state'] not in ('none','selected'):return None
+    return current
+
 def current_row(detector,image,reference=None):
+    cached=bound_row(image,reference)
+    if cached is not None:
+        detector.v2_hover_binding_reused={'actual_row_pixels':True,'unchanged_peer_controls':3,'label_verified':True}
+        return cached
     from rating_reader import dimensions_from_lines
     rows=dimensions_from_lines(detector.rating_lines(image),image.shape)
     if len(rows)==1 and rows[0]['key']=='overall' and len(rows[0]['options'])==3 and reference:
@@ -34,6 +73,10 @@ def current_row(detector,image,reference=None):
                     if np.mean(stable)>=.80 and np.mean(rim)>=.90:
                         rows[0]['options'][label]=box
                         detector.v2_hover_binding_reused={'label':label,'anchors':3,'same_control_pixels':True}
+    if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:
+        # Browser focus/selection can move the card. The old row must not be
+        # reused; read the actual complete card locally, including its fields.
+        rows=fresh_form(detector,image)['rows']
     if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:raise RuntimeError('v2 当前实际四选项未读全，未猜测为空或重复点击。')
     return refresh_selections(image,rows)[0]
 

@@ -11,7 +11,9 @@ class PAYLOAD(C.Union):
 class INPUT(C.Structure):
     _fields_=[('type',W.DWORD),('payload',PAYLOAD)]
 
-def press(vk,shift=False):
+def press(vk,shift=False,*,release_repeats=3,release_interval=.12):
+    if release_repeats not in (1,2,3) or not .005<=release_interval<=.12:
+        raise ValueError('补发松键参数超出核验范围。')
     u=C.windll.user32
     keys=[(0x10,False)] if shift else []
     keys.extend([(vk,False),(vk,True)])
@@ -24,7 +26,7 @@ def press(vk,shift=False):
         raise RuntimeError('物理按键事务未完整发送，停止输入并保留现场。')
     # Some remote transports lose a release in a coalesced burst. Repeat only
     # releases, never a character press; this cannot append another character.
-    for _ in range(3):
-        time.sleep(.12)
+    for _ in range(release_repeats):
+        time.sleep(release_interval)
         u.keybd_event(vk,0,2,0)
         if shift:u.keybd_event(0x10,0,2,0)

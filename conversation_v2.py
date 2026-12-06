@@ -20,6 +20,8 @@ class ConversationV2(ConversationAuto):
         self.mouse.context_wait_seconds=10
         self.mouse.release_keys_immediately=True
         self.mouse.atomic_key_input=True
+        from v2_typing import bind as bind_typing
+        bind_typing(self.mouse)
         from v2_capture import Capture
         self.v2_capture=Capture(self.hwnd);self.grab=self.v2_capture
         self.log('capture_surface_bound',backend='WindowsGraphicsCapture',input_hwnd=self.hwnd,capture_hwnd=self.v2_capture.capture_hwnd,geometry=self.v2_capture.geometry)

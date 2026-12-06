@@ -104,7 +104,16 @@ def five_level_audio_validation():
                 # Preserve production's strict binding. Offline reuse is
                 # permitted only if reversing this EXACT UI patch reproduces
                 # the prior recorded file SHA256, and every other input agrees.
-                if not changed or set(changed)-{'conversation_rationale.py','vision.py'}:raise
+                if not changed or set(changed)-{'conversation_rationale.py','vision.py','human_mouse.py'}:raise
+                if 'human_mouse.py' in changed:
+                    from v2_ui_evidence_audit import prior_mouse_hash_matches
+                    expected_mouse=previous['source_sha256']['human_mouse.py']
+                    if not prior_mouse_hash_matches((ROOT/'human_mouse.py').read_text(encoding='utf-8'),expected_mouse):raise
+                    current['source_sha256']['human_mouse.py']=expected_mouse
+                    if current==previous and row.get('state')=='ready':
+                        reused_ui_only=True
+                        valid.append(row.get('fresh_audio_inference') is True)
+                        continue
                 if 'vision.py' in changed:
                     vision_source=(ROOT/'vision.py').read_text(encoding='utf-8')
                     begin=vision_source.index('        # DEC02_DUAL_STARTUP_FAST_PATH\n')
