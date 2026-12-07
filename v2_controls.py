@@ -7,10 +7,14 @@ def worker_busy(app):
 
 def retained_question(app):
     flow=getattr(app,'conversation_workflow',None)
-    folder=getattr(flow,'folder',None)
-    if not isinstance(folder,(str,Path)):return False
-    folder=Path(folder)
-    return (folder/'conversation_review.json').exists() or any((folder/(n+'_playback.json')).exists() for n in ('A','B'))
+    # Button availability is cheap; the click and worker do full validation.
+    for folder in (getattr(flow,'folder',None),getattr(app,'conversation_resume_folder',None),
+                   getattr(app,'conversation_capture_resume_folder',None),getattr(flow,'resume_source',None),
+                   getattr(flow,'capture_resume_source',None)):
+        if isinstance(folder,(str,Path)):
+            folder=Path(folder)
+            if (folder/'conversation_review.json').exists() or any((folder/(n+'_playback.json')).exists() for n in ('A','B')):return True
+    return False
 
 def pause(app):
     from task_modes import CONVERSATION
@@ -38,6 +42,17 @@ def resume(app):
         app.status.set('后台正在退出，尚未恢复；请等“接着做”可用。');return
     if not retained_question(app):
         app.status.set('尚无可恢复的本题资料，请点“开始”。');return
+    from types import SimpleNamespace
+    from v2_recovery_source import retain
+    flow=getattr(app,'conversation_workflow',None)
+    context=SimpleNamespace(folder=getattr(flow,'folder',None),identity=getattr(flow,'identity',()),
+       resume_source=getattr(app,'conversation_resume_folder',None) or getattr(flow,'resume_source',None),
+       capture_resume_source=getattr(app,'conversation_capture_resume_folder',None) or getattr(flow,'capture_resume_source',None))
+    if retain(app,context) is not None:
+        # Use the existing route without continue_round overwriting the
+        # validated source with a newer empty/partial attempt folder again.
+        from task_modes import route_selected_mode
+        return route_selected_mode(app)
     # Existing continue_round binds the retained question and checks its actual
     # current ID before reuse; changed pages cannot receive the old answer.
     app.continue_round()

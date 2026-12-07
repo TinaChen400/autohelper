@@ -1,0 +1,23 @@
+{
+  "version": "v2-recovery-source-2026-12-07",
+  "based_on": "2687d8f3fcb9ebe7d571f8e3849fc6513133c1da",
+  "v2_tests_passed": 205,
+  "common_tests": 618,
+  "existing_skips": 6,
+  "historical_form_replays": 3,
+  "full_seconds": 340.42,
+  "raw_audio_restore": {
+    "A": true,
+    "B": true
+  },
+  "gpu_saved_footer_seconds": 1.938,
+  "desktop_input_sent": false,
+  "new_model_calls": false,
+  "online_validated": false,
+  "sha256": {
+    "v2_recovery_source.py": "0e2ba8d3583d80955cd812abe1033c7c68191cb4fdfd9306b5ebcb0864ef1207",
+    "conversation_auto.py": "073da8079b4095c1bd5a5d428304e03c6dc4e706f6fea16ffc3212437a407dc7",
+    "conversation_v2.py": "2d8df117bcedfff609a6e2ec7b89ee7f40d706a8c86b440439e767af4573042e",
+    "v2_controls.py": "061c87f177409cd0d817763be0a3b2e53901f1cdf2ef29e8f72a6b2f5bf74392"
+  }
+}

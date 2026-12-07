@@ -239,7 +239,18 @@ class ConversationV2(ConversationAuto):
         from rating_reader import question_marker
         import re
         source=getattr(self,'resume_source',None) or getattr(self,'capture_resume_source',None)
-        if initial is not None and source and dict(question_marker(initial[1]))==dict(self.identity):
+        if source:
+            from v2_recovery_source import select,records
+            resolved=select(self,search=True)
+            if resolved is None:
+                self.log('invalid_recovery_hint_discarded',source=str(source),normal_capture_required=True)
+                self.resume_source=None;self.capture_resume_source=None
+                return self.ensure_listening_started(initial)
+            if Path(source).resolve()!=resolved.resolve():
+                self.log('recovery_hint_replaced_by_bound_recording',rejected=str(source),source=str(resolved))
+            source=resolved;self.capture_resume_source=resolved
+        if (initial is not None and source and len(records(source,self.identity))==2
+                and dict(question_marker(initial[1]))==dict(self.identity)):
             readings=[];confirmed=0
             for _ in range(5):
                 self.mouse.check();image=self.grab(self.hwnd)[0];h,w=image.shape[:2]
@@ -252,7 +263,8 @@ class ConversationV2(ConversationAuto):
                 if confirmed>=2:
                     totals={}
                     for name in 'AB':
-                        proof=json.loads((Path(source)/(name+'_playback.json')).read_text(encoding='utf-8'))
+                        proof=records(source,self.identity).get(name)
+                        if proof is None:raise RuntimeError('v2 本题恢复记录在核验时改变，保留现场，未猜测播放时长。')
                         from v2_legacy_capture import playback_identity
                         if playback_identity(source,proof)!=dict(self.identity):raise RuntimeError('v2 恢复音频的本题号不一致')
                         totals[name]=proof['expected_seconds']

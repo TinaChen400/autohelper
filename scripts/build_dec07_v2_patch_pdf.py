@@ -17,12 +17,15 @@ phone='--phone' in sys.argv
 typing='--typing' in sys.argv
 blocked='--blocked' in sys.argv
 relaxed='--relaxed' in sys.argv
-if relaxed:body.leading=16;body.spaceAfter=7
-text_only=phone or typing or blocked or relaxed
+recovery='--recovery' in sys.argv
+if relaxed or recovery:body.leading=16;body.spaceAfter=7
+if recovery:body.leading=15;body.spaceAfter=6
+text_only=phone or typing or blocked or relaxed or recovery
 documents=['docs/releases/V2_PHONE_ALERTS_2026-12-07.md','docs/task_type_handbook/v2_runtime/PHONE_ALERTS_2026-12-07.md'] if phone else ['docs/releases/V2_PATCH_2026-12-07.md','docs/task_type_handbook/v2_runtime/FORM_AND_AUDIO_PROTOCOL_2026-12-07.md']
 if typing:documents=['docs/releases/V2_TYPING_2026-12-07.md','docs/task_type_handbook/v2_runtime/TYPING_2026-12-07.md']
 if blocked:documents=['docs/releases/V2_RATIONALE_FOCUS_2026-12-07.md','docs/task_type_handbook/v2_runtime/SILENT_RATIONALE_AND_FOCUS_2026-12-07.md']
 if relaxed:documents=['docs/releases/V2_RELAXED_WORDING_2026-12-07.md','docs/task_type_handbook/v2_runtime/RELAXED_WORDING_2026-12-07.md']
+if recovery:documents=['docs/releases/V2_RECOVERY_SOURCE_2026-12-07.md','docs/task_type_handbook/v2_runtime/EMPTY_RECOVERY_SOURCE_2026-12-07.md']
 for name in documents:
  if story:story.append(PageBreak())
  for line in (ROOT/name).read_text(encoding='utf-8').splitlines():
@@ -50,6 +53,11 @@ if relaxed:
  p=ROOT/'tests/fixtures/dec07_v2_locked_reason/failure_ui.png'
  w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
  out=ROOT/'output/pdf/task_type_handbook_2026-12-07_v2_relaxed_wording.pdf'
+if recovery:
+ story.append(PageBreak());story.append(Paragraph('原始失败：空失败目录被当作录音恢复来源，缺少 A_playback.json。',head))
+ p=ROOT/'tests/fixtures/dec07_v2_empty_recovery/failure_ui.png'
+ w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
+ out=ROOT/'output/pdf/task_type_handbook_2026-12-07_v2_recovery_source.pdf'
 def footer(c,d):
  c.setFont('CN',8);c.drawString(45,25,'V2 / 2026-12-07 / 仅离线修复与验收');c.drawRightString(550,25,str(d.page))
 SimpleDocTemplate(str(out),pagesize=(595,842),leftMargin=45,rightMargin=45,topMargin=40,bottomMargin=43).build(story,onFirstPage=footer,onLaterPages=footer)
@@ -57,6 +65,7 @@ render=ROOT/('artifacts/dec07_phone_pdf_review' if phone else 'artifacts/dec07_p
 if typing:render=ROOT/'artifacts/dec07_typing_pdf_review';render.mkdir(exist_ok=True)
 if blocked:render=ROOT/'artifacts/dec07_rationale_focus_pdf_review';render.mkdir(exist_ok=True)
 if relaxed:render=ROOT/'artifacts/dec07_relaxed_wording_pdf_review';render.mkdir(exist_ok=True)
+if recovery:render=ROOT/'artifacts/dec07_recovery_source_pdf_review';render.mkdir(exist_ok=True)
 pdf=pdfium.PdfDocument(str(out))
 for i,page in enumerate(pdf):page.render(scale=1).to_pil().save(render/f'page_{i+1}.png')
 print(json.dumps({'pdf':str(out),'pages':len(pdf),'render':str(render)}))

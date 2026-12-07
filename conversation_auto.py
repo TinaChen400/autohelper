@@ -2494,7 +2494,10 @@ def conversation_work(app,hwnd):
                     pending_submission=flow
                     message='已尝试提交，等待核验换题；不会重填或重复提交。'
                 else:
-                    if (folder/'conversation_review.json').exists() and all(
+                    if enabled():
+                        from v2_recovery_source import retain
+                        retain(app,flow)
+                    elif (folder/'conversation_review.json').exists() and all(
                             (folder/(name+'.wav')).exists() for name in ('A','B')):
                         app.conversation_resume_folder=folder
                     else:app.conversation_capture_resume_folder=folder

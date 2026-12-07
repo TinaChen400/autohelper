@@ -45,7 +45,11 @@ class V2PolicyTests(unittest.TestCase):
             source=Path(root)/'source';source.mkdir()
             (source/'identity.json').write_text(json.dumps(ident))
             for name,total in (('A',78),('B',65)):
-                (source/(name+'_playback.json')).write_text(json.dumps({'identity':dict(ident),'expected_seconds':total}))
+                import hashlib
+                with wave.open(str(source/(name+'.wav')),'wb') as wav:
+                    wav.setparams((1,2,8000,0,'NONE','not compressed'));wav.writeframes(b'\x01\x00'*(total*8000))
+                digest=hashlib.sha256((source/(name+'.wav')).read_bytes()).hexdigest()
+                (source/(name+'_playback.json')).write_text(json.dumps({'identity':dict(ident),'expected_seconds':total,'audio_sha256':digest}))
             for index,(text,accepted) in enumerate((('A 100% - B 100% hes.rd',True),('A 100% B 0% heard',False),('A 10% B 100% heard',False),('A 100% B 100% not heard',False))):
                 f=ConversationV2.__new__(ConversationV2);f.identity=ident;f.capture_resume_source=source
                 f.folder=Path(root)/str(index);f.folder.mkdir();f.mouse=Mock();f.hwnd=1;f.grab=Mock(return_value=(image,));f.durations={};f.log=Mock()

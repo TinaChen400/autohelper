@@ -1,0 +1,130 @@
+[
+  {
+    "source": "20261207_185834_258604",
+    "files": [
+      "A.wav",
+      "analysis_listening_interruption.json",
+      "analysis_progress.json",
+      "audio_model_runtime.json",
+      "A_playback.json",
+      "B.wav",
+      "bound_identity_pixels.png",
+      "B_playback.json",
+      "continuous_recovery.json",
+      "conversation_review.json",
+      "direct_audio_sections.json",
+      "events.jsonl",
+      "failure.json",
+      "form_prefetch.json",
+      "identity.json",
+      "joint_audio_observations.json",
+      "joint_audio_raw.json",
+      "joint_audio_raw_attempt_1.json",
+      "judge.log",
+      "last_observation.json",
+      "listening_plan.json",
+      "listening_workflow.json",
+      "phase_timing.jsonl",
+      "phrase_interruption_check.json",
+      "playback_journal.jsonl",
+      "question_instructions.json",
+      "rationale_transcript_observation.json",
+      "replay_progress.json",
+      "task_profile.json",
+      "v2_actual_form.png",
+      "v2_actual_form_confirmation.json",
+      "v2_analysis_observation.json",
+      "v2_audio_stage_exit.json",
+      "v2_events.jsonl",
+      "v2_form_retry_1.png",
+      "v2_initial_observation.json",
+      "v2_live_gpu_handoff.json",
+      "v2_page_00_top.png",
+      "v2_page_bottom.png",
+      "v2_page_scan.json",
+      "v2_task_subtype.json",
+      "v2_text_gpu_request.json",
+      "v2_wait_for_actual_form.json"
+    ],
+    "identity": [
+      [
+        "prompt",
+        "16453988"
+      ],
+      [
+        "run",
+        "35933"
+      ]
+    ],
+    "stopped": {
+      "at": "2026-12-07T19:00:15.519718+00:00",
+      "event": "attempt_stopped",
+      "stage": "analysis",
+      "identity": {
+        "prompt": "16453988",
+        "run": "35933"
+      },
+      "error": "v2 远程窗口遮挡，未使用后台画面继续输入。",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1607, in _analysis_tick\n    self.replay_driver.tick()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_replay.py\", line 185, in tick\n    paused=self.pause(active['anchor'])\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_replay.py\", line 76, in pause\n    image,current=self.checked(anchor)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_replay.py\", line 47, in checked\n    image,current=self.flow.read_player(anchor)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 281, in read_player\n    image=self.grab(self.hwnd)[0]\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_capture.py\", line 59, in __call__\n    if not visible_at(hwnd,W.POINT(round(x+w*a),round(y+h*b))):raise RuntimeError('v2 远程窗口遮挡，未使用后台画面继续输入。')\nRuntimeError: v2 远程窗口遮挡，未使用后台画面继续输入。\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1562, in analysis_tick\n    try:self._analysis_tick()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1620, in _analysis_tick\n    self.suspend_analysis_listening(exc)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1636, in suspend_analysis_listening\n    image=self.grab(self.hwnd)[0]\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_capture.py\", line 59, in __call__\n    if not visible_at(hwnd,W.POINT(round(x+w*a),round(y+h*b))):raise RuntimeError('v2 远程窗口遮挡，未使用后台画面继续输入。')\nRuntimeError: v2 远程窗口遮挡，未使用后台画面继续输入。\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 120, in run\n    result=super().run()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 2223, in run\n    return self.analyze_and_fill(resume=resume)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 520, in analyze_and_fill\n    try:return super().analyze_and_fill(resume=resume)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1844, in analyze_and_fill\n    wait_for_model(process,self.event,timeout=inference_seconds,on_tick=self.analysis_tick)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\model_process.py\", line 38, in wait_for_model\n    if on_tick is not None:on_tick()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 535, in analysis_tick\n    return super().analysis_tick()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1564, in analysis_tick\n    self.suspend_analysis_listening(exc)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 1636, in suspend_analysis_listening\n    image=self.grab(self.hwnd)[0]\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_capture.py\", line 59, in __call__\n    if not visible_at(hwnd,W.POINT(round(x+w*a),round(y+h*b))):raise RuntimeError('v2 远程窗口遮挡，未使用后台画面继续输入。')\nRuntimeError: v2 远程窗口遮挡，未使用后台画面继续输入。\n",
+      "failure_signature": "e6136ae74c0aa2d2d9c0"
+    }
+  },
+  {
+    "source": "20261207_190017_575100",
+    "files": [
+      "continuous_recovery.json",
+      "events.jsonl",
+      "v2_events.jsonl"
+    ],
+    "stopped": {
+      "at": "2026-12-07T19:00:18.261386+00:00",
+      "event": "attempt_stopped",
+      "stage": "identify",
+      "identity": {},
+      "error": "v2 远程窗口遮挡，未使用后台画面继续输入。",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 114, in run\n    if view is None:view=scan(self)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_page_scan.py\", line 20, in scan\n    image=flow.grab(flow.hwnd)[0]\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_capture.py\", line 59, in __call__\n    if not visible_at(hwnd,W.POINT(round(x+w*a),round(y+h*b))):raise RuntimeError('v2 远程窗口遮挡，未使用后台画面继续输入。')\nRuntimeError: v2 远程窗口遮挡，未使用后台画面继续输入。\n",
+      "failure_signature": "a163d330dbb81633a9f7"
+    }
+  },
+  {
+    "source": "20261207_190022_303352",
+    "files": [
+      "bound_identity_pixels.png",
+      "events.jsonl",
+      "failure.json",
+      "identity.json",
+      "listening_workflow.json",
+      "phase_timing.jsonl",
+      "v2_events.jsonl",
+      "v2_initial_observation.json",
+      "v2_page_00_top.png",
+      "v2_page_01_middle.png",
+      "v2_page_02_middle.png",
+      "v2_page_bottom.png",
+      "v2_page_scan.json",
+      "v2_stop.png"
+    ],
+    "identity": [
+      [
+        "prompt",
+        "16453988"
+      ],
+      [
+        "run",
+        "35933"
+      ]
+    ],
+    "stopped": {
+      "at": "2026-12-07T19:00:47.038235+00:00",
+      "event": "attempt_stopped",
+      "stage": "dialogue_capture",
+      "identity": {
+        "prompt": "16453988",
+        "run": "35933"
+      },
+      "error": "[Errno 2] No such file or directory: 'D:\\\\Dev\\\\autohelper\\\\.worktrees\\\\overall-v2-20261204\\\\artifacts\\\\conversation_auto\\\\20261207_190017_575100\\\\A_playback.json'",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 120, in run\n    result=super().run()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 2197, in run\n    self.complete_resume_page_playback((image,lines,initial_players))\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 255, in complete_resume_page_playback\n    proof=json.loads((Path(source)/(name+'_playback.json')).read_text(encoding='utf-8'))\n  File \"C:\\Users\\hc400\\AppData\\Local\\Programs\\Python\\Python310\\lib\\pathlib.py\", line 1134, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n  File \"C:\\Users\\hc400\\AppData\\Local\\Programs\\Python\\Python310\\lib\\pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\Dev\\\\autohelper\\\\.worktrees\\\\overall-v2-20261204\\\\artifacts\\\\conversation_auto\\\\20261207_190017_575100\\\\A_playback.json'\n",
+      "failure_signature": "edfca2e2ecc46d9df9b9"
+    }
+  }
+]
