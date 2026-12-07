@@ -1,7 +1,7 @@
 """Render the dated incident supplement; never touch a live desktop."""
 from pathlib import Path
 from xml.sax.saxutils import escape
-import json,re
+import json,re,sys
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate,Paragraph,PageBreak,Image
@@ -13,25 +13,28 @@ pdfmetrics.registerFont(TTFont('CN','C:/Windows/Fonts/msyh.ttc'))
 body=ParagraphStyle('body',fontName='CN',fontSize=10,leading=17,spaceAfter=8,wordWrap='CJK')
 head=ParagraphStyle('head',parent=body,fontSize=14,leading=20,keepWithNext=True)
 story=[]
-for name in ['docs/releases/V2_PATCH_2026-12-07.md','docs/task_type_handbook/v2_runtime/FORM_AND_AUDIO_PROTOCOL_2026-12-07.md']:
+phone='--phone' in sys.argv
+documents=['docs/releases/V2_PHONE_ALERTS_2026-12-07.md','docs/task_type_handbook/v2_runtime/PHONE_ALERTS_2026-12-07.md'] if phone else ['docs/releases/V2_PATCH_2026-12-07.md','docs/task_type_handbook/v2_runtime/FORM_AND_AUDIO_PROTOCOL_2026-12-07.md']
+for name in documents:
  if story:story.append(PageBreak())
  for line in (ROOT/name).read_text(encoding='utf-8').splitlines():
   if line.strip():
    line=re.sub(r'\[([^]]+)\]\([^)]+\)',r'\1',line).replace('`','').replace('**','')
    story.append(Paragraph(escape(line.lstrip('# ')),head if line.startswith('#') else body))
-for f,caption in [('1_v2_stop.png','第一次：悬停提示后未读全表单，B尚未选中。'),
-                  ('2_v2_stop.png','第二次：B实际已选中，随后表单轮廓计算异常。')]:
+for f,caption in ([] if phone else [('1_v2_stop.png','第一次：悬停提示后未读全表单，B尚未选中。'),
+                  ('2_v2_stop.png','第二次：B实际已选中，随后表单轮廓计算异常。')]):
  story.append(PageBreak());story.append(Paragraph(caption,head))
  p=ROOT/'tests/fixtures/dec07_v2_hover_selection'/f
  w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
-story.append(PageBreak());story.append(Paragraph('第三次：观察内容完整，但旧程序因格式不符拒绝。',head))
-p=ROOT/'tests/fixtures/dec07_v2_audio_prose/failure_ui.png'
-w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
-out=ROOT/'output/pdf/task_type_handbook_2026-12-07_v2_patch.pdf'
+if not phone:
+ story.append(PageBreak());story.append(Paragraph('第三次：观察内容完整，但旧程序因格式不符拒绝。',head))
+ p=ROOT/'tests/fixtures/dec07_v2_audio_prose/failure_ui.png'
+ w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
+out=ROOT/('output/pdf/task_type_handbook_2026-12-07_v2_phone.pdf' if phone else 'output/pdf/task_type_handbook_2026-12-07_v2_patch.pdf')
 def footer(c,d):
  c.setFont('CN',8);c.drawString(45,25,'V2 / 2026-12-07 / 仅离线修复与验收');c.drawRightString(550,25,str(d.page))
 SimpleDocTemplate(str(out),pagesize=(595,842),leftMargin=45,rightMargin=45,topMargin=40,bottomMargin=43).build(story,onFirstPage=footer,onLaterPages=footer)
-render=ROOT/'artifacts/dec07_patch_pdf_review';render.mkdir(exist_ok=True)
+render=ROOT/('artifacts/dec07_phone_pdf_review' if phone else 'artifacts/dec07_patch_pdf_review');render.mkdir(exist_ok=True)
 pdf=pdfium.PdfDocument(str(out))
 for i,page in enumerate(pdf):page.render(scale=1).to_pil().save(render/f'page_{i+1}.png')
 print(json.dumps({'pdf':str(out),'pages':len(pdf),'render':str(render)}))

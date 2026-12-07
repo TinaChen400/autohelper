@@ -19,8 +19,7 @@ def configure_execution(app,mode,*,initial=False):
     if not initial or getattr(app,'question_limit',None) is None:
         app.question_limit=1 if testing else None
     app.conversation_continuous=not testing
-    if not initial or '--test-mode' not in sys.argv:
-        app.test_mode_var.set(testing)
+    # Submission mode must not change the independent website Timer policy.
     return True
 
 
@@ -68,7 +67,9 @@ def build_dashboard(app):
             app.task_mode=tk.StringVar(value=CONVERSATION)
             app.mode_combo=ttk.Combobox(line,textvariable=app.task_mode,values=MODES,state='readonly')
             app.mode_combo.pack(side='left',fill='x',expand=True)
-    app.test_mode_var=tk.BooleanVar(value=testing)
+    # V2 defaults to assistant-only stop, as requested. Phone alerts remain
+    # enabled independently; enabling website Timer control is a separate act.
+    app.test_mode_var=tk.BooleanVar(value=True)
     app.follow_tasking=tk.BooleanVar(value=False)
     app.v2_execution_hint=tk.StringVar()
     ttk.Label(shell,textvariable=app.v2_execution_hint,foreground='#657187').pack(anchor='w',pady=(3,2))
@@ -136,7 +137,9 @@ def build_dashboard(app):
             app.status.set('请结束本轮后再切换计时器保护。')
     ttk.Checkbutton(tools,text='暂停/故障时仅停助手，不操作网页 Timer',variable=app.test_mode_var,command=change_timer_policy).pack(anchor='w')
     ttk.Label(tools,textvariable=app.guard_status,wraplength=510).pack(fill='x',pady=3)
-    ttk.Button(tools,text='故障通知与计时设置',command=app.show_guard_settings).pack(anchor='w')
+    from v2_phone_notify import configured as phone_configured
+    ttk.Label(tools,text='手机故障通知：'+('已配置' if phone_configured() else '未配置')+' · 独立于网页 Timer').pack(anchor='w')
+    ttk.Button(tools,text='旧计时监护设置',command=app.show_guard_settings).pack(anchor='w')
     ttk.Button(tools,text='手动换题后继续',command=app.manual_complete_and_continue).pack(anchor='w',pady=3)
     app.arena_panel=ttk.Frame(shell)
     def switch_task(*_):
@@ -169,4 +172,6 @@ def build_dashboard(app):
     root.after_idle(lambda:select_execution(initial=True))
     from v2_controls import install_dashboard_update
     install_dashboard_update(app)
+    from v2_phone_notify import install as install_phone_notify
+    install_phone_notify(app)
     app.status.set('选择远程窗口后开始。');app.refresh()

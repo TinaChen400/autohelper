@@ -1,0 +1,36 @@
+{
+  "id": "v2-phone-alerts-2026-12-07",
+  "date": "2026-12-07",
+  "aliases": [
+    "12月7日V2手机通知版",
+    "Telegram独立通知版"
+  ],
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-phone-alerts-2026-12-07",
+  "previous": "v2-fix-2026-12-07-form-audio",
+  "notes": "docs/releases/V2_PHONE_ALERTS_2026-12-07.md",
+  "handbook": "docs/task_type_handbook/v2_runtime/PHONE_ALERTS_2026-12-07.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_phone.pdf",
+  "validation": {
+    "passed": true,
+    "v2_tests": 179,
+    "fixed_tests": 618,
+    "existing_skips": 6,
+    "historical_form_replays": 3,
+    "full_seconds": 356.41,
+    "source_unchanged_during_common_check": true,
+    "test_message_state": "sent",
+    "test_message_id": 787,
+    "old_outbox_replayed": false,
+    "web_operations": false,
+    "user_app_restarted": false,
+    "online_task_run": false
+  },
+  "local_config": "artifacts/v2_phone_notifications/notification_settings.json (not published)",
+  "source_sha256": {
+    "v2_phone_notify.py": "b2399f83d02f3f922387511d953c63ee061c6ef5f4e8475fa37221693ba97db1",
+    "v2_dashboard.py": "a9bc87d7b2fffbb62043d5b0c21401b32733e4b8dbe4649eb3e8a36d8a44e894",
+    "phone_notify.py": "6c31906ec511167c977e06ec0c0ab60c409905d0daaf63e78a04c5df63c2355e",
+    "tests/test_v2_phone_notify.py": "b06b89171bc33edec20b6308303ee1fde65725007b0c797b596265ff446745e7"
+  }
+}
