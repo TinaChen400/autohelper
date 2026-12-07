@@ -1,0 +1,15 @@
+{
+  "version": "v2-selected-form-2026-12-07",
+  "based_on": "5c454ee",
+  "v2_tests": 209,
+  "full_passed": true,
+  "full_seconds": 342.55,
+  "source_unchanged": true,
+  "gpu_saved_replay_seconds": [
+    1.844,
+    2.375
+  ],
+  "desktop_input_sent": false,
+  "online_verified": false,
+  "sha256": "b616f74451b42f502125132a55791ecba5469291776231a1a34172ac8d3b4561"
+}

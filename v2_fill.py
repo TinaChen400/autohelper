@@ -79,7 +79,13 @@ def current_row(detector,image,reference=None):
     if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:
         # Browser focus/selection can move the card. The old row must not be
         # reused; read the actual complete card locally, including its fields.
-        rows=fresh_form(detector,image)['rows']
+        # Carry the already verified single-overall schema into fresh discovery.
+        # The reader still locates every current control and rationale/footer;
+        # this passes no old geometry and cannot make an incomplete card valid.
+        previous=None
+        if reference and reference[1].get('key')=='overall' and len(reference[1].get('options',{}))==4:
+            previous={'overall_only':True}
+        rows=fresh_form(detector,image,previous)['rows']
     if len(rows)!=1 or rows[0]['key']!='overall' or len(rows[0]['options'])!=4:raise RuntimeError('v2 当前实际四选项未读全，未猜测为空或重复点击。')
     return refresh_selections(image,rows)[0]
 

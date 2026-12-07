@@ -1,0 +1,16 @@
+{
+  "identity": [
+    [
+      "prompt",
+      "16454565"
+    ],
+    [
+      "run",
+      "35387"
+    ]
+  ],
+  "selected": "Response B",
+  "seconds": 1.8440000000009604,
+  "desktop_input_sent": false,
+  "gpu_ocr": true
+}
