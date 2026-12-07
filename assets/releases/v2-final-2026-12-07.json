@@ -1,0 +1,27 @@
+{
+  "version": "v2-final-2026-12-07",
+  "date": "2026-12-07",
+  "timezone": "Europe/London",
+  "runtime_base": "39b0923ca5dc4c27c93441a5cb07cf983f82fdfa",
+  "branch": "codex/overall-v2-20261204",
+  "runtime_change_since_last_validation": false,
+  "v2_tests": 209,
+  "common_tests": 618,
+  "existing_skips": 6,
+  "historical_form_replays": 3,
+  "full_regression_seconds": 342.55,
+  "online_final_acceptance": false,
+  "running_app_restarted": false,
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_final.pdf",
+  "source_sha256": {
+    "conversation_v2.py": "2d8df117bcedfff609a6e2ec7b89ee7f40d706a8c86b440439e767af4573042e",
+    "conversation_auto.py": "073da8079b4095c1bd5a5d428304e03c6dc4e706f6fea16ffc3212437a407dc7",
+    "v2_fill.py": "b616f74451b42f502125132a55791ecba5469291776231a1a34172ac8d3b4561",
+    "v2_recovery_source.py": "0e2ba8d3583d80955cd812abe1033c7c68191cb4fdfd9306b5ebcb0864ef1207",
+    "v2_controls.py": "061c87f177409cd0d817763be0a3b2e53901f1cdf2ef29e8f72a6b2f5bf74392",
+    "v2_phone_notify.py": "b029127dbd2dcb556b6a402541379315a2ccfff59c4a10909d1a23228dab81a5",
+    "v2_typing.py": "704e7aed4b5e755bd4f961b26f671dfe433f2ed49110d20e20d95e8091aa5ce5",
+    "v2_form_binding.py": "5c700feb1880e2ebfa3962102aa384c54606688f7383c7ad4cb48fbee008eaf9",
+    "v2_reason_style.py": "ccd43812d5d871e55a0bae8886552ff89ffd5a54e9a51a80b39c22906d57b07b"
+  }
+}
