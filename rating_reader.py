@@ -311,7 +311,12 @@ def dimensions_from_lines(lines, shape, *, include_unrecognized=False):
 def enclosed_form_boxes(image, *, min_height_ratio=.15):
     height,width=image.shape[:2]
     contours,_=cv2.findContours(cv2.Canny(image,8,30),cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
-    forms=[cv2.boundingRect(c) for c in contours]
+    import os
+    if os.environ.get('AUTOHELPER_WORKFLOW_V2') == '1':
+        from v2_geometry import contour_bounds
+        forms=[contour_bounds(c) for c in contours]
+    else:
+        forms=[cv2.boundingRect(c) for c in contours]
     result=[]
     for box in forms:
         x,y,w,h=box

@@ -39,5 +39,5 @@ def generate(reviewer,inputs,tokens,folder,parse):
             raise AudioObservationUnavailable('音频模型连续两次返回空内容；本题录音已保留，未生成选择。')
         try:return parse(raw),len(attempts)
         except (ValueError,TypeError,KeyError) as exc:
-            raise AudioObservationUnavailable('音频模型输出缺少可核验的A/B听感字段；本题录音已保留，未生成选择。') from exc
+            raise AudioObservationUnavailable('音频模型输出格式或A/B听感字段未通过核验；本题录音已保留，未生成选择。') from exc
     raise AssertionError('unreachable')

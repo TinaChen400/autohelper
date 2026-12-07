@@ -1,0 +1,23 @@
+{
+  "identity": [
+    [
+      "prompt",
+      "16454952"
+    ],
+    [
+      "run",
+      "35933"
+    ]
+  ],
+  "source_attempt": "20261207_155308_575268",
+  "raw": "A: The speaker's tone is more subdued and slightly apologetic when describing exhaustion and struggle, with a slightly slower pace. B's tone is more encouraging and firm, with a more measured, steady rhythm, especially in the reassurance sections. The transition to proposing a solution is smoother in B, while A's delivery feels slightly more hesitant.",
+  "observations": {
+    "A": "The speaker's tone is more subdued and slightly apologetic when describing exhaustion and struggle, with a slightly slower pace.",
+    "B": "B's tone is more encouraging and firm, with a more measured, steady rhythm, especially in the reassurance sections.",
+    "contrast": "The transition to proposing a solution is smoother in B, while A's delivery feels slightly more hesitant."
+  },
+  "audio_sha256": {
+    "A": "ebe81997acb3a747e33d9262dd0f49974ba19c3c1f4b5f8bdd5d422176ca455d",
+    "B": "56b2446a5b9a39a46f7ec540abcb56ac8cc56f8762db961d2c0b26d40a19925b"
+  }
+}

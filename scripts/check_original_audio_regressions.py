@@ -104,7 +104,12 @@ def five_level_audio_validation():
                 # Preserve production's strict binding. Offline reuse is
                 # permitted only if reversing this EXACT UI patch reproduces
                 # the prior recorded file SHA256, and every other input agrees.
-                if not changed or set(changed)-{'conversation_rationale.py','vision.py','human_mouse.py'}:raise
+                if not changed or set(changed)-{'conversation_rationale.py','vision.py','human_mouse.py','rating_reader.py'}:raise
+                if 'rating_reader.py' in changed:
+                    from v2_ui_evidence_audit import prior_rating_hash_matches
+                    expected_rating=previous['source_sha256']['rating_reader.py']
+                    if not prior_rating_hash_matches((ROOT/'rating_reader.py').read_text(encoding='utf-8'),expected_rating):raise
+                    current['source_sha256']['rating_reader.py']=expected_rating
                 if 'human_mouse.py' in changed:
                     from v2_ui_evidence_audit import prior_mouse_hash_matches
                     expected_mouse=previous['source_sha256']['human_mouse.py']

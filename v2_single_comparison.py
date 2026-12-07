@@ -60,7 +60,7 @@ def validate(candidate,packet,hashes):
     # "clips" is a display synonym, not an exemption from the existing
     # tie/context checks written for "versions" and "recordings".
     import re
-    checked_text=re.sub(r'\bboth clips\b','Both versions',row['text'],flags=re.I)
+    checked_text=re.sub(r'\bboth (?:clips|conversations)\b','Both versions',row['text'],flags=re.I)
     if not base.concise_rationale_valid(checked_text,parsed['choice'],facts):raise ValueError('单次结果理由措辞未通过；未重新比较')
     from v2_reason_style import valid
     if not valid(row['text']):raise ValueError('理由缺少具体听感或使用泛化措辞；未重新比较')

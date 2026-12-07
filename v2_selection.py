@@ -1,5 +1,6 @@
 """Neutral selected surfaces on the actual four-choice v2 form."""
 import cv2,numpy as np
+from v2_geometry import contour_bounds
 from rating_reader import refresh_selections as original,button_region,judgment_name
 
 def colored_outer_surface(image,text_box,evidence):
@@ -15,7 +16,7 @@ def colored_outer_surface(image,text_box,evidence):
  mask=cv2.morphologyEx(mask,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
  contours,_=cv2.findContours(mask,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE);found=[]
  for contour in contours:
-  x,y,w,h=cv2.boundingRect(contour);bx,by=x+left,y+top
+  x,y,w,h=contour_bounds(contour);bx,by=x+left,y+top
   if (x<=0 or y<=0 or x+w>=crop.shape[1] or y+h>=crop.shape[0] or
       not .8*expected<=h<=1.2*expected or bx>tx+1 or by>ty+1 or bx+w<tx+tw-1 or by+h<ty+th-1):continue
   inside=hsv[y+3:y+h-3,x+3:x+w-3]
@@ -37,7 +38,7 @@ def clear_outer_surface(image,text_box,evidence):
  contours,_=cv2.findContours(edges,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
  candidates=[]
  for contour in contours:
-  x,y,w,h=cv2.boundingRect(contour)
+  x,y,w,h=contour_bounds(contour)
   if x<=0 or y<=0 or x+w>=edges.shape[1] or y+h>=edges.shape[0]:continue
   bx,by=x+left,y+top
   if not (.8*expected<=h<=1.2*expected and h>=th*1.7 and

@@ -32,14 +32,17 @@ def bound_row(image,reference):
         pixels=stable(box)
         if pixels is None:return None
         rim=np.concatenate((pixels[:3].ravel(),pixels[-3:].ravel(),pixels[:,:3].ravel(),pixels[:,-3:].ravel()))
-        if np.mean(pixels)>=.97 and np.mean(rim)>=.95:unchanged+=1
+        # Remote compression and the adjacent hover tooltip can alter a few
+        # edge pixels on TWO controls. Require 95% actual pixels and rims,
+        # plus the independent heading and three peer controls, not 97%.
+        if np.mean(pixels)>=.95 and np.mean(rim)>=.95:unchanged+=1
         else:changed.append((name,textbox,box,pixels,rim))
     if unchanged<3 or len(changed)>1:return None
     current=refresh_selections(image,[deepcopy(row)])[0]
     for name,textbox,box,pixels,rim in changed:
         if np.mean(pixels)>=.80 and np.mean(rim)>=.90:continue
         fresh=button_region(image,textbox)
-        if (not fresh or max(abs(a-b) for a,b in zip(box,fresh))>4
+        if (not fresh or max(abs(a-b) for a,b in zip(box,fresh))>8
                 or current['selection_evidence'][name]['state']!='selected'):return None
     if current['selection_state'] not in ('none','selected'):return None
     return current

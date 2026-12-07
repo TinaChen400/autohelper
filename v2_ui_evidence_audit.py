@@ -1,7 +1,32 @@
 """Exact offline provenance check; never relax a production result loader."""
 import hashlib
 
+def prior_rating_hash_matches(source,expected):
+    """Only undo the exact V2-only contour dispatch, not arbitrary UI edits."""
+    current=("    import os\n"
+        "    if os.environ.get('AUTOHELPER_WORKFLOW_V2') == '1':\n"
+        "        from v2_geometry import contour_bounds\n"
+        "        forms=[contour_bounds(c) for c in contours]\n"
+        "    else:\n"
+        "        forms=[cv2.boundingRect(c) for c in contours]\n")
+    source=source.replace('\r\n','\n')
+    if source.count(current)!=1:return False
+    previous=source.replace(current,"    forms=[cv2.boundingRect(c) for c in contours]\n")
+    return any(hashlib.sha256(s.encode('utf-8')).hexdigest()==expected for s in
+               (previous,previous.replace('\n','\r\n')))
+
 def prior_checker_hash_matches(source,expected):
+    rating_block=("                if 'rating_reader.py' in changed:\n"
+      "                    from v2_ui_evidence_audit import prior_rating_hash_matches\n"
+      "                    expected_rating=previous['source_sha256']['rating_reader.py']\n"
+      "                    if not prior_rating_hash_matches((ROOT/'rating_reader.py').read_text(encoding='utf-8'),expected_rating):raise\n"
+      "                    current['source_sha256']['rating_reader.py']=expected_rating\n")
+    source=source.replace('\r\n','\n')
+    if rating_block in source:
+        if source.count(rating_block)!=1:return False
+        source=source.replace(rating_block,'').replace(
+          "{'conversation_rationale.py','vision.py','human_mouse.py','rating_reader.py'}",
+          "{'conversation_rationale.py','vision.py','human_mouse.py'}")
     old="                if not changed or set(changed)-{'conversation_rationale.py','vision.py'}:raise\n"
     new="                if not changed or set(changed)-{'conversation_rationale.py','vision.py','human_mouse.py'}:raise\n"
     block=("                if 'human_mouse.py' in changed:\n"

@@ -1,0 +1,51 @@
+{
+  "id": "v2-fix-2026-12-07-form-audio",
+  "date": "2026-12-07",
+  "timezone": "Europe/London",
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-fix-2026-12-07-form-audio",
+  "previous_checkpoint": "v2-checkpoint-2026-12-07",
+  "notes": "docs/releases/V2_PATCH_2026-12-07.md",
+  "handbook": "docs/task_type_handbook/v2_runtime/FORM_AND_AUDIO_PROTOCOL_2026-12-07.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_patch.pdf",
+  "passed": true,
+  "validation": {
+    "v2_tests": 174,
+    "fixed_tests": 618,
+    "existing_skips": 6,
+    "historical_form_replays": 3,
+    "full_single_run_passed": true,
+    "full_seconds": 350.86,
+    "gpu_ocr_seconds": 2.7970000000000255,
+    "fresh_retained_audio_inference_passed": true,
+    "fresh_audio_and_previous_text_pipeline_seconds": 65.75,
+    "final_text_seconds": 29.28099999999995,
+    "final_text_comparison_count": 1,
+    "rationale_rewrite_count": 0,
+    "choice": "B",
+    "text": "A's tone is slightly hesitant, so I'd pick conversation B.",
+    "online_verified": false,
+    "desktop_input_sent": false,
+    "user_process_restarted": false
+  },
+  "source_sha256": {
+    "rating_reader.py": "06474b15cf05065f59b73c4030291ff554b735618e76e26d11cf92bd85789c37",
+    "v2_fill.py": "3636bf811436267e6a4ca8256b4adeeadcd470be9546249301b60d1d886f43ca",
+    "v2_form_reader.py": "39485e69aff2ce1230140208b0a1979aea14719dd32eadad6d50943ecfd7000e",
+    "v2_selection.py": "596d21f7be88186775b6a5f09352a26c23b9e13b56fe9f02b975862de9505653",
+    "v2_geometry.py": "471d93adaede875dab817e3d71389e19da20bafb20140ec8e40a68d9fd9a7376",
+    "v2_joint_audio_notes.py": "e37c0a852a8f9a102a44335e1e210293dab6dac0d095e47cd86a9f0294dd8c34",
+    "v2_audio_output.py": "fc99ac53ec1cb4f9778417a79426ea43a2147b0d3610abf48f56c168dd3d7361",
+    "v2_reason_style.py": "cdaf8e8887ba493718e02ac0d85e98a3b8a61fe2149767bfc6992f2b0d3f1cc9",
+    "v2_single_comparison.py": "69c4a68a7614faef54bee2a3ba6dc16e3e7ceda116a51b0163dd3acccfb85a36",
+    "v2_rationale_repair.py": "6e195a1df636a9cb21ec604c8cebb5279019358dc200e24c908e53bbb722f5b8",
+    "v2_ui_evidence_audit.py": "95dbdd948b62958b3092c6a9edfbf3f74a2c762b2b1d78f12ca67c83bfcdc3bb",
+    "scripts/check_original_audio_regressions.py": "8dbaf2932d092cdeb0642c550cb29ea6b84dd9cc49469b1f7bafcf3c8607781c"
+  },
+  "limits": [
+    "Offline validation is not online new-question submission or long-term stability certification.",
+    "Underlying intermittent OpenCV cause not reproduced; V2 avoids native boundingRect conversion at affected sites.",
+    "Do not force a defect or A/B outcome without evidence."
+  ],
+  "original_code_changed": false
+}

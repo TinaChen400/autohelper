@@ -14,6 +14,18 @@ PROMPT=(
  'Output only JSON with three string fields: "A" describes A, "B" describes B, "contrast" explains the strongest '
  'corresponding differences and their effect on the conversation. Under 100 words total; no generic praise.')
 
+def explicit_prose(text):
+    """Accept three explicitly attributed observations, without writing any."""
+    # Observed Dec 7 response: A: sentence. B's sentence. comparative sentence.
+    # Do not infer B from unlabelled prose, or duplicate notes as a contrast.
+    match=re.fullmatch(r'A:\s*([^.!?]+[.!?])\s+(B(?:[\'’]s|:)\s+[^.!?]+[.!?])\s+([^.!?]+[.!?])',text)
+    if not match:return None
+    a,b,contrast=match.groups()
+    if (not re.search(r'\bA\b',contrast) or not re.search(r'\bB\b',contrast)
+            or not re.search(r'\b(?:more|less|smoother|clearer|quicker|slower|better|worse|while|whereas)\b',contrast,re.I)):
+        return None
+    return {'A':a,'B':b,'contrast':contrast}
+
 def parse(text):
     from audio_lab.conversation_judge import unique_object
     clean=text.strip()
@@ -26,8 +38,11 @@ def parse(text):
         # preserve the words exactly and never guess a missing observation.
         labels=list(re.finditer(r'^(A|B|contrast):[ \t]*',clean,re.M|re.I))
         names={'a':'A','b':'B','contrast':'contrast'}
-        if [names[m.group(1).lower()] for m in labels]!=['A','B','contrast'] or clean[:labels[0].start()].strip():raise
-        row={names[m.group(1).lower()]:clean[m.end():labels[i+1].start() if i+1<len(labels) else len(clean)].strip() for i,m in enumerate(labels)}
+        if [names[m.group(1).lower()] for m in labels]==['A','B','contrast'] and not clean[:labels[0].start()].strip():
+            row={names[m.group(1).lower()]:clean[m.end():labels[i+1].start() if i+1<len(labels) else len(clean)].strip() for i,m in enumerate(labels)}
+        else:
+            row=explicit_prose(clean)
+            if row is None:raise
     if not isinstance(row,dict) or set(row)!={'A','B','contrast'} or any(not isinstance(v,str) or not 10<=len(v.strip())<=1200 for v in row.values()):
         raise ValueError('联合声音观察字段不完整，保留录音')
     return row

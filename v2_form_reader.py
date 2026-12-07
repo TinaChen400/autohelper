@@ -3,6 +3,7 @@ from rating_reader import is_overall_rationale_heading,option_name,dimensions_fr
 from conversation_form import rationale_minimum
 from v2_policy import phrase_match
 import re,cv2,numpy as np
+from v2_geometry import contour_bounds
 
 def overall_label(text,score):
  """An I-beam may hide the first overall letter; preference stays literal."""
@@ -60,7 +61,7 @@ def recover_option_lines(detector,image,lines):
  known={option_name(t) for _,t,s in result if s>=.8}
  band=image[top:bottom,left:right]
  contours,_=cv2.findContours(cv2.Canny(band,8,30),cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
- candidates=set(cv2.boundingRect(c) for c in contours)
+ candidates=set(contour_bounds(c) for c in contours)
  from rating_reader import button_region
  for q,t,s in lines:
   if s>=.8 and re.match(r'^\s*Both\b',t,re.I) and option_name(t) is None:

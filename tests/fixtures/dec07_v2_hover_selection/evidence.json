@@ -1,0 +1,50 @@
+{
+  "identity": {
+    "prompt": "16453744",
+    "run": "35387"
+  },
+  "row": {
+    "name": "Overall Preference",
+    "key": "overall",
+    "description": "All things considered, which conversation did you prefer?",
+    "label_box": [
+      735,
+      621,
+      142,
+      19
+    ],
+    "options": {
+      "Response A": [
+        1328,
+        627,
+        93,
+        20
+      ],
+      "Response B": [
+        1449,
+        628,
+        94,
+        20
+      ],
+      "Both Good": [
+        1562,
+        628,
+        69,
+        20
+      ],
+      "Both Bad": [
+        1646,
+        628,
+        62,
+        20
+      ]
+    }
+  },
+  "row_source": "CUDA OCR of first before_fill saved image; same actual row pixels checked on both attempts",
+  "hashes": {
+    "1_before_fill.png": "d3a52c014c0a5595424abb105bb757ecfb63bf7fcf2950893d765ce8ebf61f7e",
+    "1_v2_stop.png": "6b781d89cc176b0f952e13673a5f8fb49edf0b2a17ac0ca00070b6abe615b8d7",
+    "2_before_fill.png": "b6568e5043640ab51ba27c9c0082b9879eb387a327897c31f0ef8b94ff5b1c8e",
+    "2_v2_stop.png": "6f509b36e64329472efe28e6cbac0ef00e5f92eab9f80919be6a4c2bee60daa4"
+  }
+}

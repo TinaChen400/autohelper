@@ -7,11 +7,17 @@ GUIDANCE=(
  'stress or how the voice rises/falls, pace, emotion fitting the words, pronunciation, or skipped/garbled/cut-off words. '
  'Use only current facts; turn-taking needs two speakers and actual turn evidence. '
  'Say what A/B does, not just more natural, consistent or better. '
- 'For A/B give its supported advantage; for Both Good explain specific strengths in BOTH; '
- 'for Both Bad explain actual faults in BOTH with no clear winner. Both means versions A/B, never Both speakers. Different strengths can support a tie. '
+ 'For A/B lead with the main heard problem in the less suitable conversation, then a brief preference; '
+ 'omit praise and a balanced list of strengths. Name the actual word, pronunciation or tone problem only when supplied by the audio facts; never invent a word or location. '
+ 'For A/B do not add a positive description of the winner after while; just the supported problem and a brief pick. '
+ 'Do not preface the reason with neither has faults, both are good, or a general all-clear. '
+ 'A small supported weakness can be called a little hesitant or slightly rushed without claiming a major fault. '
+ 'If no actual fault is supported, state the small real difference without turning it into a defect. '
+ 'For Both Good do not invent faults: briefly say why neither has a heard problem that separates them; '
+ 'for Both Bad name the actual faults in BOTH with no clear winner. Both means conversations A/B, never Both speakers. '
  'Vary the opening and sentence shape naturally; no fixed template, stock ending or outcome rotation. '
  'Use everyday verbs: A pauses, B rushes, A stresses a word. Name a real problem in the other clip only if heard. '
- 'Call them A and B, not versions. No stock praise or closing claim about listener engagement. '
+ 'Call them A and B, or conversation A/B, never version or clip. No stock praise, measured scores or closing claim about listener engagement. '
  'No delivery, intonation, prosody, consistent/consistently, constant, engaging, comfortable, '
  'attention, enjoyment, effective, convey or generic important points. '
  'Examples and prior wording are language hints only, never new audio evidence.')
@@ -22,9 +28,10 @@ CONCRETE=re.compile(r'\b(?:paus\w*|gap\w*|rhythm\w*|pac\w*|rush\w*|slow\w*|drag\
     r'respons\w*|turn\w*|overlap\w*|laugh\w*|sigh\w*|breath\w*|hesitat\w*|flat\w*|'
     r'flow\w*|clear\w*|chop\w*|connect\w*|reassur\w*|express\w*|pitch|rise\w*|fall\w*)\b',re.I)
 
-SHAPES=('Lead with the specific A/B contrast.', 'Name the preferred clip, then one concrete contrast.',
-        'Begin with the supported pacing or tone observation.', 'Use one short contrast sentence.',
-        'Put the audible reason before the preference.', 'Describe the supported reaction or pause first.')
+SHAPES=('Lead with the main supported problem, then the preference.',
+        'Name the actual awkward pause or tone, if heard.',
+        'Use one short everyday sentence about the supported problem.',
+        'Put the heard problem before the preference; omit praise.')
 
 def valid(text):
     return (isinstance(text,str) and 50<=len(text)<=180 and all(32<=ord(c)<=126 for c in text)
@@ -43,14 +50,31 @@ def normalize(text,choice):
         if choice in ('Both Good','Both Bad'):
             text=re.sub(r'\bBoth speakers\b','Both versions',text,flags=re.I)
         text=casualize(text)
+        if choice in ('A','B'):
+            # Actual Dec 7 result: remove only this generic preamble. The
+            # complete audible comparison remains verbatim; invent no fault.
+            candidate=re.sub(r'^Neither conversation has a significant speaking fault, but\s+', '',text)
+            if candidate!=text and 50<=len(candidate)<=180 and CONCRETE.search(candidate):text=candidate
+            # Drop winner praise only when the first clause already names an
+            # unnegated observed weakness of the OTHER conversation. Preserve
+            # its words and the locked choice; no new defect or location.
+            match=re.fullmatch(r"(.+?), while "+choice+r"\b.+[.!]",text)
+            if match:
+                problem=match[1];other='B' if choice=='A' else 'A'
+                if (re.match(r'^'+other+r"(?:'s|\s)",problem)
+                        and re.search(r'\b(?:hesitant|rushed|drags|garbled|slurs|stumbles)\b',problem,re.I)
+                        and not re.search(r"\b(?:not|never|hardly|barely)\b|n't\b",problem,re.I)):
+                    candidate=problem+", so I'd pick "+choice+'.'
+                    if len(candidate)<50:candidate=problem+", so I'd pick conversation "+choice+'.'
+                    if 50<=len(candidate)<=180:text=candidate
     return text
 
 
 def casualize(text):
     """Mechanical wording edits only; retain traits, comparisons and negation."""
     if not isinstance(text,str):return text
-    text=re.sub(r'\bversions\b','clips',text,flags=re.I)
-    text=re.sub(r'\bversion\b','clip',text,flags=re.I)
+    text=re.sub(r'\b(?:versions|clips)\b','conversations',text,flags=re.I)
+    text=re.sub(r'\b(?:version|clip)\b','conversation',text,flags=re.I)
     # Do not remove an audience-effect phrase when it is negated or could
     # carry the actual comparison. Such cases still use the locked rewriter.
     if re.search(r"\b(?:not|never|less|barely|hardly)\b|n't\b",text,re.I):return text
