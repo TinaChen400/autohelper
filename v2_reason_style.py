@@ -38,6 +38,16 @@ def valid(text):
             and not re.search(r'\b(?:constant\w*|consisten\w*|delivery|based on)\b',text,re.I)
             and len(text.split())<=32)
 
+def input_valid(text,choice=None):
+    """Hard limits only: actual field/keyboard bounds and explicit choice."""
+    from justification_content import MAX_REASON_CHARS
+    if not (isinstance(text,str) and 50<=len(text)<=MAX_REASON_CHARS
+            and all(32<=ord(c)<=126 for c in text)):return False
+    if choice in ('A','B'):
+        other='B' if choice=='A' else 'A'
+        if re.search(r'\b(?:prefer|pick|choose|go with)\s+(?:conversation\s+|response\s+)?'+other+r'\b',text,re.I):return False
+    return True
+
 def normalize(text,choice):
     # This corrects the referent only. Never change a choice, evidence, trait,
     # negation or preference strength to rescue a failed model judgment.

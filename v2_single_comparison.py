@@ -56,14 +56,13 @@ def validate(candidate,packet,hashes):
     if not isinstance(row['comparison'],str) or not 40<=len(row['comparison'])<=650:raise ValueError('缺少具体比较依据')
     from v2_reason_style import normalize
     row['text']=normalize(row['text'],parsed['choice'])
-    facts={n:packet['recordings'][n]['facts'][parsed['evidence'][n]['fact_id']] for n in 'AB'}
-    # "clips" is a display synonym, not an exemption from the existing
-    # tie/context checks written for "versions" and "recordings".
-    import re
-    checked_text=re.sub(r'\bboth (?:clips|conversations)\b','Both versions',row['text'],flags=re.I)
-    if not base.concise_rationale_valid(checked_text,parsed['choice'],facts):raise ValueError('单次结果理由措辞未通过；未重新比较')
-    from v2_reason_style import valid
-    if not valid(row['text']):raise ValueError('理由缺少具体听感或使用泛化措辞；未重新比较')
+    from v2_rationale_repair import rationale_conflict
+    if rationale_conflict(row['text'],parsed['choice']):
+        raise ValueError('理由与已保留选择方向不一致；未重新比较')
+    # Wording/phrase variety is advisory in V2, per the user's relaxed policy.
+    # Keep same-question evidence parsing above and physical input limits.
+    from v2_reason_style import input_valid
+    if not input_valid(row['text'],parsed['choice']):raise ValueError('理由未满足网页输入要求或明确选择相反；未重新比较')
     return row
 
 @retain_model_for_task()
@@ -145,7 +144,11 @@ def evaluate(folder,result,*,call=None,**kwargs):
             record['rationale_rewrite_count']=1
             row=repair(folder,candidate,packet,hashes,call,validate,base.MODEL)
             record['rationale_rewrite_sha256']=hashlib.sha256((folder/'v2_rationale_rewrite.json').read_bytes()).hexdigest()
+            record['rationale_rewrite_count']=json.loads((folder/'v2_rationale_rewrite.json').read_text(encoding='utf-8')).get('rewrite_count',1)
         if row['choice'] not in allowed:raise ValueError('模型选择不在本题实际选项中')
+        from v2_reason_style import valid as style_preferred
+        record['rationale_check_policy']='relaxed_wording_2026_12_07'
+        record['rationale_style_advisory']=not style_preferred(row['text'])
         if sources(folder,result)!=(identity,hashes,notes_sha,phrase_sha,packet):raise ValueError('分析期间本题证据发生变化')
         record.update(state='ready',choice=row['choice'],text=row['text'],candidate=row,
                       rationale_style='brief_listener_v1',error=None)
@@ -180,11 +183,15 @@ def load(folder,result):
         from v2_decision_edges import canonical
         expected=canonical(row['decision_assessment'])
         if any(candidate[k]!=expected[k] for k in ('choice','uncertainty','evidence','comparison')):return None
-        if row.get('rationale_rewrite_count')==1:
+        if row.get('rationale_rewrite_sha256'):
             proof_path=Path(folder)/'v2_rationale_rewrite.json'
             if hashlib.sha256(proof_path.read_bytes()).hexdigest()!=row.get('rationale_rewrite_sha256'):return None
             proof=json.loads(proof_path.read_text(encoding='utf-8'))
             if proof.get('text')!=candidate['text'] or proof.get('fixed_choice')!=candidate['choice'] or proof.get('fixed_evidence')!=candidate['evidence']:return None
+            if proof.get('strategy')=='grounded_fit_clause':
+                from v2_rationale_repair import grounded_fit_reason
+                if row.get('rationale_rewrite_count')!=0 or grounded_fit_reason(expected,packet)!=candidate['text']:return None
+            elif row.get('rationale_rewrite_count')!=1:return None
         else:
             from v2_reason_style import normalize
             if normalize(expected['text'],candidate['choice'])!=candidate['text']:return None

@@ -23,9 +23,9 @@ class RepairTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             result=repair(root,data['candidate'],data['packet'],data['audio_sha256'],call,validate,data['rewrite']['runtime']['name'])
         from v2_reason_style import normalize
-        self.assertEqual(result['text'],normalize(data['rewrite']['text'],data['candidate']['choice']))
+        self.assertEqual(result['text'],normalize(data['candidate']['text'],data['candidate']['choice']))
         for key in ('choice','evidence','comparison','uncertainty'):self.assertEqual(result[key],data['candidate'][key])
-        self.assertEqual(sum(c.args[0]=='/api/chat' for c in call.call_args_list),1)
+        self.assertEqual(sum(c.args[0]=='/api/chat' for c in call.call_args_list),0)
     def test_polish_removes_only_redundant_modifier_not_negation_or_sole_trait(self):
         from v2_rationale_repair import polish
         self.assertEqual(polish('B has an engaging, inquisitive rhythm.'),'B has an inquisitive rhythm.')
@@ -40,6 +40,7 @@ class RepairTests(unittest.TestCase):
             'text':'Both versions have strengths: A is clear and structured, B is interactive and engaging.'}
         self.text="A keeps a steady pace, while B puts more stress on the questions."
     def test_only_text_is_generated_and_choice_evidence_are_locked(self):
+        self.candidate.update(choice='A',text='Both keep a steady rhythm, without a clear overall edge.')
         calls=[]
         def call(path,data=None,**kwargs):
             calls.append((path,data))
@@ -55,6 +56,7 @@ class RepairTests(unittest.TestCase):
             with self.assertRaises(ValueError):repair(root,self.candidate,self.packet,{'A':'aa','B':'bb'},call,validate,'fixed')
         call.assert_not_called()
     def test_extra_choice_field_or_invalid_rewrite_is_not_retried(self):
+        self.candidate.update(choice='A',text='Both keep a steady rhythm, without a clear overall edge.')
         for response in [{'text':self.text,'choice':'A'},{'text':self.candidate['text']}]:
             def answer(path,*args,**kwargs):
                 if path=='/api/ps':return {'models':[{'name':'fixed','size':10,'size_vram':10}]}

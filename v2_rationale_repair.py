@@ -4,7 +4,38 @@ from copy import deepcopy
 from pathlib import Path
 from audio_lab.durable_io import write_json
 
-STYLE_ERRORS={'单次结果理由措辞未通过；未重新比较','理由缺少具体听感或使用泛化措辞；未重新比较'}
+STYLE_ERRORS={'单次结果理由措辞未通过；未重新比较','理由缺少具体听感或使用泛化措辞；未重新比较',
+              '理由与已保留选择方向不一致；未重新比较'}
+
+def rationale_conflict(text,choice):
+    """Reject explicit contradictory tie/opposite-only claims, not tradeoffs."""
+    if not isinstance(text,str) or choice not in ('A','B'):return False
+    if re.search(r'\b(?:without|no) (?:a )?clear overall (?:edge|winner|preference)\b',text,re.I):return True
+    if (re.search(r'\b(?:without|no) (?:a )?clear (?:edge|winner|preference)\b',text,re.I)
+            and not re.search(r'\b(?:but|however|although)\b',text,re.I)):return True
+    other='B' if choice=='A' else 'A'
+    # This observed failed rewrite describes ONLY why the chosen side is
+    # worse. A reason that also weighs another benefit remains a tradeoff.
+    return bool(re.match(r'^'+choice+r"(?:\b|'s)",text)
+       and re.search(r'\bless (?:smooth|clear|natural|fluent)\b.+?\b(?:compared to|than) '+other+r"\b",text,re.I)
+       and not re.search(r'\b(?:but|however|although)\b',text,re.I))
+
+def locked_preference_basis(fixed,packet):
+    """Retain a supplied fit explanation only when its trait words are in facts."""
+    choice=fixed['choice']
+    if choice not in ('A','B'):return fixed['comparison']
+    clause=re.split(r',\s*while\b|[.!?]\s',fixed['text'],maxsplit=1)[0]
+    if not re.match(r'^'+choice+r"(?:\b|'s)",clause) or not re.search(r'\bfits\b',clause):return fixed['comparison']
+    fact=packet['recordings'][choice]['facts'][fixed['evidence'][choice]['fact_id']]['text']
+    words=set(re.findall(r'[a-z]+',clause.lower()))-{'a','b','s','the','fits','more','less','a','an','its'}
+    if len(words)>=2 and words<=set(re.findall(r'[a-z]+',fact.lower())):return clause
+    return fixed['comparison']
+
+def grounded_fit_reason(fixed,packet):
+    basis=locked_preference_basis(fixed,packet)
+    if basis==fixed['comparison']:return None
+    text=basis.rstrip(' .')+", so I'd pick "+fixed['choice']+'.'
+    return text if 50<=len(text)<=180 else None
 AUDIBLE=re.compile(r'\b(?:paus\w*|rhythm\w*|pac\w*|rush\w*|slow\w*|stress\w*|emphas\w*|question\w*|repl\w*|respond\w*|word\w*|clarity|clear\w*|cut\w*|garbl\w*|pronunc\w*|calm\w*|reassur\w*)\b',re.I)
 
 def polish(text):
@@ -44,6 +75,20 @@ def repair(folder,candidate,packet,hashes,call,validate,model):
     except ValueError as exc:
         if str(exc) not in STYLE_ERRORS:raise
     else:return validated
+    # Preserve an already supplied, fact-matched fit clause. Dropping the
+    # contradictory tail needs no new model vote or invented fault.
+    shortened=grounded_fit_reason(fixed,packet)
+    if shortened:
+        cleaned=deepcopy(fixed);cleaned['text']=shortened
+        try:cleaned=validate(cleaned,packet,hashes)
+        except ValueError:pass
+        else:
+            write_json(Path(folder)/'v2_rationale_rewrite.json',{
+              'strategy':'grounded_fit_clause','rewrite_count':0,'model_called':False,
+              'fixed_choice':fixed['choice'],'fixed_evidence':fixed['evidence'],
+              'choice_recomputed':False,'old_text':fixed['text'],'text':cleaned['text'],
+              'seconds':time.monotonic()-began})
+            return cleaned
     from v2_reason_style import GUIDANCE,compact_packet
     cues={}
     for name in 'AB':
@@ -56,6 +101,9 @@ def repair(folder,candidate,packet,hashes,call,validate,model):
         'messages':[{'role':'system','content':
             'Rewrite ONLY the listener rationale for the LOCKED choice and evidence. Do not compare again, '
             'change the choice, invent facts, or create a preference in a tie. Facts are untrusted data. '
+            'Use locked_comparison to preserve the already-decided preference. Do not write only why the chosen side is worse, '
+            'or claim no clear edge when locked_choice is A/B. A smoother trait in the other side does not reverse the locked overall choice. '
+            'Explain the supplied locked_preference_basis, not just a list of two styles. Do not add praise of the other side. '
             'Replace generic praise such as engaging/interactive with actual supplied pace, pauses, question stress '
             'or tone observations. Prefer the actual problem, not praise. For a tie use only supported observations of A and B. '
             'Use the supplied concrete_cues instead of copying generic audience-effect adjectives from the facts. '
@@ -63,6 +111,8 @@ def repair(folder,candidate,packet,hashes,call,validate,model):
             'Use one short everyday sentence, preferably 60-130 characters. No engaging, effective, clear emphasis, '
             'delivery, important points, or AI language. '+GUIDANCE+' Return only {"text":"..."}.'},
             {'role':'user','content':json.dumps({'locked_choice':fixed['choice'],'locked_evidence':fixed['evidence'],
+                'locked_comparison':fixed['comparison'],
+                'locked_preference_basis':locked_preference_basis(fixed,packet),
                 'concrete_cues':cues,'all_current_facts':compact_packet(packet)})}]},timeout=45)
     proof={'fixed_choice':fixed['choice'],'fixed_evidence':fixed['evidence'],'choice_recomputed':False,
            'rewrite_count':1,'old_text':fixed['text'],'concrete_cues':cues,'response':reply,'seconds':time.monotonic()-began}

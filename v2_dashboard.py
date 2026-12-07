@@ -36,7 +36,7 @@ def build_dashboard(app):
     from task_modes import CONVERSATION,LEGACY,ARENA,MODES
     root=app.root
     for widget in root.winfo_children():widget.destroy()
-    root.title('向日葵助手 · V2 独立版')
+    root.title('向日葵助手 · V2 独立版 · 宽松文案')
     root.geometry('570x560');root.minsize(520,500)
     style=ttk.Style(root);style.theme_use('clam')
     style.configure('.',font=('Microsoft YaHei UI',9),background='#f3f5f9',foreground='#25324a')

@@ -103,7 +103,8 @@ class ConversationV2(ConversationAuto):
 
     def run(self):
         self.v2_stage='identify'
-        self.log('attempt_started',source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+        self.log('attempt_started',source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                 rationale_wait_guard_registered=type(self).wait_for_manual_submit is not ConversationAuto.wait_for_manual_submit)
         try:
             from v2_policy import recognize
             self.status('v2 结构快识别：核对当前题号、关键说明和真实起播控件；完整表单在听录后确认。')

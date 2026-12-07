@@ -1,0 +1,44 @@
+{
+  "id": "v2-relaxed-wording-2026-12-07",
+  "aliases": [
+    "宽松文案版",
+    "放宽文案检核版"
+  ],
+  "date": "2026-12-07",
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-relaxed-wording-2026-12-07",
+  "previous": "v2-rationale-focus-2026-12-07",
+  "notes": "docs/releases/V2_RELAXED_WORDING_2026-12-07.md",
+  "handbook": "docs/task_type_handbook/v2_runtime/RELAXED_WORDING_2026-12-07.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_relaxed_wording.pdf",
+  "validation": {
+    "passed": true,
+    "v2_tests": 196,
+    "fixed_tests": 618,
+    "existing_skips": 6,
+    "historical_form_replays": 3,
+    "full_seconds": 333.08,
+    "source_unchanged_during_common_check": true,
+    "retained_question": "16454793/35387",
+    "choice": "A",
+    "local_text": "A's questioning opening fits the playful tone, so I'd pick A.",
+    "local_cleanup_seconds": 0.046999999998661224,
+    "additional_model_calls": 0,
+    "style_only_blocking": false,
+    "style_only_stop_notifications": false,
+    "web_operations": false,
+    "user_process_restarted": false,
+    "new_question_online_verified": false,
+    "audio_model_changed": false,
+    "preference_decision_rule_changed": false
+  },
+  "source_sha256": {
+    "v2_single_comparison.py": "f9912d1cbed8ddfe57abcc5df94a20580cd6cd0ccf65f999f5730ed24a2d3865",
+    "v2_rationale_repair.py": "46d38d3d25031621d2d465766e8f26d5ac6202473ab1246e505fc507baaf7c39",
+    "v2_reason_style.py": "ccd43812d5d871e55a0bae8886552ff89ffd5a54e9a51a80b39c22906d57b07b",
+    "v2_submission.py": "0e1bd76ce977d9ebe63669517558052ac8c35eea237aaa31b4631d46c0166b02",
+    "conversation_v2.py": "6a96ddd30f30a7dd637e8a685b32d446ba177c5e592f04b0b29b904ef7cd6adb",
+    "v2_dashboard.py": "ef5d99b7bb57e3404cd8c97864dc4414e815f034d8142a8101f6cc6e7c379893",
+    "tests/test_v2_locked_reason.py": "3eb752d09e32b0a3bb3a1fbb146618bb495da023922f6227a75eaf7c4229d526"
+  }
+}

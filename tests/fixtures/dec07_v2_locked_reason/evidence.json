@@ -1,0 +1,124 @@
+{
+  "identity": [
+    [
+      "prompt",
+      "16454793"
+    ],
+    [
+      "run",
+      "35387"
+    ]
+  ],
+  "audio_sha256": {
+    "A": "2831d3106deabedcf421d83f4a92d57599a2ef5965b8f04697260ed267a22965",
+    "B": "ea7a3ab88f3492d6ed2d42fbad1f76a2f1446443c5778a3874a58baa982ee956"
+  },
+  "packet": {
+    "targeted_delivery_contrasts": [],
+    "recordings": {
+      "A": {
+        "targeted_phrase_check": {},
+        "facts": [
+          {
+            "id": 0,
+            "text": "The opening is more questioning and playful, with a slightly more varied rhythm in the initial lines. The transition to the 'Professor Lydia' introduction is direct. The middle section maintains a more instructional, slightly more emphatic tone when describing technique. The ending is more lighthearted and conclusive.",
+            "source": "single_joint_audio_observation",
+            "start": 0.0,
+            "end": 78.83
+          }
+        ],
+        "cue_is_probability": false
+      },
+      "B": {
+        "targeted_phrase_check": {},
+        "facts": [
+          {
+            "id": 0,
+            "text": "The opening is more declarative and direct, with a slightly more consistent rhythm. The transition to the introduction is smoother. The middle section's praise for technique is slightly more effusive. The ending maintains a strong, positive, and conclusive tone.",
+            "source": "single_joint_audio_observation",
+            "start": 0.0,
+            "end": 80.11
+          }
+        ],
+        "cue_is_probability": false
+      }
+    },
+    "paired_delivery_observation": "A uses more rhetorical questioning and varied pacing, while B is more assertive and rhythmically consistent. B's praise is more effusive, whereas A's is slightly more measured. B's overall delivery feels slightly more polished and emphatic throughout the exchange."
+  },
+  "candidate": {
+    "choice": "A",
+    "uncertainty": "low",
+    "evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "comparison": "A uses more questioning and varied pacing in the opening, while B is more assertive with a smoother transition. A's middle section is slightly less effusive but maintains an instructional tone.",
+    "text": "A's questioning opening fits the playful tone, while B is more assertive and consistent. Both have strengths without a clear overall edge."
+  },
+  "response": {
+    "model": "qwen2.5:14b",
+    "created_at": "2026-12-07T18:36:43.0756504Z",
+    "message": {
+      "role": "assistant",
+      "content": "{\"comparison\": \"A uses more questioning and varied pacing in the opening, while B is more assertive with a smoother transition. A's middle section is slightly less effusive but maintains an instructional tone.\", \"evidence\": {\"A\": {\"fact_id\": 0}, \"B\": {\"fact_id\": 0}}, \"context_edge\": \"A\", \"flow_edge\": \"none\", \"tradeoff_winner\": \"none\", \"tie_choice\": \"Both Good\", \"uncertainty\": \"low\", \"text\": \"A's questioning opening fits the playful tone, while B is more assertive and consistent. Both have strengths without a clear overall edge.\"}"
+    },
+    "done": true,
+    "done_reason": "stop",
+    "total_duration": 8861120700,
+    "load_duration": 4685590100,
+    "prompt_eval_count": 1675,
+    "prompt_eval_duration": 782411000,
+    "eval_count": 136,
+    "eval_duration": 3380752000
+  },
+  "failed_rewrite": {
+    "fixed_choice": "A",
+    "fixed_evidence": {
+      "A": {
+        "fact_id": 0
+      },
+      "B": {
+        "fact_id": 0
+      }
+    },
+    "choice_recomputed": false,
+    "rewrite_count": 1,
+    "old_text": "A's questioning opening fits the playful tone, while B is more assertive and consistent. Both have strengths without a clear overall edge.",
+    "concrete_cues": {
+      "A": [
+        "The opening is more questioning and playful, with a slightly more varied rhythm in the initial lines."
+      ],
+      "B": [
+        "The opening is more declarative and direct, with a slightly more consistent rhythm."
+      ]
+    },
+    "response": {
+      "model": "qwen2.5:14b",
+      "created_at": "2026-12-07T18:36:44.3077748Z",
+      "message": {
+        "role": "assistant",
+        "content": "{\"text\":\"A uses more questioning and varied pacing, making it less smooth compared to B's consistent rhythm.\"}"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 1153215500,
+      "load_duration": 148677500,
+      "prompt_eval_count": 878,
+      "prompt_eval_duration": 338804000,
+      "eval_count": 24,
+      "eval_duration": 555608000
+    },
+    "seconds": 1.1569999999992433,
+    "runtime": {
+      "name": "qwen2.5:14b",
+      "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "size": 10279599471,
+      "size_vram": 10279599471,
+      "context_length": 8192
+    }
+  }
+}
