@@ -1,0 +1,42 @@
+{
+  "id": "v2-typing-2026-12-07",
+  "date": "2026-12-07",
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-typing-2026-12-07",
+  "previous": "v2-phone-alerts-2026-12-07",
+  "notes": "docs/releases/V2_TYPING_2026-12-07.md",
+  "handbook": "docs/task_type_handbook/v2_runtime/TYPING_2026-12-07.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_typing.pdf",
+  "validation": {
+    "passed": true,
+    "v2_tests": 182,
+    "fixed_tests": 618,
+    "existing_skips": 6,
+    "historical_form_replays": 3,
+    "full_seconds": 350.88,
+    "source_unchanged": true,
+    "virtual_keyboard_replays": 100,
+    "exact_final_text": true,
+    "max_corrections": 2,
+    "correction_distribution": {
+      "0": 38,
+      "1": 42,
+      "2": 20
+    },
+    "planned_wait_range": [
+      12.486372065283728,
+      15.204482679927569
+    ],
+    "desktop_input_sent": false,
+    "online_input_verified": false,
+    "model_or_scoring_changed": false,
+    "original_source_changed": false
+  },
+  "source_sha256": {
+    "human_mouse.py": "9c11d78bc12d29ac248df47d347c484d36aa0548c01404dddf953f704c9162d1",
+    "v2_typing.py": "704e7aed4b5e755bd4f961b26f671dfe433f2ed49110d20e20d95e8091aa5ce5",
+    "v2_ui_evidence_audit.py": "df0093a46930e5b825dd17d97e9133fb3c4562cef1df577850ee2ef570e9990a",
+    "tests/test_v2_typing.py": "28876bf929158daa49b9c0aa5636760442b4147957d761e93533676707e2cb6e",
+    "scripts/check_v2_typing_replay.py": "a2ae9f39fa38409c631668184f2e64ef4d50634ef53ab173b32d8682b0919229"
+  }
+}

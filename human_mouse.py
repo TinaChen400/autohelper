@@ -417,13 +417,17 @@ class HumanMouse:
                 finally:
                     u.keybd_event(0x41,0,2,0);u.keybd_event(0x11,0,2,0)
                 paced_wait(.12)
-            for char,(hold,after) in zip(text,plan):
+            for index,(char,(hold,after)) in enumerate(zip(text,plan)):
                 # Remote transport can delay key-up enough to trigger repeat.
                 # Opt-in only: retain the original word/punctuation pauses.
                 if getattr(self,'release_keys_immediately',False):hold=0
                 input_guard()
                 if any(u.GetAsyncKeyState(key)&0x8000 for key in (0x10,0x11,0x12)):
                     raise Cancelled('修饰键仍按下，停止英文输入。')
+                correction=getattr(self,'reason_char_correction',None)
+                if correction is not None and not replace_owned_text and not append_owned_tail:
+                    correction(char,index,input_guard,paced_wait)
+                    input_guard()
                 code=u.VkKeyScanW(ord(char))
                 if code==-1 or code&0x600:raise Cancelled('当前键盘布局无法安全输入英文理由。')
                 key=code&255;shift=bool(code&0x100)

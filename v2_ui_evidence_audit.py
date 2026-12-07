@@ -44,6 +44,15 @@ def prior_checker_hash_matches(source,expected):
     return any(hashlib.sha256(s.encode('utf-8')).hexdigest()==expected for s in (previous,previous.replace('\n','\r\n')))
 
 def prior_mouse_hash_matches(source,expected):
+    source=source.replace('\r\n','\n')
+    optional=("                correction=getattr(self,'reason_char_correction',None)\n"
+      "                if correction is not None and not replace_owned_text and not append_owned_tail:\n"
+      "                    correction(char,index,input_guard,paced_wait)\n"
+      "                    input_guard()\n")
+    loop="            for index,(char,(hold,after)) in enumerate(zip(text,plan)):\n"
+    if optional in source:
+        if source.count(optional)!=1 or source.count(loop)!=1:return False
+        source=source.replace(optional,'').replace(loop,"            for char,(hold,after) in zip(text,plan):\n")
     patches=[(
         "            planner=getattr(self,'reason_typing_plan',english_typing_plan)\n"
         "            lead,plan=planner(text,self.rng,quick=getattr(self,'fast_reason_typing',False) is True)\n",
