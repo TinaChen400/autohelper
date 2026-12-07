@@ -1,0 +1,29 @@
+{
+  "id": "v2-checkpoint-2026-12-07",
+  "name": "12月7日V2版本",
+  "aliases": ["12月7日V2版", "这次推送的V2版", "目前比较稳定的这个V2版本"],
+  "recorded_on": "2026-12-07",
+  "timezone": "Europe/London",
+  "code_last_updated_on": "2026-12-06",
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-checkpoint-2026-12-07",
+  "code_baseline_commit": "9b10d42222e6c9f2b77dbd396886f3e14c810731",
+  "notes": "docs/releases/V2_CHECKPOINT_2026-12-07.md",
+  "launcher": "打开V2助手.cmd",
+  "subtype_registry": "assets/task_type_snapshots/v2_conversation_subtypes.json",
+  "features": ["正式连续与测试回填", "GPU OCR与GPU听评", "固定AB一次比较", "首听自动接播B", "结构锚点定位", "口语理由与选择保留", "目标选项确认", "空输出有界补试", "旧录音恢复凭证兼容", "紧凑窗口", "暂停与接着做", "逐题证据与故障手册"],
+  "validation": {
+    "v2_tests_passed": 164,
+    "original_full_tests": 618,
+    "full_single_run_passed": false,
+    "initial_full_errors": 1,
+    "existing_skips": 6,
+    "failed_module_recheck_passed": true,
+    "final_composite_acceptance_passed": true,
+    "fresh_gpu_text_inference_passed": true,
+    "fresh_new_question_online_end_to_end_verified": false
+  },
+  "known_limits": ["恢复或部分场景仍有重复定位", "不保证每题十秒内起播或表单定位", "不是长期无异常或偏好准确性认证"],
+  "current_authorization": "仅代码和离线验证；禁止Computer Use及擅自重启助手；本次推送不授权在线答题",
+  "restore_rule": "固定标签不移动；恢复前备份后续改动和必要未跟踪文件；不删除录音、运行归档或私人配置；不改变11月27日固定恢复点"
+}
