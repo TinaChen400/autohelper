@@ -2468,7 +2468,8 @@ def conversation_work(app,hwnd):
                 rationale_blocked=isinstance(exc,RationaleBlocked)
                 page_unavailable=isinstance(exc,TaskPageUnavailable)
                 from v2_policy import enabled
-                v2_nonrecoverable=enabled() and any(s in str(exc) for s in ('v2 无有效音频','不重复已失败点击','v2 已记录 5 次','不足 60%'))
+                v2_input_context=enabled() and 'v2 输入权限等待超时' in str(exc)
+                v2_nonrecoverable=enabled() and any(s in str(exc) for s in ('v2 无有效音频','不重复已失败点击','v2 已记录 5 次','不足 60%','v2 输入权限等待超时'))
                 permanent=environment_error or layout_limit or rationale_blocked or page_unavailable or v2_nonrecoverable
                 signature=re.sub(r'\b\d+\b','<n>',str(exc))
                 repeated_errors[signature]=repeated_errors.get(signature,0)+1
@@ -2487,7 +2488,7 @@ def conversation_work(app,hwnd):
                         missing=[name for name in ('A','B') if not (folder/(name+'.wav')).exists()]
                         if missing:
                             retained='已保存 '+('、'.join(saved) or '现场')+'；尚缺完整 '+ '、'.join(missing)+' 录音，未进入评分分析；'
-                    raise RuntimeError(retained+('当前窗口未显示任务页，' if page_unavailable else '本题布局补识别已达到上限，' if layout_limit else '运行环境故障不能靠重试恢复，' if environment_error else '本题评论需要修复或核对，' if rationale_blocked else '本题重复失败达到上限，')+
+                    raise RuntimeError(retained+('输入权限等待超时，等待恢复焦点或鼠标空闲，' if v2_input_context else '当前窗口未显示任务页，' if page_unavailable else '本题布局补识别已达到上限，' if layout_limit else '运行环境故障不能靠重试恢复，' if environment_error else '本题评论需要修复或核对，' if rationale_blocked else '本题重复失败达到上限，')+
                         '暂停自动尝试，避免继续空跑：'+str(exc)) from exc
                 if (folder/'submit_attempt.json').exists():
                     pending_submission=flow

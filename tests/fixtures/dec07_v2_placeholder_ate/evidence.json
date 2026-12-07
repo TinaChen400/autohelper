@@ -1,0 +1,17 @@
+{
+  "accepted": false,
+  "initial_read": "Required.In 1-2 sentences,explain what made you prefer the conversation you picked for OverallPreference (e.g.naturalness,turn-taking and responsiveness,prosody/intonation,pacing,emotion,pronunciation,skipped/garbled or cut-off words).Donot.base it on voice timbre or audio quality.lf you chose a tie,explain why both ate good or both are bad.",
+  "field": [
+    737,
+    744,
+    976,
+    101
+  ],
+  "tail_reads": [],
+  "source_attempt": "20261207_180641_906990",
+  "identity": {
+    "prompt": "16454338",
+    "run": "35933"
+  },
+  "image_sha256": "af5a4b2942c8e2389c5e31533b694baed903ac6a76c178a846c77bda01561c83"
+}

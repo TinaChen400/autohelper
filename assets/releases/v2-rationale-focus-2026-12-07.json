@@ -1,0 +1,37 @@
+{
+  "id": "v2-rationale-focus-2026-12-07",
+  "date": "2026-12-07",
+  "branch": "codex/overall-v2-20261204",
+  "tag": "v2-rationale-focus-2026-12-07",
+  "previous": "v2-typing-2026-12-07",
+  "notes": "docs/releases/V2_RATIONALE_FOCUS_2026-12-07.md",
+  "handbook": "docs/task_type_handbook/v2_runtime/SILENT_RATIONALE_AND_FOCUS_2026-12-07.md",
+  "pdf": "output/pdf/task_type_handbook_2026-12-07_v2_rationale_focus.pdf",
+  "validation": {
+    "passed": true,
+    "v2_tests": 191,
+    "fixed_tests": 618,
+    "existing_skips": 6,
+    "historical_form_replays": 3,
+    "full_seconds": 362.16,
+    "source_unchanged_during_common_check": true,
+    "saved_pixel_gpu_verification_seconds": 1.75,
+    "silent_wait_rejected": true,
+    "context_timeout_attempts": 1,
+    "phone_server_ack_message_id": 788,
+    "phone_device_popup_verified": false,
+    "desktop_input_sent": false,
+    "user_process_restarted": false,
+    "new_question_online_verified": false,
+    "audio_or_scoring_changed": false,
+    "original_source_changed": false
+  },
+  "source_sha256": {
+    "conversation_v2.py": "d4d187f461f18bf8791afd7a6eac8f46c0a4ba66da233cd75421c21a90cca3ac",
+    "conversation_auto.py": "0f9ac380bad11dae2735cbec2736f8147c99a45bc144846d2bcb6dc0f343f181",
+    "v2_rationale_placeholder.py": "1b7d8c26cdf2930e75fb8b0bb3e09a4d7c7f6632f833da27517a2d5f4dc05a5b",
+    "v2_phone_notify.py": "b029127dbd2dcb556b6a402541379315a2ccfff59c4a10909d1a23228dab81a5",
+    "tests/test_v2_placeholder_ate.py": "ff64a8dce4fd4968ceb2f1cce6297e1b84cc717538302401380fe95f6cfafaac",
+    "tests/test_v2_phone_notify.py": "40ba9002177c933a7044443e0370e5312f1efcdf05980e099a7fd303d928216c"
+  }
+}

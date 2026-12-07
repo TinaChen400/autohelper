@@ -47,3 +47,11 @@ class PhoneTests(unittest.TestCase):
    queue.assert_called_once();original_stop.assert_called_with(reason='助手界面回调失败：RuntimeError',keep_timer=True)
    app.stop();app.stop(reason='用户关闭了助手窗口')
    self.assertEqual(queue.call_count,1)
+ def test_error_does_not_leave_false_model_wait_but_retains_ready_reason(self):
+  for preview,replace in [('本题 rationale：等待模型生成。',True),('A sounds hesitant, so I pick B.',False)]:
+   app=self.app();app.rationale_preview=Mock();app.rationale_preview.get.return_value=preview
+   with patch('compact_ui.show_task_error'),patch('v2_phone_notify.threading.Thread'),patch('v2_phone_notify.queue_failure'):
+    install(app)
+    import compact_ui
+    compact_ui.show_task_error(app,{'message':'focus timeout'})
+    self.assertEqual(app.rationale_preview.set.called,replace)

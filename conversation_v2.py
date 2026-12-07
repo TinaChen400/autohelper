@@ -27,6 +27,8 @@ class ConversationV2(ConversationAuto):
         from v2_capture import Capture
         self.v2_capture=Capture(self.hwnd);self.grab=self.v2_capture
         self.log('capture_surface_bound',backend='WindowsGraphicsCapture',input_hwnd=self.hwnd,capture_hwnd=self.v2_capture.capture_hwnd,geometry=self.v2_capture.geometry)
+        from v2_rationale_placeholder import install as install_placeholder
+        self.v2_restore_placeholder=install_placeholder(self.detector)
 
     def top(self):
         from v2_result_form import header_view as result_header_view
@@ -75,6 +77,7 @@ class ConversationV2(ConversationAuto):
         return record(event,folder=self.folder,identity=self.identity,**fields)
 
     def status(self,text):
+        self.v2_last_status=text
         if '总体偏好尚无可靠结论' in text:
             try:pending=json.loads((self.folder/'overall_delivery_review.json').read_text(encoding='utf-8'))
             except (OSError,ValueError):pending={}
@@ -90,7 +93,16 @@ class ConversationV2(ConversationAuto):
         if any(s in text for s in ('失败','停止','暂停','未响应','遮挡','失去焦点','恢复')):
             self.log('status_interruption',detail=text)
 
+    def wait_for_manual_submit(self,*args,**kwargs):
+        if getattr(self,'rationale_review_pending',False):
+            from conversation_rationale import RationaleBlocked
+            detail=getattr(self,'v2_last_status','理由未通过核验，保留已有内容')
+            self.log('rationale_wait_replaced_by_explicit_stop',detail=detail,model_restarted=False)
+            raise RationaleBlocked('V2 理由输入受阻，已停止并保留本题结果；不静默等待、不重录：'+detail)
+        return super().wait_for_manual_submit(*args,**kwargs)
+
     def run(self):
+        self.v2_stage='identify'
         self.log('attempt_started',source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
         try:
             from v2_policy import recognize
@@ -108,12 +120,17 @@ class ConversationV2(ConversationAuto):
             self.log('attempt_finished',advanced=result)
             return result
         except BaseException as exc:
+            if '远程停止操作无法及时获得焦点或鼠标权限' in str(exc):
+                exc.args=('v2 输入权限等待超时：目标远程窗口未取得焦点或鼠标尚未空闲，已暂停；'
+                          '请保持所选窗口在前台并松开鼠标后再继续。不是网页停计时操作，未继续点击。',)
             exception('attempt_stopped',exc,folder=self.folder,identity=self.identity,
                       stage=getattr(self,'v2_stage','unknown'))
             try:cv2.imwrite(str(self.folder/'v2_stop.png'),self.grab(self.hwnd)[0])
             except Exception:pass
             raise
         finally:
+            restore=getattr(self,'v2_restore_placeholder',None)
+            if restore is not None:restore()
             from v2_single_comparison import uninstall
             uninstall()
             proc=getattr(self,'v2_prestarted_process',None)

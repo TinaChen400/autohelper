@@ -1,0 +1,35 @@
+[
+  {
+    "source": "20261207_181618_962013",
+    "at": "2026-12-07T18:16:32.461873+00:00",
+    "event": "attempt_stopped",
+    "stage": "dialogue_capture",
+    "identity": {
+      "prompt": "16453750",
+      "run": "35933"
+    },
+    "error": "远程停止操作无法及时获得焦点或鼠标权限；未继续点击。",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 107, in run\n    result=super().run()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_auto.py\", line 2199, in run\n    self.ensure_listening_started((image,lines,initial_players))\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 171, in ensure_listening_started\n    self.start_capture('A')\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 345, in start_capture\n    self.mouse.wait(.1)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 202, in wait\n    self.check()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 150, in check\n    bounded_context_wait()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 128, in bounded_context_wait\n    raise Cancelled('远程停止操作无法及时获得焦点或鼠标权限；未继续点击。')\nhuman_mouse.Cancelled: 远程停止操作无法及时获得焦点或鼠标权限；未继续点击。\n",
+    "failure_signature": "147faa44ef3ec1798ff5"
+  },
+  {
+    "source": "20261207_181634_579083",
+    "at": "2026-12-07T18:16:45.283435+00:00",
+    "event": "attempt_stopped",
+    "stage": "unknown",
+    "identity": {},
+    "error": "远程停止操作无法及时获得焦点或鼠标权限；未继续点击。",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 101, in run\n    if view is None:view=scan(self)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_page_scan.py\", line 19, in scan\n    began=time.monotonic();flow.mouse.check()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 171, in check\n    bounded_context_wait()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 128, in bounded_context_wait\n    raise Cancelled('远程停止操作无法及时获得焦点或鼠标权限；未继续点击。')\nhuman_mouse.Cancelled: 远程停止操作无法及时获得焦点或鼠标权限；未继续点击。\n",
+    "failure_signature": "51f76a94a35475d76e1c"
+  },
+  {
+    "source": "20261207_181649_419841",
+    "at": "2026-12-07T18:17:00.239272+00:00",
+    "event": "attempt_stopped",
+    "stage": "unknown",
+    "identity": {},
+    "error": "远程停止操作无法及时获得焦点或鼠标权限；未继续点击。",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\conversation_v2.py\", line 101, in run\n    if view is None:view=scan(self)\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\v2_page_scan.py\", line 19, in scan\n    began=time.monotonic();flow.mouse.check()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 150, in check\n    bounded_context_wait()\n  File \"D:\\Dev\\autohelper\\.worktrees\\overall-v2-20261204\\human_mouse.py\", line 128, in bounded_context_wait\n    raise Cancelled('远程停止操作无法及时获得焦点或鼠标权限；未继续点击。')\nhuman_mouse.Cancelled: 远程停止操作无法及时获得焦点或鼠标权限；未继续点击。\n",
+    "failure_signature": "51f76a94a35475d76e1c"
+  }
+]

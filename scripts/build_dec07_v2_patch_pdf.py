@@ -15,9 +15,11 @@ head=ParagraphStyle('head',parent=body,fontSize=14,leading=20,keepWithNext=True)
 story=[]
 phone='--phone' in sys.argv
 typing='--typing' in sys.argv
-text_only=phone or typing
+blocked='--blocked' in sys.argv
+text_only=phone or typing or blocked
 documents=['docs/releases/V2_PHONE_ALERTS_2026-12-07.md','docs/task_type_handbook/v2_runtime/PHONE_ALERTS_2026-12-07.md'] if phone else ['docs/releases/V2_PATCH_2026-12-07.md','docs/task_type_handbook/v2_runtime/FORM_AND_AUDIO_PROTOCOL_2026-12-07.md']
 if typing:documents=['docs/releases/V2_TYPING_2026-12-07.md','docs/task_type_handbook/v2_runtime/TYPING_2026-12-07.md']
+if blocked:documents=['docs/releases/V2_RATIONALE_FOCUS_2026-12-07.md','docs/task_type_handbook/v2_runtime/SILENT_RATIONALE_AND_FOCUS_2026-12-07.md']
 for name in documents:
  if story:story.append(PageBreak())
  for line in (ROOT/name).read_text(encoding='utf-8').splitlines():
@@ -35,11 +37,17 @@ if not text_only:
  w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
 out=ROOT/('output/pdf/task_type_handbook_2026-12-07_v2_phone.pdf' if phone else 'output/pdf/task_type_handbook_2026-12-07_v2_patch.pdf')
 if typing:out=ROOT/'output/pdf/task_type_handbook_2026-12-07_v2_typing.pdf'
+if blocked:
+ for name,caption in [('tests/fixtures/dec07_v2_placeholder_ate/form.png','旧题实际理由框：灰色提示仍在，模型与 B 选择已就绪。'),('tests/fixtures/dec07_v2_context_wait/failure_ui.png','用户保存的启动失败截图：焦点或鼠标权限超时，不是模型错误。')]:
+  story.append(PageBreak());story.append(Paragraph(caption,head))
+  p=ROOT/name;w,h=PILImage.open(p).size;scale=min(505/w,650/h);story.append(Image(str(p),w*scale,h*scale))
+ out=ROOT/'output/pdf/task_type_handbook_2026-12-07_v2_rationale_focus.pdf'
 def footer(c,d):
  c.setFont('CN',8);c.drawString(45,25,'V2 / 2026-12-07 / 仅离线修复与验收');c.drawRightString(550,25,str(d.page))
 SimpleDocTemplate(str(out),pagesize=(595,842),leftMargin=45,rightMargin=45,topMargin=40,bottomMargin=43).build(story,onFirstPage=footer,onLaterPages=footer)
 render=ROOT/('artifacts/dec07_phone_pdf_review' if phone else 'artifacts/dec07_patch_pdf_review');render.mkdir(exist_ok=True)
 if typing:render=ROOT/'artifacts/dec07_typing_pdf_review';render.mkdir(exist_ok=True)
+if blocked:render=ROOT/'artifacts/dec07_rationale_focus_pdf_review';render.mkdir(exist_ok=True)
 pdf=pdfium.PdfDocument(str(out))
 for i,page in enumerate(pdf):page.render(scale=1).to_pil().save(render/f'page_{i+1}.png')
 print(json.dumps({'pdf':str(out),'pages':len(pdf),'render':str(render)}))

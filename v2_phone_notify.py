@@ -44,6 +44,11 @@ def install(app):
     def show(target,payload):
         original(target,payload)
         if target is app:
+            variable=getattr(app,'rationale_preview',None)
+            if variable is not None and callable(getattr(variable,'get',None)):
+                preview=variable.get()
+                if isinstance(preview,str) and '等待模型生成' in preview:
+                    variable.set('流程已停止，当前不在生成理由；请查看上方具体原因。')
             try:queue_failure(app,payload)
             except (OSError,ValueError,TypeError) as exc:
                 app.v2_phone_enqueue_error=type(exc).__name__
